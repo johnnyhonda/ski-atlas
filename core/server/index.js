@@ -6,7 +6,9 @@
 //   store    a small key-value store (get(key, 'json'), put(key, value), list({ prefix, cursor })):
 //            objects under kv/ in the private S3 data bucket, or files under aws/.dev/store locally
 //   version  the deploy's version id (a hash of the site's files), stamped into sw.js
-//   readSw   () => the text of sw.js
+//   readSw   () => the text of sw.js (local dev only: deploys upload a stamped sw.js with the site)
+//   photos   optional: put(key, bytes, cacheControl) keeps an aerial photo tile for good (the data
+//            bucket's photo/, which CloudFront reads first); absent locally
 //
 // Store keys:
 //   snap:<date>  forecast made that morning: per-day water/snow (as the page shows it: corrected blend,
@@ -21,7 +23,7 @@
 
 import SITE from 'virtual:site';
 import { calib, resortsCfg } from 'virtual:region-data';
-import { ENSEMBLES, HOURLY_VARS, MODELS, POINT, PRIMARY, STATION, TZ, addDays, build, dateOf, getForecast, getJSON, localKey, omQuery, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
+import { ENSEMBLES, HOURLY_VARS, MODELS, POINT, PRIMARY, STATION, TZ, addDays, build, dateOf, forecastQuery, getForecast, getJSON, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
 import { cache } from './cache.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -42,22 +44,28 @@ const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 export async function handle(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/sw.js') return stampedServiceWorker(env);
-  if (url.pathname === '/api/scorecard') return json(await scorecard(env), 600);
+  if (url.pathname === '/api/scorecard') return cachedJson(request, '/api/scorecard', 600, () => scorecard(env));
   if (url.pathname === '/api/avalanche') {
     const lat = +url.searchParams.get('lat') || POINT.lat, lon = +url.searchParams.get('lon') || POINT.lon;
     if (!inBounds(lat, lon)) return json({ error: `Point outside ${SITE.atlas.place}` });
-    return avalancheCached(request, env, url.searchParams.get('asOf'), round(lat, 3), round(lon, 3));
+    const today = dateOf(localKey(new Date())), asOf = url.searchParams.get('asOf');
+    const day = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) && asOf < today && asOf >= addDays(today, -365) ? asOf : null;
+    return avalancheCached(request, env, day, round(lat, 3), round(lon, 3));
   }
   if (url.pathname === '/api/caic-zones') {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('day') || '') ? url.searchParams.get('day') : dateOf(localKey(new Date()));
+    // today, or a past day within the last year
+    const today = dateOf(localKey(new Date())), asked = url.searchParams.get('day') || '';
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today && asked >= addDays(today, -365) ? asked : today;
     return cachedJson(request, `/api/caic-zones?day=${day}`, 1800, () => avalancheZones(day));
   }
   if (url.pathname === '/api/corrections') return json((await env.store.get('corrections', 'json')) || {}, 1800);
-  const om = url.pathname.match(/^\/api\/om\/(forecast|ensemble|previous)$/);
-  if (om) return openMeteo(request, url, om[1]);
   const ph = url.pathname.match(/^\/photo\/(\d+)\/(\d+)\/(\d+)\.jpg$/);
-  if (ph) return photoTile(request, +ph[1], +ph[2], +ph[3]);
+  if (ph) return photoTile(request, env, +ph[1], +ph[2], +ph[3]);
   const resort = RESORTS[url.searchParams.get('r') || PRIMARY];
+  // the point must be named: a page from before ?r= (asking by latitude) gets a 404 and uses its other
+  // sources, never the primary resort's forecast in place of its own
+  const om = url.pathname.match(/^\/api\/om\/(forecast|ensemble)$/)?.[1];
+  if (om && url.searchParams.get('r') && resort) return openMeteo(request, resort, om);
   if (url.pathname === '/api/widget') return cachedJson(request, '/api/widget', 1800, () => widgetData(env));
   // a copy of the NWS feeds for a phone api.weather.gov hasn't answered (forecast-data.js getNws)
   const nws = url.pathname.match(/^\/api\/nws\/(grid|alerts|afd)$/)?.[1];
@@ -366,16 +374,20 @@ const UA = { 'User-Agent': `${new URL(SITE.atlas.repo).pathname.split('/').pop()
 const inBounds = (lat, lon) => { const [w, s, e, n] = SITE.atlas.bounds; return lat >= s - 0.5 && lat <= n + 0.5 && lon >= w - 0.5 && lon <= e + 0.5; };
 
 // Aerial photo for the backcountry map's deep zooms: USGS NAIP Plus, the National Map's mosaic of NAIP
-// and high-resolution orthoimagery (public domain). Its
-// image server draws each image on request in about 5 s whatever the size, so each tile is one
-// 1024 px image (the map shows it as a sharp 512 px tile; zoom 17 is about 0.25 m a pixel, past the
-// photo's own detail), and a drawn tile is kept for 30 days (cache.js, and CloudFront). Zooms 15-17, over
-// the region's terrain areas only (region.config.ts map.photoBounds).
+// and high-resolution orthoimagery (public domain). Its image server draws each image on request in about
+// 5 s whatever the size, so each tile is one 1024 px image (the map shows it as a sharp 512 px tile; zoom
+// 17 is about 0.25 m a pixel, past the photo's own detail). Zooms 15-17, over the region's terrain areas
+// only (region.config.ts map.photoBounds).
+// Each tile is asked of USGS once, ever: the first time anyone views it, it's saved under photo/ in the
+// data bucket (env.photos), and CloudFront reads that copy first and calls this only for a tile it lacks
+// (core/infra/region-site.ts, the photo origin group). Saving every tile up front would be about a million
+// images, so only the ones people look at are kept.
 const PHOTO = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage';
 const PHOTO_Z = [15, 17], PHOTO_PX = 1024, PHOTO_BOX = SITE.region.map.photoBounds;   // W S E N
+const PHOTO_CC = 'public, max-age=2592000, immutable';
 const MERC = 20037508.342789244;
 const PHOTO_TIMEOUT = 28000;   // ms: just under CloudFront's 30 s origin timeout (core/infra/region-site.ts)
-async function photoTile(request, z, x, y) {
+async function photoTile(request, env, z, x, y) {
   const n = 2 ** z, lon = (x + 0.5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / n))) * 180 / Math.PI;
   if (z < PHOTO_Z[0] || z > PHOTO_Z[1] || lon < PHOTO_BOX[0] || lon > PHOTO_BOX[2] || lat < PHOTO_BOX[1] || lat > PHOTO_BOX[3]) return new Response('Not found', { status: 404 });
   const key = new Request(new URL(`/photo/${z}/${x}/${y}.jpg?px=${PHOTO_PX}`, request.url));
@@ -386,33 +398,36 @@ async function photoTile(request, z, x, y) {
   // map then shows the USGS imagery layer under this one), so stop waiting at 28 s rather than pay for the
   // rest. A failure is kept 30 s (CloudFront), so panning back shows the imagery at once, then retries.
   const unavailable = () => new Response('Photo unavailable', { status: 502, headers: { 'cache-control': 'public, max-age=30' } });
-  let r;
-  try { r = await fetch(`${PHOTO}?bbox=${bbox}&bboxSR=3857&imageSR=3857&size=${PHOTO_PX},${PHOTO_PX}&format=jpg&compressionQuality=80&f=image`, { headers: UA, signal: AbortSignal.timeout(PHOTO_TIMEOUT) }); }
-  catch { return unavailable(); }
-  if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) return unavailable();
-  const res = new Response(r.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=2592000, immutable' } });
+  let body;
+  try {
+    const r = await fetch(`${PHOTO}?bbox=${bbox}&bboxSR=3857&imageSR=3857&size=${PHOTO_PX},${PHOTO_PX}&format=jpg&compressionQuality=80&f=image`, { headers: UA, signal: AbortSignal.timeout(PHOTO_TIMEOUT) });
+    if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image/')) return unavailable();
+    body = new Uint8Array(await r.arrayBuffer());
+  } catch { return unavailable(); }
+  // saved for good; a failed save only means the next viewer asks USGS again
+  await env.photos?.put(`photo/${z}/${x}/${y}.jpg`, body, PHOTO_CC).catch(e => console.log('photo save failed', e.message || e));
+  const res = new Response(body, { headers: { 'content-type': 'image/jpeg', 'cache-control': PHOTO_CC } });
   await cache.put(key, res.clone());
   return res;
 }
 
 // Open-Meteo for the forecast pages, when it doesn't answer a phone directly (forecast-data.js tries it
 // first): Open-Meteo's free service limits each internet address, and a phone network or a busy home
-// connection shares one address among many people. Each answer is kept 15 minutes (cache.js, and
-// CloudFront), so everyone looking at the same resort shares one request. Only the resorts' own points.
+// connection shares one address among many people. The page names only the point (?r=<id>); the query is
+// built here, the same one the page builds (forecast-data.js forecastQuery), so this can't be used to ask
+// Open-Meteo anything else. Each answer is kept 15 minutes (cache.js, and CloudFront), so everyone looking
+// at the same point shares one request.
 const OM_UP = {
   forecast: 'https://api.open-meteo.com/v1/forecast',
   ensemble: 'https://ensemble-api.open-meteo.com/v1/ensemble',
-  previous: 'https://previous-runs-api.open-meteo.com/v1/forecast',
 };
 const OM_MAX_AGE = 900;
-async function openMeteo(request, url, kind) {
-  const lat = +url.searchParams.get('latitude'), lon = +url.searchParams.get('longitude');
-  if (!resortsCfg.resorts.some(r => Math.abs(r.point.lat - lat) < 0.001 && Math.abs(r.point.lon - lon) < 0.001)) return new Response('Not found', { status: 404 });
-  const key = new Request(url.toString());
+async function openMeteo(request, resort, kind) {
+  const key = new Request(new URL(`/api/om/${kind}?r=${resort.id}`, request.url));
   const hit = await cache.match(key);
   if (hit) return hit;
   let r;
-  try { r = await fetch(`${OM_UP[kind]}?${url.searchParams}`, { headers: UA, signal: AbortSignal.timeout(20000) }); }
+  try { r = await fetch(`${OM_UP[kind]}?${forecastQuery(kind, pointOf(resort))}`, { headers: UA, signal: AbortSignal.timeout(20000) }); }
   catch (e) { return new Response(`Open-Meteo didn't answer: ${e.message || e}`, { status: 504, headers: { 'cache-control': 'no-store' } }); }
   if (!r.ok) return new Response(`${r.status} from Open-Meteo`, { status: 502, headers: { 'cache-control': 'no-store' } });
   const res = new Response(r.body, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${OM_MAX_AGE}` } });
@@ -540,8 +555,18 @@ async function avyLayer(day, today) {
   await cache.put(key, new Response(JSON.stringify(body), { headers: { 'cache-control': `public, max-age=${day === today ? 1800 : 86400}` } }));
   return body;
 }
-// The centers' forecasts that end on `day` (issued the afternoon before), keyed by every forecast_zone id
+// The centers' forecasts that end on `day` (issued the afternoon before), keyed by every forecast_zone id,
+// kept in the response cache like the layer: 30 minutes for today, a day for past days
 async function avyProducts(day) {
+  const key = new Request(`https://cache.internal/avy-products/${day}`);
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+  const byZone = await fetchAvyProducts(day);
+  const today = dateOf(localKey(new Date()));
+  await cache.put(key, new Response(JSON.stringify(byZone), { headers: { 'cache-control': `public, max-age=${day === today ? 1800 : 86400}` } }));
+  return byZone;
+}
+async function fetchAvyProducts(day) {
   const lists = await Promise.all(AVY_CENTERS.map(c =>
     getJSON(`https://api.avalanche.org/v2/public/products?avalanche_center_id=${c.id}&date_start=${addDays(day, -1)}&date_end=${addDays(day, 1)}`)));
   const byZone = {};
@@ -605,7 +630,8 @@ async function avalancheCached(request, env, asOf, lat, lon) {
 // lat/lon default to the primary resort's point; asOf picks a past day (YYYY-MM-DD)
 async function avalanche(env, asOf, lat = POINT.lat, lon = POINT.lon) {
   const today = dateOf(localKey(new Date()));
-  const end = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) && asOf <= today ? asOf : today;
+  // a past day within the last year (a saved tour's date); anything else means today
+  const end = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) && asOf <= today && asOf >= addDays(today, -365) ? asOf : today;
   const days = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(end, i - HISTORY_DAYS + 1));
   const pt = [lon, lat];
   const [layers, prods] = await Promise.all([Promise.all(days.map(d => avyLayer(d, today).catch(() => null))), avyProducts(end).catch(() => ({}))]);

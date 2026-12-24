@@ -3,9 +3,9 @@
 Snowfall forecasts, avalanche conditions and backcountry terrain maps for ski regions. Every site is
 built from one shared core, and each region supplies only its own config and data.
 
-Live: [coloradoskiatlas.com](https://coloradoskiatlas.com), with
+Live: [skieratlas.com/colorado](https://skieratlas.com/colorado/), with
 [north](https://north.coloradoskiatlas.com), [central](https://central.coloradoskiatlas.com) and
-[south](https://south.coloradoskiatlas.com).
+[south](https://south.coloradoskiatlas.com). coloradoskiatlas.com redirects to skieratlas.com/colorado/.
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).
 See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
@@ -21,8 +21,8 @@ core/                      everything shared
   build/                   Vite build, landing page build, `yarn tool`
   infra/                   Pulumi programs (S3, CloudFront, Lambda, Route 53), deploy, CLI
   tools/                   data tools: terrain, calibration, relief images (Python and Node)
-atlases/<atlas>/           one state or other area, with a landing page at its own domain
-  atlas.config.ts          name, domain, time zone, avalanche centers, AWS account, regions
+atlases/<atlas>/           one state or other area, with a landing page at skieratlas.com/<atlas>/
+  atlas.config.ts          name, domain and path, time zone, avalanche centers, AWS account, regions
   public/                  files every region serves (icons, center logos)
   landing/public/          the landing page's map and link-preview image
   data/                    tool inputs that aren't served
@@ -69,6 +69,21 @@ publish.
 
 Run `yarn preview <site>` before each deploy. It should show updates only, with no replacements.
 
+## Requests and cost
+
+The sites are built to stay inside AWS's free tiers and to keep calls to the public data sources
+(Open-Meteo, NWS, SNOTEL, avalanche.org, USGS) bounded as traffic grows:
+
+- Pages, scripts, data and `sw.js` come from S3 through CloudFront and never run the Lambda.
+- CloudFront keys `/api/*` answers on only the query parameters the API reads (`lat`, `lon`, `asOf`,
+  `day`, `r`), so adding other parameters can't skip its cache. The Lambda also keeps answers in memory.
+- `/api/om/*`, the Open-Meteo fallback, takes only a point id (`?r=`). The server builds the query, so
+  it can't be used to ask Open-Meteo anything else.
+- Aerial photo tiles (`/photo/*`) are fetched from USGS once, ever. The first view saves the tile to
+  `photo/` in the data bucket, and CloudFront reads that copy first.
+- Avalanche lookups accept past dates up to a year back.
+- Each region's Lambda runs at most 50 at once, a ceiling on cost.
+
 ## Adding a region
 
 1. Copy `atlases/colorado/regions/north` to `regions/<id>` and list `<id>` in `atlas.config.ts` `regions`.
@@ -87,13 +102,16 @@ Run `yarn preview <site>` before each deploy. It should show updates only, with 
 
 ## Adding an atlas (another state or area)
 
-1. Create `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, domain, time zone, bounds,
+1. Create `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, domain and path, time zone, bounds,
    avalanche centers (avalanche.org ids, with a `pointLink` template if the center has one), AWS
    account and DNS zones.
 2. Set `landing.relief.bounds` and width, then run `yarn tool <id> landing_relief.py`.
    It prints the height to set. The tint was tuned for Colorado's elevations; adjust it in the
    script if needed.
 3. Add regions as above, then build and deploy the landing page: `yarn deploy <id>`.
+   Today Colorado's landing stack owns skieratlas.com (one CloudFront distribution can hold a domain).
+   A second atlas therefore first needs the landing pages moved into one shared stack, with each
+   atlas under its own path and `/` listing them.
 
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
 avalanche.org. Ridgetop wind reads NWS stations, or CAIC's for Colorado. A new state's own

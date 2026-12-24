@@ -34,8 +34,11 @@ export interface AtlasConfig {
   name: string;
   /** Place name used in copy: "All Colorado regions" */
   place: string;
-  /** The landing page's host; regions usually live on subdomains of it */
+  /** The landing page's host: the brand's domain, shared by every atlas (skieratlas.com) */
   domain: string;
+  /** The landing page's path on it, no slashes: "colorado" for skieratlas.com/colorado/ */
+  path: string;
+  /** Other names that redirect to the landing page (the same path below `path`) */
   legacyDomains: string[];
   /** IANA time zone used for ski days and charts */
   timeZone: string;

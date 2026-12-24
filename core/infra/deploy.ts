@@ -13,17 +13,23 @@ import { setupEnv } from "./env.ts";
 import { landingProgram } from "./landing-site.ts";
 import { runPulumi, selectStack, streamOutput } from "./pulumi.ts";
 import { regionProgram } from "./region-site.ts";
-import { invalidate, listSiteFiles, siteVersion, syncSite } from "./sync.ts";
+import { invalidate, listSiteFiles, siteVersion, stampServiceWorker, syncSite } from "./sync.ts";
 
 const target = (site: Site) => site.kind === "region" ? site.region.aws : site.atlas.aws;
+const urlOf = (site: Site) => site.kind === "region" ? `https://${site.region.domain}/` : `https://${site.atlas.domain}/${site.atlas.path}/`;
 const domainOf = (site: Site) => site.kind === "region" ? site.region.domain : site.atlas.domain;
 
-// Build the site, then the stack's program with its files' version
+// Build the site, then the stack's program with its files' version. A region's sw.js gets the version
+// on the end of its cache name (so phones swap in the new files as one set) and goes up with the site,
+// served by CloudFront from S3 like a page. A landing page's files go under its path (colorado/).
 async function stackFor(site: Site, enabled = true) {
     await buildSite(site);
-    const files = listSiteFiles(site.outDir);
+    let files = listSiteFiles(site.outDir);
+    const version = siteVersion(files);
+    if (site.kind === "region") files.push(stampServiceWorker(site.outDir, version));
+    else files = files.map(f => ({ ...f, key: `${site.atlas.path}/${f.key}` }));
     const program = site.kind === "region"
-        ? regionProgram(site, { enabled, siteVersion: siteVersion(files), lambdaDir: lambdaDir(site) })
+        ? regionProgram(site, { enabled, siteVersion: version, lambdaDir: lambdaDir(site) })
         : landingProgram(site, enabled);
     return { stack: await selectStack(target(site), site.atlas.aws.region, program), files };
 }
@@ -43,7 +49,7 @@ async function deploy(site: Site) {
         console.log("Site files changed: invalidating CloudFront cache");
         await invalidate(distributionId);
     }
-    console.log(`Done: https://${domainOf(site)}/ (distribution ${distributionId})`);
+    console.log(`Done: ${urlOf(site)} (distribution ${distributionId})`);
 }
 
 const regionOnly = (site: Site) => {

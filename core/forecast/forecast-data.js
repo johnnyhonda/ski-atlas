@@ -151,11 +151,12 @@ export const SNOW_ALERT = /winter storm|winter weather|blizzard|heavy snow|snow 
 // ---------- resorts ----------
 let resortsP = null;
 export async function loadResorts() {
-  resortsP ||= getJSON('data/resorts.json').then(c => c.resorts.map(r => ({
-    ...r, tz: r.tz || TZ, point: { ...r.point, elevM: Math.round(r.point.ft * 0.3048), tz: r.tz || TZ },
-  }))).catch(e => { resortsP = null; throw e; });
+  resortsP ||= getJSON('data/resorts.json').then(c => c.resorts.map(r => ({ ...r, tz: r.tz || TZ, point: pointOf(r) })))
+    .catch(e => { resortsP = null; throw e; });
   return resortsP;
 }
+// A resorts.json entry's forecast point, with the height in metres and the time zone Open-Meteo is asked for
+export const pointOf = r => ({ ...r.point, elevM: Math.round(r.point.ft * 0.3048), tz: r.tz || TZ });
 export const resortById = async id => { const rs = await loadResorts(); return rs.find(r => r.id === id) || rs[0]; };
 // Two letters for a point's badge: resorts.json `initials`, else the first two of its name
 export const initialsOf = r => r.initials || r.name.slice(0, 2).toUpperCase();
@@ -182,27 +183,34 @@ function omQuery(extra, point = POINT) {
   return q.toString();
 }
 
-// Open-Meteo through this site's server (server/index.js /api/om/, kept 15 min in its cache and CloudFront's),
+// The two Open-Meteo queries a point's forecast is made from: the models (det) and their ensembles. The
+// server builds the same ones for its copy (server/index.js openMeteo), so the page only names the point.
+export const forecastQuery = (kind, pt) => kind === 'ensemble'
+  ? omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), past_days: 1 }, pt)
+  : omQuery({ hourly: HOURLY_VARS.join(','), models: MODELS.map(m => m.id).join(','), past_days: 1 }, pt);
+
+// Open-Meteo through this site's server (server/index.js /api/om/?r=<point id>, kept 15 min in its cache and CloudFront's),
 // for when Open-Meteo doesn't answer the phone itself: its free service limits each internet address,
 // and a phone network or a busy home connection shares one address among many people. Pages only;
 // the server's own nightly run asks Open-Meteo directly.
 const OM_PROXY = typeof document !== 'undefined' && /^https?:$/.test(location.protocol) ? 'api/om/' : null;
-const viaSite = (kind, query) => OM_PROXY ? getJSON(`${OM_PROXY}${kind}?${query}`, 20000) : Promise.reject(new Error('no site copy'));
+const viaSite = (kind, id) => OM_PROXY && id ? getJSON(`${OM_PROXY}${kind}?r=${encodeURIComponent(id)}`, 20000) : Promise.reject(new Error('no site copy'));
 
 // Model forecasts from Open-Meteo. When its forecast server doesn't answer (it hung for hours on
 // 2026-11-13, and it turns away an address that's used up its share), ask this site's copy and its
 // Previous Runs server at once and take the first answer; Previous Runs' plain variables are the same
 // latest run, lacking only some models' freezing level, which the blend then takes from the models
 // that have it. If all fail, the first reason is the one reported.
-async function getForecast(query) {
+// `id` names the point for the site's copy (none on the server, which has no copy of its own to ask).
+async function getForecast(query, id) {
   try { return await getJSON('https://api.open-meteo.com/v1/forecast?' + query, 6000); }
   catch (e) {
-    return Promise.any([viaSite('forecast', query), getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + query)]).catch(() => { throw e; });
+    return Promise.any([viaSite('forecast', id), getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + query)]).catch(() => { throw e; });
   }
 }
-async function getEnsemble(query) {
+async function getEnsemble(query, id) {
   try { return await getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?' + query); }
-  catch (e) { return viaSite('ensemble', query).catch(() => { throw e; }); }
+  catch (e) { return viaSite('ensemble', id).catch(() => { throw e; }); }
 }
 
 // The three things the page takes from the NWS: the point's grid cell (a 200 kB file), its alerts and
@@ -245,8 +253,8 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
     // resort only (absent when running locally)
     ...(r.id === PRIMARY ? { corrections: getJSON('api/corrections') } : {}),
     // From yesterday, so today's ski day has its evening before (6 pm to midnight) too
-    det: getForecast(omQuery({ hourly: HOURLY_VARS.join(','), models: MODELS.map(m => m.id).join(','), past_days: 1 }, pt)),
-    ens: getEnsemble(omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), past_days: 1 }, pt)),
+    det: getForecast(forecastQuery('det', pt), r.id),
+    ens: getEnsemble(forecastQuery('ensemble', pt), r.id),
     nws: getNws('grid', r),
     alerts: getNws('alerts', r),
     // Forecast discussion from the point's NWS office (the office comes with the gridpoint lookup)

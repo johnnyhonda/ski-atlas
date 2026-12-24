@@ -2,7 +2,7 @@
 // - virtual:site: the region's config (atlas + region) for the browser code
 // - the page templates' {{TOKENS}} and <!--if:videos--> blocks, filled from the config
 // - theme.js inlined into each page's <head> (it must run before first paint), with the atlas's
-//   domain and the region's cache prefix filled in
+//   regions' shared cookie domain and the region's cache prefix filled in
 // - sw.js written next to the pages with the list of files to keep offline
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -21,7 +21,7 @@ export function pageTokens(site: RegionSite): Record<string, string> {
     SITE_NAME: region.name,
     DESCRIPTION: region.description,
     SITE_URL: `https://${region.domain}`,
-    ATLAS_URL: `https://${atlas.domain}/`,
+    ATLAS_URL: `https://${atlas.domain}/${atlas.path}/`,
     ATLAS_NAME: atlas.name,
     ATLAS_PLACE: atlas.place,
     HOME_RESORTS: region.home.resorts,
@@ -43,7 +43,8 @@ export function fillTemplate(html: string, tokens: Record<string, string>, flags
 
 export function themeScript(site: RegionSite, minify: boolean) {
   const src = fs.readFileSync(path.join(coreDir, "web", "src", "theme.js"), "utf8")
-    .replaceAll("__ATLAS_DOMAIN__", site.config.atlas.domain)
+    // the regions' shared parent domain: north.coloradoskiatlas.com -> coloradoskiatlas.com
+    .replaceAll("__COOKIE_DOMAIN__", site.config.region.domain.split(".").slice(1).join("."))
     .replaceAll("__CACHE_PREFIX__", site.config.region.cachePrefix);
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
 }

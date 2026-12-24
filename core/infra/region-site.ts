@@ -21,9 +21,13 @@ export interface SiteOptions {
 
 // 12:30 UTC, after the overnight model runs and SNOTEL's midnight reading
 const NIGHTLY_CRON = "cron(30 12 * * ? *)";
+// Lambdas running at once, per region (the busiest week before the photo tiles were saved peaked at 85)
+const LAMBDA_MAX_CONCURRENT = 50;
 
-export const viewerRequestCode = (domain: string) =>
-    fs.readFileSync(path.join(import.meta.dirname, "viewer-request.js"), "utf8").replaceAll("__CANONICAL_HOST__", domain);
+// basePath: a landing page's path ("/colorado"), empty for a region
+export const viewerRequestCode = (domain: string, basePath = "") =>
+    fs.readFileSync(path.join(import.meta.dirname, "viewer-request.js"), "utf8")
+        .replaceAll("__CANONICAL_HOST__", domain).replaceAll("__BASE_PATH__", basePath);
 
 export const MANAGED = {
     cachingOptimized: "658327ea-f89d-4fab-a63d-7e88639e58f6",
@@ -74,13 +78,14 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: "lambda.amazonaws.com" }),
     });
     new aws.iam.RolePolicyAttachment("lambda-logs", { role: role.name, policyArn: aws.iam.ManagedPolicy.AWSLambdaBasicExecutionRole });
-    // Only the kv/ objects of the data bucket
+    // Only the kv/ objects of the data bucket, and saving photo tiles under photo/
     new aws.iam.RolePolicy("lambda-data", {
         role: role.id,
         policy: pulumi.jsonStringify({
             Version: "2012-10-17",
             Statement: [
                 { Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject"], Resource: pulumi.interpolate`${data.arn}/kv/*` },
+                { Effect: "Allow", Action: "s3:PutObject", Resource: pulumi.interpolate`${data.arn}/photo/*` },
                 { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*"] } } },
             ],
         }),
@@ -89,7 +94,7 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
 
     const fn = new aws.lambda.Function("api", {
         name,
-        description: `${name}: /api, /photo, sw.js and the nightly scorecard run`,
+        description: `${name}: /api, unsaved /photo tiles and the nightly scorecard run`,
         runtime: aws.lambda.Runtime.NodeJS22dX,
         architectures: ["arm64"],
         handler: "index.handler",
@@ -97,6 +102,10 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         role: role.arn,
         memorySize: 1024,
         timeout: 300, // the nightly run waits on SNOTEL, NWS and Open-Meteo (up to 60 s each)
+        // At most this many at once: a ceiling on cost however many requests arrive, and the rest of the
+        // account's 1,000 stays free for other sites. Past it CloudFront gets an error, and the pages fall
+        // back (the map to the USGS imagery under the photo, the forecasts to the sources themselves).
+        reservedConcurrentExecutions: LAMBDA_MAX_CONCURRENT,
         environment: { variables: { DATA_BUCKET: data.bucket, SITE_HOST: domain, SITE_VERSION: siteVersion } },
         loggingConfig: { logFormat: "Text", logGroup: logGroup.name },
     }, { aliases: [{ name: "worker" }] });
@@ -125,7 +134,10 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
             ttl: 300,
             allowOverwrite: true,
         // the old name's record was created before the move, as "certificate-validation"
-        }, aliased(host, "certificate-validation"));
+        // A new certificate (a new name) re-plans every record, since their names come from it. Delete
+        // before creating: created first, the new record (same name, allowOverwrite) would then be
+        // deleted along with the old one, and the certificate couldn't renew.
+        }, { ...aliased(host, "certificate-validation"), deleteBeforeReplace: true });
     });
     const validation = new aws.acm.CertificateValidation("certificate-validation", {
         certificateArn: certificate.arn,
@@ -150,27 +162,41 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
     });
 
     // /api answers set their own Cache-Control (e.g. 30 min for avalanche data); CloudFront follows it,
-    // keyed on the full query string (lat/lon, day, r)
+    // keyed on (and passing on) only the query parameters the API reads, so ?anything=else can't skip the
+    // cache and run the Lambda: lat, lon, asOf (/api/avalanche), day (/api/caic-zones), r (a point)
     const apiCache = new aws.cloudfront.CachePolicy("api-cache", {
         name: `${name}-api`,
         minTtl: 0, defaultTtl: 0, maxTtl: 31536000,
         parametersInCacheKeyAndForwardedToOrigin: {
             enableAcceptEncodingGzip: true, enableAcceptEncodingBrotli: true,
-            queryStringsConfig: { queryStringBehavior: "all" },
+            queryStringsConfig: { queryStringBehavior: "whitelist", queryStrings: { items: ["lat", "lon", "asOf", "day", "r"] } },
+            headersConfig: { headerBehavior: "none" },
+            cookiesConfig: { cookieBehavior: "none" },
+        },
+    });
+    // Photo tiles: the address alone (a query never changes a tile)
+    const photoCache = new aws.cloudfront.CachePolicy("photo-cache", {
+        name: `${name}-photo`,
+        minTtl: 0, defaultTtl: 86400, maxTtl: 31536000,
+        parametersInCacheKeyAndForwardedToOrigin: {
+            enableAcceptEncodingGzip: false, enableAcceptEncodingBrotli: false,
+            queryStringsConfig: { queryStringBehavior: "none" },
             headersConfig: { headerBehavior: "none" },
             cookiesConfig: { cookieBehavior: "none" },
         },
     });
 
-    const lambdaBehavior = (pathPattern: string) => ({
+    const lambdaBehavior = (pathPattern: string, targetOriginId = "lambda", cachePolicyId: pulumi.Input<string> = apiCache.id) => ({
         pathPattern,
-        targetOriginId: "lambda",
+        targetOriginId,
         viewerProtocolPolicy: "redirect-to-https",
         allowedMethods: ["GET", "HEAD", "OPTIONS"], // read-only: nothing on the API changes state
         cachedMethods: ["GET", "HEAD"],
         compress: true,
-        cachePolicyId: apiCache.id,
-        originRequestPolicyId: MANAGED.allViewerExceptHost,
+        cachePolicyId,
+        // The API gets the viewer's headers (never Host: a function URL answers only to its own); the photo
+        // group sends none, since its first stop is S3, which signs each request itself (OAC)
+        ...(targetOriginId === "lambda" ? { originRequestPolicyId: MANAGED.allViewerExceptHost } : {}),
         responseHeadersPolicyId: MANAGED.securityHeaders,
     });
 
@@ -185,6 +211,8 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         viewerCertificate: { acmCertificateArn: validation.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
         origins: [
             { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
+            // saved photo tiles: photo/<z>/<x>/<y>.jpg in the data bucket (CloudFront may read only those)
+            { originId: "photos", domainName: data.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
             {
                 originId: "lambda",
                 domainName: fnUrl.functionUrl.apply(u => new URL(u).host),
@@ -202,7 +230,14 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
             responseHeadersPolicyId: MANAGED.securityHeaders,
             functionAssociations: [{ eventType: "viewer-request", functionArn: viewerRequest.arn }],
         },
-        orderedCacheBehaviors: ["/api/*", "/photo/*", "/sw.js"].map(lambdaBehavior),
+        // A photo tile comes from its saved copy; one not saved yet (S3 answers 403 under OAC) from the
+        // Lambda, which fetches it from USGS once and saves it
+        originGroups: [{
+            originId: "photo-group",
+            failoverCriteria: { statusCodes: [403, 404] },
+            members: [{ originId: "photos" }, { originId: "lambda" }],
+        }],
+        orderedCacheBehaviors: [lambdaBehavior("/api/*"), lambdaBehavior("/photo/*", "photo-group", photoCache.id)],
         // S3 answers 403 for a missing key under OAC
         customErrorResponses: [{ errorCode: 403, responseCode: 404, responsePagePath: "/index.html", errorCachingMinTtl: 60 }],
         restrictions: { geoRestriction: { restrictionType: "none" } },
@@ -216,6 +251,19 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
     new aws.lambda.Permission("cloudfront-invoke", {
         function: fn.name, action: "lambda:InvokeFunction", principal: "cloudfront.amazonaws.com",
         sourceArn: distribution.arn, invokedViaFunctionUrl: true,
+    });
+
+    new aws.s3.BucketPolicy("data-bucket-policy", {
+        bucket: data.id,
+        policy: aws.iam.getPolicyDocumentOutput({
+            statements: [{
+                sid: "AllowCloudFrontReadPhotos",
+                principals: [{ type: "Service", identifiers: ["cloudfront.amazonaws.com"] }],
+                actions: ["s3:GetObject"],
+                resources: [pulumi.interpolate`${data.arn}/photo/*`],
+                conditions: [{ test: "StringEquals", variable: "AWS:SourceArn", values: [distribution.arn] }],
+            }],
+        }).json,
     });
 
     new aws.s3.BucketPolicy("site-bucket-policy", {

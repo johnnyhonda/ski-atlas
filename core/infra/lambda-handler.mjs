@@ -1,7 +1,8 @@
-// The Lambda: CloudFront sends /api/*, /photo/* and /sw.js here (through the function URL), and
-// EventBridge calls it at 12:30 UTC for the nightly run. The API itself is server/index.js; this file
-// gives it its store (objects under kv/ in the private data bucket), the deploy's version and sw.js,
-// and converts between Lambda events and web Requests/Responses.
+// The Lambda: CloudFront sends /api/* here, and /photo/* tiles it hasn't saved yet (through the function
+// URL), and EventBridge calls it at 12:30 UTC for the nightly run. The API itself is server/index.js; this
+// file gives it its store (objects under kv/ in the private data bucket), the photo tiles' home (photo/ in
+// the same bucket, which CloudFront reads directly) and the deploy's version, and converts between Lambda
+// events and web Requests/Responses.
 // There is no manual-run route: `yarn nightly` invokes this function with AWS credentials.
 import { readFile } from 'node:fs/promises';
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
@@ -35,9 +36,19 @@ const store = {
   },
 };
 
-// sw.js is copied next to the bundle at build time (core/build/build.ts)
+// Aerial photo tiles, kept for good: CloudFront's photo origin group reads photo/ first
+const photos = {
+  async put(key, body, cacheControl) {
+    if (!key.startsWith('photo/')) throw new Error(`not a photo key: ${key}`);
+    await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: 'image/jpeg', CacheControl: cacheControl }));
+  },
+};
+
+// sw.js is copied next to the bundle at build time (core/build/build.ts); deploys upload a stamped copy
+// with the site, so only a local run serves it from here
 const env = {
   store,
+  photos,
   version: process.env.SITE_VERSION || 'aws',
   readSw: () => readFile(new URL('./assets/sw.js', import.meta.url), 'utf8'),
 };

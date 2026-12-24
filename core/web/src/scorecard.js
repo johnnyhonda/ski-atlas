@@ -86,6 +86,7 @@ function renderWind(s) {
     const r = await fetch('api/scorecard');
     if (!r.ok) throw new Error(`${r.status}: only on the live site`);
     const s = await r.json();
+    if (s.error) throw new Error(s.error);
     $('status').innerHTML = s.since
       ? `<span class="part">${s.point?.name || SITE.region.forecast.point.name} · ${s.snapshots} forecasts since ${day(s.since)}</span>${s.reconstructed ? `<span class="part">${s.reconstructed} rebuilt ↺</span>` : ''}`
       : 'No forecasts saved yet';

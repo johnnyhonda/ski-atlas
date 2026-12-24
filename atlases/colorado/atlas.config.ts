@@ -1,14 +1,18 @@
-// Colorado: the landing page at coloradoskiatlas.com and its regions. Regions are whatever split suits
-// the state (here three latitude bands); the landing page places each one from its own bounds.
+// Colorado: the landing page at skieratlas.com/colorado/ and its regions (still on subdomains of
+// coloradoskiatlas.com). Regions are whatever split suits the state (here three latitude bands); the
+// landing page places each one from its own bounds.
 import { defineAtlas } from "../../core/config.ts";
 
 export default defineAtlas({
   id: "colorado",
   name: "Colorado Ski Atlas",
   place: "Colorado",
-  domain: "coloradoskiatlas.com",
-  // www, and the address before 2026-12-23; each redirects to domain
-  legacyDomains: ["www.coloradoskiatlas.com", "colorado.johnnyhonda.com"],
+  domain: "skieratlas.com",
+  path: "colorado",
+  // www, and the earlier addresses (coloradoskiatlas.com until 2026-12-24, colorado.johnnyhonda.com before
+  // 2026-12-23); each redirects to skieratlas.com/colorado/, keeping the rest of the path. skieratlas.com
+  // itself sends / here too, while Colorado is its only atlas.
+  legacyDomains: ["www.skieratlas.com", "coloradoskiatlas.com", "www.coloradoskiatlas.com", "colorado.johnnyhonda.com"],
   timeZone: "America/Denver",
   // Colorado's boundary box (the server refuses avalanche lookups outside it, with a margin)
   bounds: [-109.06, 37.0, -102.04, 41.0],
@@ -52,6 +56,6 @@ export default defineAtlas({
     region: "us-east-1", // CloudFront requires the ACM certificate here
     profile: "johnnyhonda", // local runs only: there is no CI, so nobody else can deploy
     // Route 53 zones, by the domain they serve; each host's records go in the zone it ends with
-    zones: { "coloradoskiatlas.com": "Z0034574QVE49BWFL3U0", "johnnyhonda.com": "Z3VAJESJZY4D01" },
+    zones: { "skieratlas.com": "Z10251023D85L9GZ6E86C", "coloradoskiatlas.com": "Z0034574QVE49BWFL3U0", "johnnyhonda.com": "Z3VAJESJZY4D01" },
   },
 });

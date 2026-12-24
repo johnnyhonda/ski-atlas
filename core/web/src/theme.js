@@ -1,18 +1,22 @@
 // Shared by every page, loaded in <head> before the CSS paints (a classic script, not a module, so it
-// runs before first paint; the build fills in __ATLAS_DOMAIN__ and __CACHE_PREFIX__ from the config):
+// runs before first paint; the build fills in __COOKIE_DOMAIN__ and __CACHE_PREFIX__ from the config):
 // 1. the theme: light "paper", the landing page's map-sheet colours and the default, or dark; one
-//    setting per device, shared by every site of the atlas (its domain and subdomains)
+//    setting per device, shared by the atlas's regions (subdomains of one domain) and handed to and
+//    from the landing page, which lives on another domain
 // 2. stroke icons as inline SVG, so nothing depends on emoji or a remote icon font (the app runs offline)
 // 3. the tab bar (Snowfall, Backcountry, Accuracy) on every page with <body data-sec="...">
 // 4. a "No signal" bar when the phone goes offline
 // The app shows numbers, not explanations: how each one is made, and its source, lives in the code
 // and the README.
 (function () {
-  // One setting for every site of the atlas: a cookie on the atlas's domain, which the landing page and
-  // every region's site read (localStorage is per site). Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for a cookie that's blocked, and holds older choices.
+  // One setting for every region: a cookie on the domain the regions share (north.coloradoskiatlas.com
+  // and its siblings: coloradoskiatlas.com), which every region's site reads (localStorage is per site).
+  // Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for a cookie that's
+  // blocked, and holds older choices. The landing page has a cookie on its own domain, so links between
+  // them (marked data-look) carry the setting as ?look=dark|paper, which the arriving page saves.
   const KEY = 'nca.look';
-  const ATLAS = '__ATLAS_DOMAIN__';
-  const DOMAIN = location.hostname === ATLAS || location.hostname.endsWith(`.${ATLAS}`) ? ATLAS : '';
+  const SHARED = '__COOKIE_DOMAIN__';
+  const DOMAIN = location.hostname === SHARED || location.hostname.endsWith(`.${SHARED}`) ? SHARED : '';
   const get = () => {
     const m = document.cookie.match(/(?:^|;\s*)nca_look=(dark|paper)/);
     if (m) return m[1];
@@ -23,6 +27,21 @@
     try { localStorage.setItem(KEY, t); } catch { /* blocked: the cookie carries it */ }
   };
   let shown = null;
+  const handed = /[?&]look=(dark|paper)(?:&|$)/.exec(location.search);
+  if (handed) {
+    save(handed[1]);
+    const rest = location.search.slice(1).split('&').filter(p => !p.startsWith('look=')).join('&');
+    try { history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash); } catch { /* keep the address */ }
+  }
+  const carry = e => {
+    const a = e.target.closest?.('a[data-look]');
+    if (!a) return;
+    const u = new URL(a.href);
+    u.searchParams.set('look', shown || get());
+    a.href = u.href;
+  };
+  document.addEventListener('click', carry, true);
+  document.addEventListener('auxclick', carry, true);
   const apply = t => {
     shown = t;
     const root = document.documentElement;

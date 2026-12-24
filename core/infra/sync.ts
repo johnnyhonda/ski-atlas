@@ -10,7 +10,7 @@ import * as mime from "mime-types";
 
 export interface SiteFile { key: string; file: string; md5: string }
 
-// sw.js is served by the Lambda (stamped with the deploy's version), so it isn't uploaded
+// sw.js isn't part of the version (it carries it): stampServiceWorker adds it to the list
 const SKIP = new Set([".DS_Store", "sw.js"]);
 
 export function listSiteFiles(dir: string): SiteFile[] {
@@ -31,6 +31,18 @@ export function listSiteFiles(dir: string): SiteFile[] {
 
 export const siteVersion = (files: SiteFile[]) =>
     createHash("sha256").update(files.map(f => `${f.key} ${f.md5}`).join("\n")).digest("hex").slice(0, 12);
+
+// The built sw.js with the version on the end of its cache name (the first 8 characters, as the Lambda
+// stamped it before sw.js moved to S3), as an upload. Pages' rule applies: browsers check it on every
+// visit, CloudFront keeps it until the deploy's invalidation.
+export function stampServiceWorker(dir: string, version: string): SiteFile {
+    const file = path.join(dir, "sw.js");
+    const src = fs.readFileSync(file, "utf8");
+    if (!/const CACHE = '[^']+';/.test(src)) throw new Error(`${file}: no CACHE name to stamp`);
+    const stamped = src.replace(/const CACHE = '([^']+)';/, (_m, name) => `const CACHE = '${name}-${version.slice(0, 8)}';`);
+    fs.writeFileSync(file, stamped);
+    return { key: "sw.js", file, md5: createHash("md5").update(stamped).digest("hex") };
+}
 
 const contentType = (key: string) => {
     if (key.endsWith(".js") || key.endsWith(".mjs")) return "text/javascript; charset=utf-8";

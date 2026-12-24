@@ -1,4 +1,5 @@
-// An atlas's landing page (coloradoskiatlas.com): its built files in a private S3 bucket behind CloudFront.
+// An atlas's landing page (skieratlas.com/colorado/): its built files under colorado/ in a private S3 bucket
+// behind CloudFront, which owns the brand's domain while there is one atlas.
 // Resource names are the ones the landing stack was created with, so its resources carry on.
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
@@ -17,7 +18,7 @@ export function landingProgram(landing: LandingSite, enabled: boolean) {
 }
 
 function createSite(landing: LandingSite, site: aws.s3.Bucket) {
-    const { domain, legacyDomains: legacy, aws: target } = landing.atlas;
+    const { domain, path: base, legacyDomains: legacy, aws: target } = landing.atlas;
     const hosts = [domain, ...legacy];
     const name = target.project;
     const zone = (host: string) => zoneFor(landing.atlas, host);
@@ -34,7 +35,10 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
             records: [option.resourceRecordValue],
             ttl: 300,
             allowOverwrite: true,
-        }, aliased(host, "certificate-validation"));
+        // A new certificate (a new name) re-plans every record, since their names come from it. Delete
+        // before creating: created first, the new record (same name, allowOverwrite) would then be
+        // deleted along with the old one, and the certificate couldn't renew.
+        }, { ...aliased(host, "certificate-validation"), deleteBeforeReplace: true });
     });
     const validation = new aws.acm.CertificateValidation("certificate-validation", {
         certificateArn: certificate.arn,
@@ -45,13 +49,13 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
     const s3Oac = new aws.cloudfront.OriginAccessControl("s3-oac", {
         name: `${name}-s3`, originAccessControlOriginType: "s3", signingBehavior: "always", signingProtocol: "sigv4",
     });
-    // / -> /index.html
+    // other names -> skieratlas.com/colorado/...; / -> /colorado/; /colorado/ -> /colorado/index.html
     const viewerRequest = new aws.cloudfront.Function("viewer-request", {
         name: `${name}-viewer-request`,
         runtime: "cloudfront-js-2.0",
         comment: "Other names -> redirect; extensionless page URLs -> .html",
         publish: true,
-        code: viewerRequestCode(domain),
+        code: viewerRequestCode(domain, `/${base}`),
     });
 
     const distribution = new aws.cloudfront.Distribution("distribution", {
@@ -61,7 +65,6 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
         httpVersion: "http2and3",
         isIpv6Enabled: true,
         priceClass: "PriceClass_100",
-        defaultRootObject: "index.html",
         viewerCertificate: { acmCertificateArn: validation.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
         origins: [{ originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id }],
         defaultCacheBehavior: {
@@ -75,7 +78,7 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
             functionAssociations: [{ eventType: "viewer-request", functionArn: viewerRequest.arn }],
         },
         // S3 answers 403 for a missing key under OAC: send people to the landing page
-        customErrorResponses: [{ errorCode: 403, responseCode: 404, responsePagePath: "/index.html", errorCachingMinTtl: 60 }],
+        customErrorResponses: [{ errorCode: 403, responseCode: 404, responsePagePath: `/${base}/index.html`, errorCachingMinTtl: 60 }],
         restrictions: { geoRestriction: { restrictionType: "none" } },
     });
 
