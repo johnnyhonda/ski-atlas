@@ -1,0 +1,9 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on coloradoskiatlas.com (39.72-41.0 N); the longitudes keep the mountains and the Front Range edge.",
+  "bbox": [-107.9, 39.72, -104.9, 41.0],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -106.2,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

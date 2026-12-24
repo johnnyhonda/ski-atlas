@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3e8cc">
+  <title>Forecast Accuracy · {{SITE_NAME}}</title>
+  <!-- link previews: img/og.jpg is made by tools/og_image.py -->
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{SITE_NAME}}">
+  <meta property="og:title" content="Forecast Accuracy · {{SITE_NAME}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{SITE_URL}}/scorecard">
+  <meta property="og:image" content="{{SITE_URL}}/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Shaded relief topo map with the title {{SITE_NAME}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{SITE_URL}}/img/og.jpg">
+  <link rel="icon" href="badge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>@view-transition{navigation:auto}</style>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/forecast.css">
+</head>
+<body class="page fc sc" data-sec="accuracy">
+  <header class="topbar">
+    <a href="./" class="icon-btn" data-up aria-label="Home"><i data-icon="back"></i></a>
+    <div class="topbar-title"><div><h1 style="view-transition-name: title-accuracy">Forecast Accuracy</h1><p class="sub" id="status">Loading…</p></div></div>
+    <div class="topbar-actions"><button class="icon-btn" data-theme-toggle aria-label="Dark mode"></button></div>
+  </header>
+
+  <main class="page-main">
+    <section class="card">
+      <div class="card-head"><h2>Water</h2><span class="muted">avg miss per day</span></div>
+      <div id="water" class="scroll-x"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Temperature</h2><span class="muted">avg miss</span></div>
+      <div id="temp" class="scroll-x"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Big misses</h2></div>
+      <div id="peaks" class="scroll-x"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Day by day</h2></div>
+      <div id="recent" class="scroll-x"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Wind correction</h2></div>
+      <div id="wind"></div>
+    </section>
+  </main>
+
+  <script type="module" src="../src/entries/scorecard.js"></script>
+</body>
+</html>

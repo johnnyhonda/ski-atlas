@@ -1,0 +1,228 @@
+{
+  "what": "Forecast points: twelve resorts in the central Colorado mountains (Breckenridge, Loveland, Arapahoe Basin, Keystone, Copper Mountain, Vail, Beaver Creek, Ski Cooper and the four Aspen Snowmass mountains). Each has a forecast point, snow sensor, NWS grid, time zone, opening day and live cams",
+  "sources": {
+    "base_peak_ft": "Each resort's own mountain-stats page, read 2026-12-23: Breckenridge 9,600 / 12,998 ft, Keystone 9,280 / 12,408, Vail 8,120 / 11,570, Beaver Creek 8,100 / 11,440 (mountain-info.aspx on each site); Loveland 10,800 / 13,010 (skiloveland.com trail map & mountain stats); Copper 9,712 / 12,441 (coppercolorado.com winter mountain stats); Ski Cooper 10,500 / 11,700 (skicooper.com mountain stats). Arapahoe Basin: base 10,800 ft and lift-served top 12,470 ft from its 2025 Master Development Plan (the 13,050 ft summit is the hike-to East Wall); the point uses 12,470. Aspen Snowmass mountain stats (aspensnowmass.com, 25-26 PDF): Aspen Mountain 7,945 ft base, summit 11,212 ft (aspensnowmass.com homepage; the PDF says 11,262), Buttermilk 7,870 / 9,900, Snowmass 8,110 / 12,510, Aspen Highlands 8,040 ft base, 3,635 ft lift-served vertical (top 11,675; the 12,392 ft Highland Bowl summit is hike-to)",
+    "point": "On each resort's OpenStreetMap ski-area outline, at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13, within 40 ft), nearest the outline's centre. Outlines: Breckenridge way 531005985, Loveland Basin way 184326673, Arapahoe Basin way 461239598, Keystone way 531000583, Copper way 531005986, Vail way 531009607, Beaver Creek way 531009608, Ski Cooper way 531009606, Aspen Mountain way 530531925, Aspen Highlands way 530531926, Buttermilk way 530538581, Snowmass way 1144096092",
+    "snotel": "NRCS AWDB station list (stationTriplets=*:CO:SNTL), nearest active SNOTEL to each point, read 2026-12-23. Shared: Breckenridge and Copper use Copper Mountain; Arapahoe Basin and Keystone use Grizzly Peak; Castle Peak (1326), the nearest to Aspen Mountain, Aspen Highlands and Buttermilk, only began reporting in September 2024, too late for the calibration (which needs records from March 2024), so those three use the nearest station with a longer record: Chapman Tunnel for Aspen Mountain and Buttermilk, Upper Taylor (across the divide in Taylor Park) for Aspen Highlands. The Aspen points are 20-22 km from their stations, so their temperatures are the least local",
+    "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-23. Summit County and Loveland fall in Boulder's grid (BOU), Vail, Beaver Creek, Leadville and Aspen in Grand Junction's (GJT)",
+    "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+    "opening": "2026-27 opening days, read 2026-12-23: Arapahoe Basin Oct 28 (Summit Daily); Keystone Oct 30 (Vail Daily); Loveland Nov 7 (Summit Daily / Aspen Times); Copper Nov 8 (Powder, opening-day photos); Breckenridge Nov 11 (Vail Resorts release, delayed from Nov 6); Vail Nov 13 (Vail Resorts release); Beaver Creek Nov 25 (Vail Resorts schedule, Aug 18 release); Aspen Mountain and Snowmass Nov 26, Aspen Highlands and Buttermilk Dec 12 (aspensnowmass.com opening countdowns and mountain announcements); Ski Cooper Dec 9 (skicooper.com)",
+    "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials. Vail Resorts' sites (Breckenridge, Keystone, Vail, Beaver Creek) publish their emblem only as a 48 px favicon, so those badges are small; the four Aspen Snowmass mountains share the Aspen Snowmass leaf",
+    "cams": "Still pictures each resort publishes on its cams page, read 2026-12-23: Vail Resorts' snow stakes (cache.snow.com) and the snapshot each Brownrice live cam embeds (player.brownrice.com/snapshot/<cam>); Loveland's cams.skiloveland.com pictures (names from the file names); Arapahoe Basin's base and Montezuma Bowl pictures; Copper's HDRelay snow stake and Aerie frames; Aspen Snowmass's Roundshot panoramas. Ski Cooper streams only live video, so the page links to its cams page. None of these resorts streams on YouTube"
+  },
+  "resorts": [
+    {
+      "id": "breckenridge", "name": "Breckenridge", "canyon": "Tenmile Range · Summit County", "kind": "resort", "initials": "BR",
+      "base_ft": 9600, "peak_ft": 12998,
+      "point": { "lat": 39.4728, "lon": -106.0853, "ft": 11265 },
+      "snotel": { "triplet": "415:CO:SNTL", "name": "Copper Mountain", "ft": 10500, "lat": 39.48917, "lon": -106.17154, "km": 7.6 },
+      "nws": "BOU/24,52",
+      "opening": "2026-11-11",
+      "site": "https://www.breckenridge.com", "logo": "logos/breckenridge.png",
+      "cams": {
+        "page": "https://www.breckenridge.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+        "images": [
+          { "src": "https://cache.snow.com/Mtncams/BreckSnowStake.jpg", "name": "Snow Stake (Peak 8, 11,237 ft)" },
+          { "src": "https://player.brownrice.com/snapshot/breckenridge10", "name": "Peak 9" },
+          { "src": "https://player.brownrice.com/snapshot/breckenridge9", "name": "Peak 8 from Peak 9" },
+          { "src": "https://player.brownrice.com/snapshot/breckenridge7", "name": "Peak 7" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "loveland", "name": "Loveland", "canyon": "Continental Divide · I-70", "kind": "resort", "initials": "LV",
+      "base_ft": 10800, "peak_ft": 13010,
+      "point": { "lat": 39.6787, "lon": -105.9129, "ft": 11868 },
+      "snotel": { "triplet": "602:CO:SNTL", "name": "Loveland Basin", "ft": 11410, "lat": 39.67428, "lon": -105.90264, "km": 1.0 },
+      "nws": "BOU/31,61",
+      "opening": "2026-11-07",
+      "site": "https://skiloveland.com", "logo": "logos/loveland.png",
+      "cams": {
+        "page": "https://skiloveland.com/webcams/",
+        "images": [
+          { "src": "https://cams.skiloveland.com/snowcam/snowcam.jpg", "name": "Snow Cam" },
+          { "src": "https://cams.skiloveland.com/lsacams/ptarmroost/ptarmroost.jpg", "name": "Ptarmigan Roost" },
+          { "src": "https://cams.skiloveland.com/lsacams/basindeck/basindeck.jpg", "name": "Basin Deck" },
+          { "src": "https://cams.skiloveland.com/lsacams/chetstop/chetstop.jpg", "name": "Chet's Top" },
+          { "src": "https://cams.skiloveland.com/lsacams/lift9/lift9.jpg", "name": "Lift 9" },
+          { "src": "https://cams.skiloveland.com/lsacams/valleydeck/valleydeck.jpg", "name": "Valley Deck" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "arapahoe-basin", "name": "Arapahoe Basin", "canyon": "Continental Divide · US 6", "kind": "resort", "initials": "AB",
+      "base_ft": 10800, "peak_ft": 13050,
+      "point": { "lat": 39.6311, "lon": -105.8794, "ft": 11663 },
+      "snotel": { "triplet": "505:CO:SNTL", "name": "Grizzly Peak", "ft": 11110, "lat": 39.64646, "lon": -105.8694, "km": 1.9 },
+      "nws": "BOU/32,59",
+      "opening": "2026-10-28",
+      "site": "https://www.arapahoebasin.com", "logo": "logos/arapahoe-basin.png",
+      "cams": {
+        "page": "https://www.arapahoebasin.com/mountain-cams/",
+        "images": [
+          { "src": "https://dirigo-resorts-f4e2bde5azc2cne6.z02.azurefd.net/arapahoe/images/medium/webcams/abasincam1001m.jpg", "name": "Mountain Goat Plaza" },
+          { "src": "https://dirigo-resorts-f4e2bde5azc2cne6.z02.azurefd.net/arapahoe/images/medium/webcams/abasincam5.jpg", "name": "Montezuma Bowl" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "keystone", "name": "Keystone", "canyon": "Snake River · Summit County", "kind": "resort", "initials": "KS",
+      "base_ft": 9280, "peak_ft": 12408,
+      "point": { "lat": 39.5861, "lon": -105.9345, "ft": 10860 },
+      "snotel": { "triplet": "505:CO:SNTL", "name": "Grizzly Peak", "ft": 11110, "lat": 39.64646, "lon": -105.8694, "km": 8.7 },
+      "nws": "BOU/30,57",
+      "opening": "2026-10-30",
+      "site": "https://www.keystoneresort.com", "logo": "logos/keystone.png",
+      "cams": {
+        "page": "https://www.keystoneresort.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+        "images": [
+          { "src": "https://cache.snow.com/Mtncams/KeySnowStake.jpg", "name": "Snow Stake (North Peak, 11,237 ft)" },
+          { "src": "https://player.brownrice.com/snapshot/keystonedercum", "name": "Dercum Mountain" },
+          { "src": "https://player.brownrice.com/snapshot/keystonenorthpeak", "name": "North Peak" },
+          { "src": "https://player.brownrice.com/snapshot/keystonebergman", "name": "Bergman" },
+          { "src": "https://player.brownrice.com/snapshot/keystoneriverrun", "name": "River Run" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "copper", "name": "Copper Mountain", "canyon": "Tenmile Range · Summit County", "kind": "resort", "initials": "CM",
+      "base_ft": 9712, "peak_ft": 12441,
+      "point": { "lat": 39.486, "lon": -106.157, "ft": 11042 },
+      "snotel": { "triplet": "415:CO:SNTL", "name": "Copper Mountain", "ft": 10500, "lat": 39.48917, "lon": -106.17154, "km": 1.3 },
+      "nws": "BOU/22,53",
+      "opening": "2026-11-08",
+      "site": "https://www.coppercolorado.com", "logo": "logos/copper.png",
+      "cams": {
+        "page": "https://www.coppercolorado.com/the-mountain/webcams/",
+        "images": [
+          { "src": "https://img.hdrelay.com/frames/fb469125-f1f3-459f-aeb4-98cb674e395f/default/last.jpg", "name": "Snow Stake" },
+          { "src": "https://img.hdrelay.com/frames/671bcfb507697ecebbaffc13/default/last.jpg", "name": "Aerie (mid-mountain)" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "vail", "name": "Vail", "canyon": "Gore Range · Vail Valley", "kind": "resort", "initials": "VL",
+      "base_ft": 8120, "peak_ft": 11570,
+      "point": { "lat": 39.6203, "lon": -106.3624, "ft": 9837 },
+      "snotel": { "triplet": "842:CO:SNTL", "name": "Vail Mountain", "ft": 10290, "lat": 39.61765, "lon": -106.38019, "km": 1.6 },
+      "nws": "GJT/174,120",
+      "opening": "2026-11-13",
+      "site": "https://www.vail.com", "logo": "logos/vail.png",
+      "cams": {
+        "page": "https://www.vail.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+        "images": [
+          { "src": "https://player.brownrice.com/snapshot/vailsnowsummit", "name": "Snow Stake (summit)" },
+          { "src": "https://player.brownrice.com/snapshot/vailch11", "name": "Sun Up Bowl Overlook" },
+          { "src": "https://player.brownrice.com/snapshot/vailch21", "name": "The Back Bowls" },
+          { "src": "https://player.brownrice.com/snapshot/vaileaglesnest", "name": "Eagle's Nest" },
+          { "src": "https://player.brownrice.com/snapshot/vailch2", "name": "Gore Range" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "beaver-creek", "name": "Beaver Creek", "canyon": "Vail Valley · Avon", "kind": "resort", "initials": "BC",
+      "base_ft": 8100, "peak_ft": 11440,
+      "point": { "lat": 39.5992, "lon": -106.539, "ft": 9737 },
+      "snotel": { "triplet": "1040:CO:SNTL", "name": "Mccoy Park", "ft": 9500, "lat": 39.60231, "lon": -106.544, "km": 0.6 },
+      "nws": "GJT/168,119",
+      "opening": "2026-11-25",
+      "site": "https://www.beavercreek.com", "logo": "logos/beaver-creek.png",
+      "cams": {
+        "page": "https://www.beavercreek.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+        "images": [
+          { "src": "https://player.brownrice.com/snapshot/bcsnowstake2", "name": "Snow Stake" },
+          { "src": "https://player.brownrice.com/snapshot/bcspruce", "name": "Spruce" },
+          { "src": "https://player.brownrice.com/snapshot/bcredbuffalo", "name": "Red Buffalo" },
+          { "src": "https://player.brownrice.com/snapshot/bcmccoy", "name": "McCoy Park" },
+          { "src": "https://player.brownrice.com/snapshot/bctalons", "name": "Talons" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "ski-cooper", "name": "Ski Cooper", "canyon": "Tennessee Pass · Leadville", "kind": "resort", "initials": "SC",
+      "base_ft": 10500, "peak_ft": 11700,
+      "point": { "lat": 39.3563, "lon": -106.2914, "ft": 11138 },
+      "snotel": { "triplet": "485:CO:SNTL", "name": "Fremont Pass", "ft": 11310, "lat": 39.38014, "lon": -106.19784, "km": 8.5 },
+      "nws": "GJT/175,108",
+      "opening": "2026-12-09",
+      "site": "https://www.skicooper.com", "logo": "logos/ski-cooper.png",
+      "cams": { "page": "https://www.skicooper.com/weather-webcams/", "youtube": [] }
+    },
+    {
+      "id": "aspen-mountain", "name": "Aspen Mountain", "canyon": "Elk Mountains · Aspen", "kind": "resort", "initials": "AM",
+      "base_ft": 7945, "peak_ft": 11212,
+      "point": { "lat": 39.1694, "lon": -106.8216, "ft": 9608 },
+      "snotel": { "triplet": "1101:CO:SNTL", "name": "Chapman Tunnel", "ft": 10090, "lat": 39.2621, "lon": -106.62944, "km": 19.5 },
+      "nws": "GJT/156,101",
+      "opening": "2026-11-26",
+      "site": "https://www.aspensnowmass.com/four-mountains/aspen-mountain", "logo": "logos/aspen-mountain.png",
+      "cams": {
+        "page": "https://www.aspensnowmass.com/four-mountains/aspen-mountain/mountain-cams",
+        "images": [
+          { "src": "https://backend.roundshot.com/cams/91/medium", "name": "Aspen Mountain" },
+          { "src": "https://backend.roundshot.com/cams/90/medium", "name": "Power of Four" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "aspen-highlands", "name": "Aspen Highlands", "canyon": "Elk Mountains · Aspen", "kind": "resort", "initials": "AH",
+      "base_ft": 8040, "peak_ft": 11675,
+      "point": { "lat": 39.1629, "lon": -106.8607, "ft": 9822 },
+      "snotel": { "triplet": "1141:CO:SNTL", "name": "Upper Taylor", "ft": 10710, "lat": 38.99071, "lon": -106.74504, "km": 21.6 },
+      "nws": "GJT/155,101",
+      "opening": "2026-12-12",
+      "site": "https://www.aspensnowmass.com/four-mountains/aspen-highlands", "logo": "logos/aspen-highlands.png",
+      "cams": {
+        "page": "https://www.aspensnowmass.com/four-mountains/aspen-highlands/mountain-cams",
+        "images": [
+          { "src": "https://backend.roundshot.com/cams/89/medium", "name": "Aspen Highlands" },
+          { "src": "https://backend.roundshot.com/cams/3d9af2719f79f6c4447593172a4f5c6a/medium", "name": "Highland Bowl" },
+          { "src": "https://backend.roundshot.com/cams/19a0db224d24e8f0b9f874eeb6b18a9a/medium", "name": "Maroon Bells" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "buttermilk", "name": "Buttermilk", "canyon": "Elk Mountains · Aspen", "kind": "resort", "initials": "BM",
+      "base_ft": 7870, "peak_ft": 9900,
+      "point": { "lat": 39.1925, "lon": -106.8708, "ft": 8917 },
+      "snotel": { "triplet": "1101:CO:SNTL", "name": "Chapman Tunnel", "ft": 10090, "lat": 39.2621, "lon": -106.62944, "km": 22.2 },
+      "nws": "GJT/154,102",
+      "opening": "2026-12-12",
+      "site": "https://www.aspensnowmass.com/four-mountains/buttermilk", "logo": "logos/buttermilk.png",
+      "cams": {
+        "page": "https://www.aspensnowmass.com/four-mountains/buttermilk/mountain-cams",
+        "images": [
+          { "src": "https://backend.roundshot.com/cams/87/medium", "name": "Buttermilk" },
+          { "src": "https://backend.roundshot.com/cams/90/medium", "name": "Power of Four" }
+        ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "snowmass", "name": "Snowmass", "canyon": "Elk Mountains · Snowmass Village", "kind": "resort", "initials": "SM",
+      "base_ft": 8110, "peak_ft": 12510,
+      "point": { "lat": 39.185, "lon": -106.9503, "ft": 10273 },
+      "snotel": { "triplet": "669:CO:SNTL", "name": "North Lost Trail", "ft": 9190, "lat": 39.07818, "lon": -107.14388, "km": 20.5 },
+      "nws": "GJT/152,102",
+      "opening": "2026-11-26",
+      "site": "https://www.aspensnowmass.com/four-mountains/snowmass", "logo": "logos/snowmass.png",
+      "cams": {
+        "page": "https://www.aspensnowmass.com/four-mountains/snowmass/mountain-cams",
+        "images": [
+          { "src": "https://backend.roundshot.com/cams/d06c2257c923777ee36fee23722ea2c2/medium", "name": "Sam's Knob" },
+          { "src": "https://backend.roundshot.com/cams/88/medium", "name": "Elk Camp" }
+        ],
+        "youtube": []
+      }
+    }
+  ]
+}

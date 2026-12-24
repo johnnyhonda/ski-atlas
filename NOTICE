@@ -1,0 +1,12 @@
+Ski Atlas
+https://github.com/johnnyhonda/ski-atlas
+
+This project is derived from wasatch-bc-atlas by Matt Sanford
+(https://github.com/skitech007/wasatch-bc-atlas), used under the MIT License. The snowfall forecast
+engine (core/forecast), the map and terrain code (core/web/src, core/tools) and the server
+(core/server) began as his work; see LICENSE for both copyright notices and UPSTREAM.md for what has
+been ported since.
+
+Data shown by the sites comes from its publishers, credited on each page: NOAA/NWS, Open-Meteo,
+USDA NRCS SNOTEL, avalanche.org and the avalanche centers (CAIC, CBAC), USGS 3DEP and NHD, USFS/NLCD
+tree canopy, OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024).

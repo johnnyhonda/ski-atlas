@@ -1,0 +1,12 @@
+node_modules/
+.yarn/
+.DS_Store
+__pycache__/
+.venv/
+test/.recordings/
+test/.out/
+atlases/*/public/logos/
+atlases/*/regions/*/public/logos/
+.build/
+.env
+.pulumi/

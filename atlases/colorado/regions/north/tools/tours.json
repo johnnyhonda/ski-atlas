@@ -1,0 +1,1101 @@
+{
+ "about": "Northern Colorado tours (Cameron Pass, Rabbit Ears Pass, Buffalo Pass, Berthoud Pass). Every coordinate comes from OpenStreetMap, with its id. Lines are computed by tools/terrain_colorado.py. Notes are paraphrased from the cited source.",
+ "sources": {
+  "osm": {
+   "title": "OpenStreetMap (queried via Overpass API, December 2026)",
+   "url": "https://www.openstreetmap.org/"
+  },
+  "frsm-cpn": {
+   "title": "Front Range Ski Mountaineering, Cameron Pass North",
+   "url": "https://www.frontrangeskimo.com/cameron-pass-north"
+  },
+  "frsm-7utes": {
+   "title": "Front Range Ski Mountaineering, Seven Utes Mountain",
+   "url": "https://www.frontrangeskimo.com/cameron-pass-seven-utes"
+  },
+  "frsm-nokhu": {
+   "title": "Front Range Ski Mountaineering, Nokhu Crags",
+   "url": "https://www.frontrangeskimo.com/nokhu-crags"
+  },
+  "frsm-braddock": {
+   "title": "Front Range Ski Mountaineering, Braddock Peak",
+   "url": "https://www.frontrangeskimo.com/braddock-peak"
+  },
+  "frsm-mahler": {
+   "title": "Front Range Ski Mountaineering, Mount Mahler",
+   "url": "https://www.frontrangeskimo.com/mount-mahler"
+  },
+  "frsm-clark": {
+   "title": "Front Range Ski Mountaineering, Clark Peak",
+   "url": "https://www.frontrangeskimo.com/clark-peak/"
+  },
+  "cmc-monty": {
+   "title": "Colorado Mountain Club, Montgomery Pass (Cameron Pass) route page",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/montgomery-pass-cameron-pass"
+  },
+  "onx-cameron": {
+   "title": "onX Backcountry, Cameron Pass ski area guide",
+   "url": "https://onxmaps.com/backcountry/skiing/cameron-pass"
+  },
+  "fs-zimmerman": {
+   "title": "USFS Arapaho & Roosevelt NF, Zimmerman Lake Trail",
+   "url": "https://www.fs.usda.gov/r02/arp/recreation/trails/zimmerman-lake-trail"
+  },
+  "fs-cameron-connection": {
+   "title": "USFS Arapaho & Roosevelt NF, Cameron Connection",
+   "url": "https://www.fs.usda.gov/r02/arp/recreation/trails/cameron-connection"
+  },
+  "fs-cameron-winter": {
+   "title": "USFS Arapaho & Roosevelt NF, Cameron Pass Winter Recreation",
+   "url": "https://www.fs.usda.gov/r02/arp/recreation/cameron-pass-winter-recreation"
+  },
+  "5280-ditch": {
+   "title": "5280, 19 Snowshoe Adventures in the Colorado Wilderness (Michigan Ditch Trail entry)",
+   "url": "https://5280.com/2018/01/19-snowshoe-adventures-colorado-wilderness/"
+  },
+  "pp-nokhu": {
+   "title": "Powder Project, Nokhu Crags Approach",
+   "url": "https://www.powderproject.com/trail/7000810/nokhu-crags-approach"
+  },
+  "hp-agnes": {
+   "title": "Hiking Project, Lake Agnes Access (Winter Route)",
+   "url": "https://www.hikingproject.com/trail/7028279/lake-agnes-access-winter-route"
+  },
+  "fs-re-routes": {
+   "title": "USFS Hahns Peak Ranger District, Rabbit Ears Pass Cross Country Ski Routes (PDF)",
+   "url": "https://www.fs.usda.gov/media/68049"
+  },
+  "fs-re-map": {
+   "title": "USFS, Rabbit Ears Pass / Buffalo Pass Winter Recreation Area map (PDF)",
+   "url": "https://www.fs.usda.gov/media/244526"
+  },
+  "fs-dumont": {
+   "title": "USFS Medicine Bow-Routt NF, Dumont Parking Lot",
+   "url": "https://www.fs.usda.gov/r02/mbrtb/recreation/dumont-parking-lot"
+  },
+  "pp-walton": {
+   "title": "Powder Project, Walton Peak",
+   "url": "https://www.powderproject.com/trail/7001084/walton-peak"
+  },
+  "cmc-walton": {
+   "title": "Colorado Mountain Club, Walton Peak route page",
+   "url": "https://cmc.org/education-adventure/trips/routes-places/walton-peak"
+  },
+  "summitpost-rep": {
+   "title": "SummitPost, Rabbit Ears Peak",
+   "url": "https://www.summitpost.org/mountain/rock/154412/rabbit-ears-peak.html"
+  },
+  "chamber-re": {
+   "title": "Steamboat Chamber, Rabbit Ears Pass winter recreation",
+   "url": "https://www.steamboatchamber.com/plan-your-trip/visit-responsibly/know-before-you-go/winter-recreation/rabbit-ears-pass/"
+  },
+  "chamber-buff": {
+   "title": "Steamboat Chamber, Buffalo Pass winter recreation",
+   "url": "https://www.steamboatchamber.com/plan-your-trip/visit-responsibly/know-before-you-go/winter-recreation/buffalo-pass/"
+  },
+  "onx-buffalo": {
+   "title": "onX Backcountry, Buffalo Pass ski area guide",
+   "url": "https://www.onxmaps.com/backcountry/skiing/buffalo-pass"
+  },
+  "frsm-bp-north": {
+   "title": "Front Range Ski Mountaineering, Berthoud Pass North",
+   "url": "https://frontrangeskimo.com/berthoud-pass-north"
+  },
+  "frsm-bp-west": {
+   "title": "Front Range Ski Mountaineering, Berthoud Pass West",
+   "url": "https://frontrangeskimo.com/berthoud-pass-west"
+  },
+  "frsm-bp-mines": {
+   "title": "Front Range Ski Mountaineering, Berthoud Pass Mines Peak",
+   "url": "https://frontrangeskimo.com/berthoud-pass-mines-peak"
+  },
+  "frsm-bp-hha": {
+   "title": "Front Range Ski Mountaineering, Hells Half Acre and East Side",
+   "url": "https://frontrangeskimo.com/berthoud-pass-hells-half-acre-and-east-side"
+  },
+  "onx-bp": {
+   "title": "onX Backcountry, Berthoud Pass",
+   "url": "https://onxmaps.com/backcountry/skiing/berthoud-pass"
+  },
+  "cmc-bp": {
+   "title": "Colorado Mountain Club, Berthoud Pass (Second Creek, Broome Hut, Twin Cones)",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/berthoud-pass"
+  },
+  "cmc-monty-trip": {
+   "title": "Colorado Mountain Club, Montgomery Pass trip listing (Feb 2024)",
+   "url": "https://www.cmc.org/education-adventure/trips/find-trips/backcountry-skiing-splitboarding-2013-montgomery-pass"
+  },
+  "summitpost-firstcreek": {
+   "title": "SummitPost, First Creek route (Twin Cones)",
+   "url": "https://www.summitpost.org/route/178914/First-Creek.html"
+  },
+  "summitpost-flora": {
+   "title": "SummitPost, Mount Flora from Berthoud Pass",
+   "url": "https://summitpost.org/mount-flora-from-berthoud-pass/160610"
+  },
+  "summitpost-mines": {
+   "title": "SummitPost, Colorado Mines Peak from Berthoud Pass",
+   "url": "https://summitpost.org/colorado-mines-peak-from-berthoud-pass/160606"
+  },
+  "cdot-bp": {
+   "title": "CDOT, I-70 / US 40 avalanche control (EJMT and Berthoud Pass)",
+   "url": "https://www.codot.gov/projects/archived-project-sites/i-70-avalanche-control-ejmt-berthoud-pass"
+  }
+ },
+ "points": {
+  "Cameron Pass parking": {
+   "lat": 40.52047,
+   "lon": -105.89375,
+   "source": "OpenStreetMap node 1623239080 (amenity=parking beside Cameron Pass Parking Road FR 14.5)"
+  },
+  "South Diamond Peak": {
+   "lat": 40.5143,
+   "lon": -105.90401,
+   "source": "OpenStreetMap node 4341164394 (natural=peak, ele 3566)"
+  },
+  "North Diamond Peak": {
+   "lat": 40.52159,
+   "lon": -105.91087,
+   "source": "OpenStreetMap node 358911368 (natural=peak, ele 3613)"
+  },
+  "Zimmerman Lake parking": {
+   "lat": 40.53936,
+   "lon": -105.88242,
+   "source": "OpenStreetMap node 1215193859 (Zimmerman Lake parking)"
+  },
+  "Montgomery Pass Trail at Hwy 14": {
+   "lat": 40.54058,
+   "lon": -105.88229,
+   "source": "OpenStreetMap node 1206521838 (east end of way 104571847, Montgomery Pass Trail FR 986, at CO 14)"
+  },
+  "Montgomery Pass": {
+   "lat": 40.54266,
+   "lon": -105.90656,
+   "source": "OpenStreetMap node 1206523911 (mountain_pass, ele 3350)"
+  },
+  "Zimmerman Lake": {
+   "lat": 40.54149,
+   "lon": -105.86846,
+   "source": "OpenStreetMap way 54905477 (Zimmerman Lake), centroid"
+  },
+  "Michigan Ditch Trail at Cameron Pass": {
+   "lat": 40.5205,
+   "lon": -105.89249,
+   "source": "OpenStreetMap node 177245185 (north end of way 17068705, Michigan Ditch Trail, at CO 14 by Cameron Pass)"
+  },
+  "American Lakes": {
+   "lat": 40.48332,
+   "lon": -105.88116,
+   "source": "OpenStreetMap way 107362252 (American Lakes), centroid"
+  },
+  "Lake Agnes winter parking": {
+   "lat": 40.50479,
+   "lon": -105.91107,
+   "source": "OpenStreetMap node 13728782524 (amenity=parking at CO 14 / CR 62); matches Hiking Project's start coordinate for the Lake Agnes winter route (40.504773, -105.911058)"
+  },
+  "Nokhu Hut": {
+   "lat": 40.49306,
+   "lon": -105.90198,
+   "source": "OpenStreetMap way 1497750618 (Nokhu Hut, wilderness_hut), centroid"
+  },
+  "Lake Agnes": {
+   "lat": 40.48177,
+   "lon": -105.90321,
+   "source": "OpenStreetMap relation 3000629 (Lake Agnes), center"
+  },
+  "Nokhu Crags": {
+   "lat": 40.48526,
+   "lon": -105.89278,
+   "source": "OpenStreetMap node 2345568100 (natural=peak, ele 3805)"
+  },
+  "Braddock Peak": {
+   "lat": 40.48,
+   "lon": -105.91278,
+   "source": "OpenStreetMap node 358953163 (natural=peak, ele 3649)"
+  },
+  "Mount Mahler": {
+   "lat": 40.47167,
+   "lon": -105.90889,
+   "source": "OpenStreetMap node 358949509 (natural=peak, ele 3799)"
+  },
+  "Seven Utes pull-off": {
+   "lat": 40.50233,
+   "lon": -105.93225,
+   "source": "OpenStreetMap way 300935220 (amenity=parking, south side of CO 14), centroid"
+  },
+  "Seven Utes Mountain": {
+   "lat": 40.47832,
+   "lon": -105.93474,
+   "source": "OpenStreetMap node 358911602 (natural=peak, ele 3477)"
+  },
+  "Blue Lake Trailhead parking": {
+   "lat": 40.57963,
+   "lon": -105.85562,
+   "source": "OpenStreetMap way 227582049 (amenity=parking, north of CO 14, at the south end of way 427614376 Blue Lake Trail), centroid"
+  },
+  "Sawmill Creek Trail start": {
+   "lat": 40.57713,
+   "lon": -105.85801,
+   "source": "OpenStreetMap node 51153282 (south end of way 6154874, Sawmill Creek Trail FR 240)"
+  },
+  "Clark Peak": {
+   "lat": 40.60684,
+   "lon": -105.92998,
+   "source": "OpenStreetMap node 358911370 (natural=peak, ele 3947)"
+  },
+  "Walton Creek Trailhead": {
+   "lat": 40.38594,
+   "lon": -106.6807,
+   "source": "OpenStreetMap way 380292891 (amenity=parking, south side of US 40), centroid; matches Powder Project's Walton Peak trailhead coordinate (40.38543, -106.68077)"
+  },
+  "FR 302 top (North Walton Peak)": {
+   "lat": 40.36785,
+   "lon": -106.68976,
+   "source": "OpenStreetMap node 6226327874 (upper end of way 380293669, FR 302; USFS route 3C follows FR 302 to the top of North Walton Peak)"
+  },
+  "Walton Peak": {
+   "lat": 40.35443,
+   "lon": -106.69921,
+   "source": "OpenStreetMap node 358908182 (natural=peak, ele 3214)"
+  },
+  "Dumont parking": {
+   "lat": 40.38904,
+   "lon": -106.63568,
+   "source": "OpenStreetMap way 380293674 (amenity=parking, north side of US 40 at Mine Road FR 315), centroid; USFS winter map lists Dumont parking at 40°23'24\" N 106°38'06\" W"
+  },
+  "Old Rabbit Ears Pass": {
+   "lat": 40.39973,
+   "lon": -106.61802,
+   "source": "OpenStreetMap node 177240597 (mountain_pass, ele 2918)"
+  },
+  "Rabbit Ears Peak": {
+   "lat": 40.42707,
+   "lon": -106.61104,
+   "source": "OpenStreetMap node 358908085 (natural=peak, ele 3166)"
+  },
+  "Dry Lake parking": {
+   "lat": 40.53449,
+   "lon": -106.78494,
+   "source": "OpenStreetMap way 1433514745 (Dry Lake, amenity=parking, operator Forest Service), centroid; USFS winter map lists Dry Lake parking at 40°32'04\" N 106°47'06\" W"
+  },
+  "Buffalo Pass": {
+   "lat": 40.54423,
+   "lon": -106.68484,
+   "source": "OpenStreetMap node 10127984234 (natural=saddle, ele 3139)"
+  },
+  "Soda Mountain": {
+   "lat": 40.55164,
+   "lon": -106.71671,
+   "source": "OpenStreetMap node 358931446 (natural=peak, ele 3295)"
+  },
+  "Buffalo Mountain": {
+   "lat": 40.51276,
+   "lon": -106.73644,
+   "source": "OpenStreetMap node 358908009 (natural=peak, ele 3165)"
+  },
+  "Berthoud Pass summit parking": {
+   "lat": 39.7983,
+   "lon": -105.77652,
+   "source": "OpenStreetMap way 1296218613 (amenity=parking at the top of Berthoud Pass; centroid)"
+  },
+  "Second Creek Trailhead parking": {
+   "lat": 39.82255,
+   "lon": -105.76957,
+   "source": "OpenStreetMap way 777619338 (amenity=parking beside Second Creek on US 40; centroid)"
+  },
+  "First Creek parking": {
+   "lat": 39.82791,
+   "lon": -105.76793,
+   "source": "OpenStreetMap way 1468514103 (amenity=parking at the end of First Creek Car Parking Road, way 1296218601; centroid)"
+  },
+  "Colorado Mines Peak": {
+   "lat": 39.79496,
+   "lon": -105.76403,
+   "source": "OpenStreetMap node 358916845 (natural=peak, ele 3777)"
+  },
+  "Mount Flora": {
+   "lat": 39.80499,
+   "lon": -105.73639,
+   "source": "OpenStreetMap node 358916916 (natural=peak, ele 4001)"
+  },
+  "Broome Hut": {
+   "lat": 39.82639,
+   "lon": -105.7833,
+   "source": "OpenStreetMap way 542935054 (tourism=wilderness_hut, Broome Hut; centre)"
+  },
+  "Twin Cones": {
+   "lat": 39.83721,
+   "lon": -105.7864,
+   "source": "OpenStreetMap node 358916854 (natural=peak, ele 3673)"
+  },
+  "CDT West upper end": {
+   "lat": 39.80314,
+   "lon": -105.79881,
+   "source": "OpenStreetMap node 743479104 (west end of way 1132959340, Berthoud Pass West Trail FR CDT_F, where it meets the Mount Nystrom Trail/CDT)"
+  },
+  "Bowls Route junction": {
+   "lat": 40.54076,
+   "lon": -105.89874,
+   "source": "OpenStreetMap node 1206521983 (north end of way 104572044, Bowls Route, where it leaves the Montgomery Pass Trail)"
+  },
+  "Bowls Route upper end": {
+   "lat": 40.53913,
+   "lon": -105.89983,
+   "source": "OpenStreetMap node 1206525492 (south, upper end of way 104572044, Bowls Route, below Montgomery Bowl)"
+  }
+ },
+ "tours": [
+  {
+   "id": "montgomery-pass",
+   "name": "Montgomery Pass",
+   "from": "Montgomery Pass Trail at Hwy 14",
+   "via": [],
+   "to": "Montgomery Pass",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "CMC calls the Zimmerman Lake Trailhead the most direct and safest winter start; the Montgomery Pass Trail begins across the highway. About 4 miles round trip and 1,500 ft of gain, mostly on a skin track.",
+     "src": [
+      "cmc-monty"
+     ]
+    },
+    {
+     "t": "The left fork at the first junction (the Bowls Route to Montgomery Bowls) leads into avalanche terrain; CMC says it is not a safe route to the pass in avalanche season.",
+     "src": [
+      "cmc-monty"
+     ]
+    },
+    {
+     "t": "Montgomery Bowl is wind loaded and lined with cornices; Montgomery Bowl North runs into a large slide path.",
+     "src": [
+      "frsm-cpn"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "montgomery-bowls",
+   "name": "Montgomery Bowls",
+   "from": "Montgomery Pass Trail at Hwy 14",
+   "via": [
+    "Bowls Route junction"
+   ],
+   "to": "Bowls Route upper end",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Follow the blue-blazed Montgomery Pass Trail about 2 miles to the bottom of the bowls; at the signed junction about 1.3 miles up, the left fork (the Bowls Route) goes to the bowls and the right fork to the pass.",
+     "src": [
+      "frsm-cpn",
+      "cmc-monty"
+     ]
+    },
+    {
+     "t": "The bowls face east and northeast, load with wind and carry cornices along the top; Montgomery Bowl North feeds a large slide path. A popular, moderate bowl is still avalanche terrain.",
+     "src": [
+      "frsm-cpn"
+     ]
+    },
+    {
+     "t": "Ratings differ: onX calls it the easiest-access sector (ATES 2) with steeper ground farther south along the ridge, while a CMC trip listing expects slopes up to about 30°, cornices at the top and ATES 3.",
+     "src": [
+      "onx-cameron",
+      "cmc-monty-trip"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The mapped Bowls Route stops below the bowls, so the line ends there; the bowls themselves have no mapped point.",
+    "src": [
+     "osm"
+    ]
+   }
+  },
+  {
+   "id": "south-diamond",
+   "name": "South Diamond Peak",
+   "from": "Cameron Pass parking",
+   "via": [],
+   "to": "South Diamond Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "The Cameron Pass trailhead sits at the top of the pass and gives immediate access to North and South Diamond Peaks; look for a skin track heading southwest into the forest below South Diamond.",
+     "src": [
+      "frsm-cpn"
+     ]
+    },
+    {
+     "t": "Named zones include Taster's Choice Trees, Pap Smear, The Wave, the Gash (Avy Alley), the main face, Ptarmigan, Freeway and Outhouse Gully. High winds from several directions cross-load these slopes, and the Bench below gives a false sense of security.",
+     "src": [
+      "frsm-cpn"
+     ]
+    },
+    {
+     "t": "West of the pass, parking and access need a CPW parks permit; the east side has no daily National Forest fee.",
+     "src": [
+      "onx-cameron"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "north-diamond",
+   "name": "North Diamond Peak",
+   "from": "Cameron Pass parking",
+   "via": [],
+   "to": "North Diamond Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "About 1.25 miles and 1,300 ft from the trailhead to the saddle between South and North Diamond.",
+     "src": [
+      "frsm-cpn"
+     ]
+    },
+    {
+     "t": "Descents: North Diamond Trees, North Diamond Peak Right (cornice-capped SE slope), the steeper Left, and Joe Wright Gully, a creek bed collecting skiers off the peak.",
+     "src": [
+      "frsm-cpn"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zimmerman-lake",
+   "name": "Zimmerman Lake",
+   "from": "Zimmerman Lake parking",
+   "via": [],
+   "to": "Zimmerman Lake",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "The trail follows an old logging road to the lake, just outside the Neota Wilderness; the lot holds about 55 vehicles and is shared with the Montgomery Pass Trail. No motorized equipment.",
+     "src": [
+      "fs-zimmerman"
+     ]
+    },
+    {
+     "t": "A popular cross-country and snowshoe spot, with low-angle skiing beyond it on Iron Mountain's north side.",
+     "src": [
+      "onx-cameron"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cameron-connection",
+   "name": "Cameron Connection",
+   "from": "Cameron Pass parking",
+   "via": [],
+   "to": "Zimmerman Lake parking",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Winter-only trail linking the Cameron Pass and Zimmerman Lake lots; start from the northeast corner of the Cameron Pass lot and follow blue diamonds, crossing CO 14 near the eastern lot entrance.",
+     "src": [
+      "fs-cameron-connection"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "american-lakes",
+   "name": "Michigan Ditch to American Lakes",
+   "from": "Michigan Ditch Trail at Cameron Pass",
+   "via": [],
+   "to": "American Lakes",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Park at the Cameron Pass summit and cross CO 14 on foot to the Michigan Ditch, a flat road beside the ditch; about three miles in, signs mark the American Lakes and Thunder Pass backcountry trails.",
+     "src": [
+      "5280-ditch"
+     ]
+    },
+    {
+     "t": "Snowmobiling is not allowed in wilderness areas; check CAIC before heading out.",
+     "src": [
+      "fs-cameron-winter"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lake-agnes",
+   "name": "Lake Agnes",
+   "from": "Lake Agnes winter parking",
+   "via": [
+    "Nokhu Hut"
+   ],
+   "to": "Lake Agnes",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Winter route: from the CO 14 lot follow County Road 64A to County Road 64, then about two miles south to the Lake Agnes Cabin; from there a single-track path with blue diamonds. Do not follow behind the cabin into the avalanche path.",
+     "src": [
+      "hp-agnes"
+     ]
+    },
+    {
+     "t": "Lake Agnes Bowl is a moderate snowfield, about 35 degrees up high; the approach along the Michigan Ditch crosses avalanche chutes below the Nokhu Crags.",
+     "src": [
+      "frsm-mahler"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nokhu-crags",
+   "name": "Nokhu Crags",
+   "from": "Lake Agnes winter parking",
+   "via": [],
+   "to": "Nokhu Crags",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Park at the Nokhu Hut / Agnes Lake lot 2.5 miles west of Cameron Pass ($3 State Forest day pass at the kiosk). About 3 miles to the base of the Nokhouloir and Grand Central Couloir; the forest road crosses several avalanche chutes.",
+     "src": [
+      "frsm-nokhu"
+     ]
+    },
+    {
+     "t": "Lines: the Three Sisters, Grand Central, Nokhouloir, Breakfast Couloir, and Rock for Brains on the windswept west side. The rock is very loose.",
+     "src": [
+      "frsm-nokhu"
+     ]
+    },
+    {
+     "t": "Big slopes near treeline raise avalanche danger; the ridgeline on the right through denser trees can reduce exposure. The Michigan Ditch Road makes the descent easy to navigate.",
+     "src": [
+      "pp-nokhu"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "braddock-peak",
+   "name": "Braddock Peak (The Z)",
+   "from": "Lake Agnes winter parking",
+   "via": [],
+   "to": "Braddock Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "About 3 miles to The Z from the Nokhu Hut / Agnes Lake lot via the Seven Utes snowmobile trail and the Michigan River bridge. The Z and the Pencil are best with spring powder or corn.",
+     "src": [
+      "frsm-braddock"
+     ]
+    },
+    {
+     "t": "An avalanche on this north face would be catastrophic; ascending or descending in winter is extremely dangerous, and winter layers linger until late spring.",
+     "src": [
+      "frsm-braddock"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mount-mahler",
+   "name": "Mount Mahler / Lake Agnes Bowl",
+   "from": "Lake Agnes winter parking",
+   "via": [],
+   "to": "Mount Mahler",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Lake Agnes is 2.86 miles from the trailhead via the Michigan Ditch; Lake Agnes Bowl is 3.3 miles and the X Couloirs (north face of the Sharks Teeth) 3.2 miles.",
+     "src": [
+      "frsm-mahler"
+     ]
+    },
+    {
+     "t": "The Y Couloirs get sun just after dawn, so start early in spring.",
+     "src": [
+      "frsm-mahler"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "seven-utes",
+   "name": "Seven Utes Mountain",
+   "from": "Seven Utes pull-off",
+   "via": [],
+   "to": "Seven Utes Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Large pull-off on the south side of CO 14 about 3.8 miles west of Cameron Pass; $3 State Forest day pass. Old logging roads lead south, cross the Michigan River on a log, then climb to the Seven Utes snowmobile trail; about 3.6 miles to the summit.",
+     "src": [
+      "frsm-7utes"
+     ]
+    },
+    {
+     "t": "Serious avalanche terrain: every few years the whole face slides, and the Seven Utes Chutes are a particular concern. Snowmobiles use the lower trail but rarely the dense upper forest.",
+     "src": [
+      "frsm-7utes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clark-peak",
+   "name": "Clark Peak (Clark Bowl)",
+   "from": "Blue Lake Trailhead parking",
+   "via": [
+    "Sawmill Creek Trail start"
+   ],
+   "to": "Clark Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Cameron Pass",
+   "notes": [
+    {
+     "t": "Park at the paved Blue Lake Trailhead north of CO 14, walk 0.2 mile west, cross Joe Wright Creek to the Sawmill Creek gate and follow the blue diamonds; 6.2 miles to the summit via the South Ridge.",
+     "src": [
+      "frsm-clark"
+     ]
+    },
+    {
+     "t": "Clark Bowl is not steep but holds several stacked bowls; exits via Fall Creek basin or the lake at 11,520 ft.",
+     "src": [
+      "frsm-clark"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "north-walton-peak",
+   "name": "North Walton Peak",
+   "from": "Walton Creek Trailhead",
+   "via": [],
+   "to": "FR 302 top (North Walton Peak)",
+   "uac": null,
+   "seen": {},
+   "area": "Rabbit Ears Pass",
+   "notes": [
+    {
+     "t": "USFS route 3C: start from the Walton Creek Trailhead (about 18 miles east of Steamboat, south side of US 40), head southeast from the knoll, join 3A, then follow Forest Road 302 to the top of North Walton Peak; 3.25 miles one way. The most popular telemark route, with steep runs on the peak's slopes.",
+     "src": [
+      "fs-re-routes"
+     ]
+    },
+    {
+     "t": "A snowmobile area adjoins part of this route.",
+     "src": [
+      "fs-re-routes"
+     ]
+    },
+    {
+     "t": "Skiing is recommended north and south of US 40 from the West Summit east to Walton Creek; snowmobiles use the area from Walton Creek to Muddy Pass.",
+     "src": [
+      "fs-re-routes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "walton-peak",
+   "name": "Walton Peak",
+   "from": "Walton Creek Trailhead",
+   "via": [
+    "FR 302 top (North Walton Peak)"
+   ],
+   "to": "Walton Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Rabbit Ears Pass",
+   "notes": [
+    {
+     "t": "Tracks usually end on North Walton Peak; skinners continue south along the ridge. About 1.75 miles and 600 ft of gain; rated Simple, generally low avalanche danger.",
+     "src": [
+      "cmc-walton"
+     ]
+    },
+    {
+     "t": "A very mellow skin along a cross-country trail toward the Walton Peak communication tower; at about 1.2 miles the east slope has lines and the north side trees. Park in the last lot before the snowmobile area.",
+     "src": [
+      "pp-walton"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rabbit-ears-peak",
+   "name": "Rabbit Ears Peak",
+   "from": "Dumont parking",
+   "via": [
+    "Old Rabbit Ears Pass"
+   ],
+   "to": "Rabbit Ears Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Rabbit Ears Pass",
+   "notes": [
+    {
+     "t": "The Dumont lot is on the north side of US 40 on the East Summit; it may not be plowed, and it is popular with snowmobilers.",
+     "src": [
+      "fs-dumont"
+     ]
+    },
+    {
+     "t": "East Summit is open to motorized recreation, West Summit to non-motorized users.",
+     "src": [
+      "chamber-re"
+     ]
+    },
+    {
+     "t": "Dumont Lake sits at the base of the peak; the summer approach follows the old Rabbit Ears Pass road about a mile to a stone marker.",
+     "src": [
+      "summitpost-rep"
+     ]
+    }
+   ],
+   "status": {
+    "t": "No sourced winter ski route: the line shows access only. East Summit is motorized.",
+    "src": [
+     "summitpost-rep",
+     "chamber-re"
+    ]
+   }
+  },
+  {
+   "id": "buffalo-pass-summit",
+   "name": "Buffalo Pass summit",
+   "from": "Dry Lake parking",
+   "via": [],
+   "to": "Buffalo Pass",
+   "uac": null,
+   "seen": {},
+   "area": "Buffalo Pass",
+   "notes": [
+    {
+     "t": "Inside the Buffalo Pass Winter Backcountry Permit Area: a free permit is required for all use and is available at Dry Lake; motorized traffic on designated routes only.",
+     "src": [
+      "fs-re-map",
+      "chamber-buff"
+     ]
+    },
+    {
+     "t": "Dry Lake fills early on weekends and powder days; no parking on the county road below the lot, and no overnight use.",
+     "src": [
+      "chamber-buff"
+     ]
+    }
+   ],
+   "status": {
+    "t": "Snowmobile area; no sourced skin route from Dry Lake, so the line is approach only.",
+    "src": [
+     "onx-buffalo"
+    ]
+   }
+  },
+  {
+   "id": "soda-mountain",
+   "name": "Soda Mountain",
+   "from": "Dry Lake parking",
+   "via": [],
+   "to": "Soda Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Buffalo Pass",
+   "notes": [
+    {
+     "t": "onX calls Soda Mountain the gem of Buff Pass and its highest point, with steep chutes and big drops.",
+     "src": [
+      "onx-buffalo"
+     ]
+    },
+    {
+     "t": "Buffalo Pass has a 55-mile network of maintained snow roads used for mechanized skiing.",
+     "src": [
+      "onx-buffalo"
+     ]
+    },
+    {
+     "t": "A free Winter Backcountry Permit must be carried by each person; pick it up at the Dry Lake Trailhead.",
+     "src": [
+      "chamber-buff"
+     ]
+    }
+   ],
+   "status": {
+    "t": "Snowmobile area; no sourced skin route from Dry Lake, so the line is approach only.",
+    "src": [
+     "onx-buffalo"
+    ]
+   }
+  },
+  {
+   "id": "buffalo-mountain",
+   "name": "Buffalo Mountain",
+   "from": "Dry Lake parking",
+   "via": [],
+   "to": "Buffalo Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Buffalo Pass",
+   "notes": [
+    {
+     "t": "Buffalo Mountain overlooks Fish Creek Canyon and Steamboat Resort; avoid steep terrain toward Fish Creek Falls, where rock and cliffs sit below the aspens.",
+     "src": [
+      "onx-buffalo"
+     ]
+    },
+    {
+     "t": "A free Winter Backcountry Permit must be carried by each person; pick it up at the Dry Lake Trailhead.",
+     "src": [
+      "chamber-buff"
+     ]
+    }
+   ],
+   "status": {
+    "t": "Snowmobile area; no sourced skin route from Dry Lake, so the line is approach only.",
+    "src": [
+     "onx-buffalo"
+    ]
+   }
+  },
+  {
+   "id": "colorado-mines-peak",
+   "name": "Colorado Mines Peak",
+   "from": "Berthoud Pass summit parking",
+   "via": [],
+   "to": "Colorado Mines Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Berthoud Pass",
+   "notes": [
+    {
+     "t": "A gated service road, signed as the Continental Divide Trail, switchbacks up the old ski slopes to the summit at a moderate grade.",
+     "src": [
+      "summitpost-mines"
+     ]
+    },
+    {
+     "t": "The peak is often wind-scoured; in the right conditions it skis from the summit back toward the pass.",
+     "src": [
+      "frsm-bp-hha"
+     ]
+    },
+    {
+     "t": "The ridge usually keeps avalanche danger low, but the slopes on either side are very avalanche-prone.",
+     "src": [
+      "summitpost-mines"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mount-flora",
+   "name": "Mount Flora",
+   "from": "Berthoud Pass summit parking",
+   "via": [
+    "Colorado Mines Peak"
+   ],
+   "to": "Mount Flora",
+   "uac": null,
+   "seen": {},
+   "area": "Berthoud Pass",
+   "notes": [
+    {
+     "t": "Leave the Mines Peak road just below that summit, drop about 350 ft to the saddle to the north, then follow the ridge past a false summit; about 3.6 miles each way and 2,200 ft of gain.",
+     "src": [
+      "summitpost-flora"
+     ]
+    },
+    {
+     "t": "Wind usually packs the ridge and keeps hazard low there; the flanks on both sides are very avalanche-prone.",
+     "src": [
+      "summitpost-flora"
+     ]
+    },
+    {
+     "t": "Vortex, a big bowl in the Mines drainage, can give a long run when the snow line is high on Mount Flora.",
+     "src": [
+      "frsm-bp-mines"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "berthoud-west-side",
+   "name": "West Side (CDT West)",
+   "from": "Berthoud Pass summit parking",
+   "via": [],
+   "to": "CDT West upper end",
+   "uac": null,
+   "seen": {},
+   "area": "Berthoud Pass",
+   "notes": [
+    {
+     "t": "Cross US 40 to the old ski area; a single skin track climbs southwest through the trees to CDT West and the West Side top, about 11,945 ft.",
+     "src": [
+      "frsm-bp-west"
+     ]
+    },
+    {
+     "t": "Heavy traffic does not remove the hazard, especially between The Roll and The Plunge; FRS calls The Roll a perfect avalanche angle.",
+     "src": [
+      "frsm-bp-west"
+     ]
+    },
+    {
+     "t": "onX rates the West Side ATES 2, with cliffs from Rush Chute to Nitro Chute.",
+     "src": [
+      "onx-bp"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The line follows the mapped CDT West trail to its upper end at about 12,390 ft, past the West Side top; the top itself has no mapped point.",
+    "src": [
+     "osm",
+     "frsm-bp-west"
+    ]
+   }
+  },
+  {
+   "id": "broome-hut",
+   "name": "Broome Hut (Second Creek)",
+   "from": "Second Creek Trailhead parking",
+   "via": [],
+   "to": "Broome Hut",
+   "uac": null,
+   "seen": {},
+   "area": "Berthoud Pass",
+   "notes": [
+    {
+     "t": "The marked Broome Hut trail runs about a mile west from the Second Creek Trailhead with about 900 ft of gain; CMC says a Forest Service parking permit is required.",
+     "src": [
+      "frsm-bp-north",
+      "cmc-bp"
+     ]
+    },
+    {
+     "t": "Second Creek Ridge above the hut is a hard-to-read mix of cliffs and chutes over a shallow snowpack; even its tree runs are avalanche terrain.",
+     "src": [
+      "frsm-bp-north"
+     ]
+    },
+    {
+     "t": "The Second Creek Headwall couloirs are high-consequence terrain with frequent natural and skier-triggered slides; onX rates them ATES 3.",
+     "src": [
+      "frsm-bp-north",
+      "onx-bp"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "twin-cones",
+   "name": "Twin Cones (First Creek)",
+   "from": "First Creek parking",
+   "via": [],
+   "to": "Twin Cones",
+   "uac": null,
+   "seen": {},
+   "area": "Berthoud Pass",
+   "notes": [
+    {
+     "t": "From First Creek, follow the creek northwest up its north fork, stay east of Point 11,527 and gain the broad ridge south of the cones; this keeps you off steep slopes and runouts. About 3 miles round trip and 1,600 ft of gain.",
+     "src": [
+      "summitpost-firstcreek"
+     ]
+    },
+    {
+     "t": "Expect wind above treeline; CMC rates the Twin Cones area Challenging and also reaches it from Second Creek.",
+     "src": [
+      "cmc-bp"
+     ]
+    },
+    {
+     "t": "Chimney Chute above the First Creek lot is one big terrain trap, often on a thin, faceted, wind-hammered snowpack (ATES 3).",
+     "src": [
+      "frsm-bp-north",
+      "onx-bp"
+     ]
+    }
+   ]
+  }
+ ],
+ "not_added": [
+  {
+   "name": "Hot Dog Bowl / Hamburger Trees",
+   "why": "Described by Front Range Ski Mountaineering, but no OpenStreetMap or GNIS point found."
+  },
+  {
+   "name": "Point 11,588' / Joe Wright Trees / South Bowl",
+   "why": "Point 11,588' is not a named feature in OpenStreetMap; no sourced coordinate."
+  },
+  {
+   "name": "Iron Mountain north side (beyond Zimmerman Lake)",
+   "why": "onX mentions low-angle skiing there, but no route or start point is described."
+  },
+  {
+   "name": "Fox Curve",
+   "why": "USFS lists Fox Curve only as the 2B nordic loop; its lot could not be matched to an OpenStreetMap parking feature with confidence."
+  },
+  {
+   "name": "West Summit loops (1A, 1B, 1C) and Bruce's Trail",
+   "why": "Nordic loops that start and end at the same lot, not ski tours to an objective."
+  },
+  {
+   "name": "Muddy Pass / Baker Mountain",
+   "why": "OpenStreetMap has both points, but no guide page describing a ski tour was found."
+  },
+  {
+   "name": "Fish Creek drainage runs",
+   "why": "onX warns against steep terrain toward Fish Creek Falls; no sourced run or exit point."
+  },
+  {
+   "name": "Hell's Half Acre, High Trail Cliffs, Floral Park and the East Side runs (Berthoud Pass)",
+   "why": "Descents from the summit lot to US 40 switchbacks, described by Front Range Ski Mountaineering and onX; the runs and their exit switchbacks have no OpenStreetMap points."
+  },
+  {
+   "name": "Mines Chutes (Mines 1 and 2, Vortex)",
+   "why": "Reached over Colorado Mines Peak (on that tour) and exited down Seven Mile to a car shuttle; no mapped point for the bowls or the exit. FRS: the Mines 1 and 2 paths slide often and big."
+  },
+  {
+   "name": "Mount Russell, No Name and Pumphouse Basin",
+   "why": "Neither Mount Russell nor No Name is a named point in OpenStreetMap, and the Pumphouse Basin turnout is not mapped as parking."
+  },
+  {
+   "name": "Hidden Knoll, the 110s, Perfect Trees and Postage Stamp (Current Creek)",
+   "why": "The Current Creek Trailhead lot is mapped (node 13468563278), but Hidden Knoll and Point 11,721 are not. A skier was buried to the waist in Postage Stamp in January 2026 (KUNC)."
+  },
+  {
+   "name": "The 80s and 90s",
+   "why": "Reached along the Berthoud Pass Ditch to US 40 near Current Creek; no mapped objective. They sit above the highway, and CDOT avalanche control can leave blast holes in the 80s."
+  },
+  {
+   "name": "Stanley Mountain and Vasquez Pass",
+   "why": "OpenStreetMap has both, but no ski-tour description from Berthoud Pass could be read (the FATMAP page now redirects)."
+  }
+ ]
+}

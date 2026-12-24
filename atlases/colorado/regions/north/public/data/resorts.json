@@ -1,0 +1,87 @@
+{
+  "what": "Forecast points: three resorts (Steamboat, Winter Park, Eldora) and three backcountry passes (Cameron Pass, Rabbit Ears Pass, Berthoud Pass). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and live cams",
+  "sources": {
+    "base_peak_ft": "Steamboat Resort fact sheet (steamboat.com/-/media/steamboat/pdfs/06facts_fy21.pdf): base 6,900 ft, summit (Mount Werner) 10,568 ft; summit also in the 2025/26 press kit. Read 2026-12-17. Winter Park: base 9,000 ft, summit 12,060 ft (winterparkresort.com/the-mountain/mountain-information/statistics). Eldora: base 9,200 ft, top 10,600 ft (eldora.com hours FAQ; some third-party sites give 10,800). Both read 2026-12-23",
+    "point": "Steamboat: on its OpenStreetMap ski-area outline (way 530998526), at the height halfway between base and peak (8,734 ft; AWS Terrain Tiles, Terrarium z13), nearest the outline's centre. Cameron Pass: the Cameron Pass parking lot, OpenStreetMap node 1623239080. Rabbit Ears Pass: the Walton Creek Trailhead lot on the West Summit, OpenStreetMap way 380292891 (centroid). Winter Park (way 460246666, 10,530 ft) and Eldora (way 427517284, 9,900 ft): as Steamboat. Berthoud Pass: the summit parking lot, OpenStreetMap way 1296218613 (centroid). Pass heights from AWS Terrain Tiles (Terrarium z14)",
+    "snotel": "NRCS AWDB station list (stationTriplets=*:CO:SNTL), nearest active SNOTEL to each point, read 2026-12-17 (Winter Park, Eldora, Berthoud Pass: 2026-12-23). Winter Park and Berthoud Pass share Berthoud Summit",
+    "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-17 (new points 2026-12-23)",
+    "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+    "opening": "Steamboat Pilot & Today: opening postponed from Nov 21 (2026-11-18) and opening-day coverage (2026-11-27). Winter Park: Nov 13, 2026 (winterparkresort.com hours of operation; Mary Jane Dec 19). Eldora: Nov 24, 2026 (eldora.com blog, \"Eldora Opens This Tuesday for the 26/27 Winter Season\")",
+    "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+    "cams": "Steamboat's live-cams page (steamboat.com/the-mountain/live-cams): seven YouTube live streams on Steamboat Resort's own channel, checked live 2026-12-17. Steamboat publishes no still pictures. Winter Park (Camstreamer) and Eldora (HDRelay) stream their cams in their own players, not YouTube, so the forecast page links to their cam pages; Winter Park also publishes one still picture, the Town of Winter Park cam (read 2026-12-23). The passes have none"
+  },
+  "resorts": [
+    {
+      "id": "steamboat", "name": "Steamboat", "canyon": "Park Range", "kind": "resort", "initials": "SB",
+      "base_ft": 6900, "peak_ft": 10568,
+      "point": { "lat": 40.4562, "lon": -106.7657, "ft": 8737 },
+      "snotel": { "triplet": "457:CO:SNTL", "name": "Dry Lake", "ft": 8240, "lat": 40.5337, "lon": -106.7814, "km": 8.7 },
+      "nws": "GJT/163,159",
+      "opening": "2026-11-27",
+      "site": "https://www.steamboat.com", "logo": "logos/steamboat.png",
+      "cams": { "page": "https://www.steamboat.com/the-mountain/live-cams", "youtube": [
+        { "id": "lKc9xwndUK4", "name": "Mid-Mountain Snow Stake" },
+        { "id": "Vz_BJ5NJOM0", "name": "Champagne Powder Snow Cam (Sunshine Peak)" },
+        { "id": "Zf21nwFUyUs", "name": "Four Points" },
+        { "id": "nuCNVEHvrHQ", "name": "Thunderhead Lodge" },
+        { "id": "oKKj_upaoCI", "name": "Gondola" },
+        { "id": "nfTQNv3jdSQ", "name": "Christie Peak Express & Wild Blue Gondola" },
+        { "id": "2UJDLWcSADk", "name": "Steamboat Square" }
+      ] }
+    },
+    {
+      "id": "winter-park", "name": "Winter Park", "canyon": "Front Range · Fraser Valley", "kind": "resort", "initials": "WP",
+      "base_ft": 9000, "peak_ft": 12060,
+      "point": { "lat": 39.8691, "lon": -105.7797, "ft": 10560 },
+      "snotel": { "triplet": "335:CO:SNTL", "name": "Berthoud Summit", "ft": 11300, "lat": 39.80364, "lon": -105.77786, "km": 7.3 },
+      "nws": "BOU/36,69",
+      "opening": "2026-11-13",
+      "site": "https://www.winterparkresort.com", "logo": "logos/winter-park.png",
+      "cams": {
+        "page": "https://www.winterparkresort.com/the-mountain/mountain-cams",
+        "images": [ { "src": "https://cams.winterparkresort.com/best-western-cam.jpg", "name": "Town of Winter Park" } ],
+        "youtube": []
+      }
+    },
+    {
+      "id": "eldora", "name": "Eldora", "canyon": "Front Range · Nederland", "kind": "resort", "initials": "EL",
+      "base_ft": 9200, "peak_ft": 10600,
+      "point": { "lat": 39.9395, "lon": -105.5924, "ft": 9867 },
+      "snotel": { "triplet": "564:CO:SNTL", "name": "Lake Eldora", "ft": 9700, "lat": 39.93659, "lon": -105.59031, "km": 0.4 },
+      "nws": "BOU/43,72",
+      "opening": "2026-11-24",
+      "site": "https://www.eldora.com", "logo": "logos/eldora.png",
+      "cams": { "page": "https://www.eldora.com/the-mountain/current-conditions/webcams/", "youtube": [] }
+    },
+    {
+      "id": "cameron-pass", "name": "Cameron Pass", "canyon": "CO 14 · Medicine Bow / Never Summer", "kind": "pass", "initials": "CP",
+      "base_ft": null, "peak_ft": null,
+      "point": { "lat": 40.5205, "lon": -105.8938, "ft": 10276 },
+      "snotel": { "triplet": "551:CO:SNTL", "name": "Joe Wright", "ft": 10140, "lat": 40.53285, "lon": -105.88747, "km": 1.5 },
+      "nws": "BOU/34,99",
+      "opening": null,
+      "site": "https://avalanche.state.co.us/?lat=40.5205&lng=-105.8938", "logo": "logos/caic.png", "background": "logos/cameron-pass-bg.jpg",
+      "cams": { "page": "https://avalanche.state.co.us/?lat=40.5205&lng=-105.8938", "youtube": [] }
+    },
+    {
+      "id": "rabbit-ears", "name": "Rabbit Ears Pass", "canyon": "US 40 · West Summit", "kind": "pass", "initials": "RE",
+      "base_ft": null, "peak_ft": null,
+      "point": { "lat": 40.3859, "lon": -106.6807, "ft": 9506 },
+      "snotel": { "triplet": "709:CO:SNTL", "name": "Rabbit Ears", "ft": 9390, "lat": 40.36735, "lon": -106.74118, "km": 5.5 },
+      "nws": "GJT/166,155",
+      "opening": null,
+      "site": "https://avalanche.state.co.us/?lat=40.3859&lng=-106.6807", "logo": "logos/caic.png",
+      "cams": { "page": "https://avalanche.state.co.us/?lat=40.3859&lng=-106.6807", "youtube": [] }
+    },
+    {
+      "id": "berthoud-pass", "name": "Berthoud Pass", "canyon": "US 40 · Front Range", "kind": "pass", "initials": "BP",
+      "base_ft": null, "peak_ft": null,
+      "point": { "lat": 39.7983, "lon": -105.7765, "ft": 11329 },
+      "snotel": { "triplet": "335:CO:SNTL", "name": "Berthoud Summit", "ft": 11300, "lat": 39.80364, "lon": -105.77786, "km": 0.6 },
+      "nws": "BOU/36,66",
+      "opening": null,
+      "site": "https://avalanche.state.co.us/?lat=39.7983&lng=-105.7765", "logo": "logos/caic.png",
+      "cams": { "page": "https://avalanche.state.co.us/?lat=39.7983&lng=-105.7765", "youtube": [] }
+    }
+  ]
+}

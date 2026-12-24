@@ -1,0 +1,100 @@
+# Ski Atlas
+
+Snowfall forecasts, avalanche conditions and backcountry terrain maps for ski regions. Every site is
+built from one shared core, and each region supplies only its own config and data.
+
+Live: [coloradoskiatlas.com](https://coloradoskiatlas.com), with
+[north](https://north.coloradoskiatlas.com), [central](https://central.coloradoskiatlas.com) and
+[south](https://south.coloradoskiatlas.com).
+
+Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).
+See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
+
+## Layout
+
+```
+core/                      everything shared
+  config.ts                the AtlasConfig and RegionConfig types (defineAtlas, defineRegion)
+  forecast/                the snowfall engine (browser and server share it)
+  web/                     pages, styles, browser code (ES modules), service worker template, landing page
+  server/                  the /api server (runs in Lambda)
+  build/                   Vite build, landing page build, `yarn tool`
+  infra/                   Pulumi programs (S3, CloudFront, Lambda, Route 53), deploy, CLI
+  tools/                   data tools: terrain, calibration, relief images (Python and Node)
+atlases/<atlas>/           one state or other area, with a landing page at its own domain
+  atlas.config.ts          name, domain, time zone, avalanche centers, AWS account, regions
+  public/                  files every region serves (icons, center logos)
+  landing/public/          the landing page's map and link-preview image
+  data/                    tool inputs that aren't served
+  regions/<region>/
+    region.config.ts       domain, forecast point, stations, map areas, treeline bands, terrain boxes
+    public/                data/ (resorts, calibration, terrain), img/, tiles/, logos/
+    tools/                 tool inputs (tours.json, home_topo.json)
+```
+
+A site is either an atlas's landing page (`colorado`) or one of its regions (`colorado/north`).
+Regions are any shape. A region's `landing.bounds` places its tile on the atlas map: bands, columns or
+any rectangle. The dots on each tile come from the region's resorts and map areas. Avalanche
+forecasts come from avalanche.org. Each region lists its centers from most specific to most general,
+so a small center's zones take priority where it has them.
+
+The build stages public files in layers (core, then atlas, then region). It hands each site's config
+to the browser code and the server as `virtual:site`, so no site-specific values live in `core/`.
+
+## Commands
+
+Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv && .venv/bin/pip install -r core/tools/requirements.txt`.
+
+| | |
+|---|---|
+| `yarn sites` | list every site |
+| `yarn dev colorado/north` | Vite dev server from source, with the API |
+| `yarn build <site\|all>` | build into `.build/<site>/dist` |
+| `yarn serve <site> [--port N]` | serve the built site and the API locally |
+| `yarn tool <site> <script> [args]` | run one of `core/tools` for a site (see each script's header) |
+| `yarn test` | unit tests: forecast golden files, server replay |
+| `yarn test:e2e` | record or replay pages in a headless browser and compare screenshots (`test/e2e/run.mjs`) |
+| `yarn typecheck` | TypeScript, plus a looser check of the forecast and server JavaScript |
+| `yarn upstream` | upstream commits since the one UPSTREAM.md records |
+| `yarn preview <site\|all>` | Pulumi preview (read-only) |
+| `yarn deploy <site\|all>` | deploy: infrastructure, Lambda, files, CloudFront invalidation |
+| `yarn nightly\|logs\|kv-put\|teardown\|pulumi <site>` | run the nightly job now, tail logs, write KV, remove, raw Pulumi |
+
+## Deploying
+
+Deploys run only from the maintainer's machine. There is no CI. The repo holds no deploy roles and no
+credentials. `yarn deploy` uses the AWS profile named in the atlas config and reads the Pulumi token
+from a git-ignored `.env`. It refuses to run when `CI` is set. Cloning this repo grants no way to
+publish.
+
+Run `yarn preview <site>` before each deploy. It should show updates only, with no replacements.
+
+## Adding a region
+
+1. Copy `atlases/colorado/regions/north` to `regions/<id>` and list `<id>` in `atlas.config.ts` `regions`.
+2. Edit `region.config.ts`. Every value needs a source; the comments in the Colorado configs show the
+   sources used.
+   - `domain`, AWS bucket names, `cachePrefix` (a short unique id for the browser cache)
+   - `forecast`: the primary resort's point and SNOTEL station, and ridgetop wind stations
+   - `avalancheCenters`, most specific first (each must be in the atlas config)
+   - `map.areas`, `map.photoBounds`, `bands.ft` (treeline), `terrain.boxes` and `terrain.areas`
+   - `landing.bounds`, where the tile sits on the atlas map
+3. `public/data/resorts.json`: each resort's forecast point and SNOTEL. Then, for each resort:
+   `yarn tool colorado/<id> calibrate.py <resort>`.
+4. `tools/tours.json`, then `yarn tool colorado/<id> terrain.py`, `resort_relief.py` and `home_topo.py`.
+5. Add the home tile photos to `public/logos/` (git-ignored). Strip EXIF first.
+6. `yarn build colorado/<id> && yarn serve colorado/<id>` and check every page. Then `yarn preview`, `yarn deploy`.
+
+## Adding an atlas (another state or area)
+
+1. Create `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, domain, time zone, bounds,
+   avalanche centers (avalanche.org ids, with a `pointLink` template if the center has one), AWS
+   account and DNS zones.
+2. Set `landing.relief.bounds` and width, then run `yarn tool <id> landing_relief.py`.
+   It prints the height to set. The tint was tuned for Colorado's elevations; adjust it in the
+   script if needed.
+3. Add regions as above, then build and deploy the landing page: `yarn deploy <id>`.
+
+The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
+avalanche.org. Ridgetop wind reads NWS stations, or CAIC's for Colorado. A new state's own
+station network would need an adapter in `core/server/index.js`.

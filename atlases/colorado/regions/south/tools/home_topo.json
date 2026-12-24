@@ -1,0 +1,9 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on coloradoskiatlas.com (37.0-38.95 N); the longitudes keep the San Juans, the San Luis Valley and the Sangre de Cristos.",
+  "bbox": [-108.6, 37.0, -105.2, 38.95],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -107.4,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

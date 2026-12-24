@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3e8cc">
+  <meta name="apple-mobile-web-app-title" content="Ski Atlas">
+  <title>{{SITE_NAME}}</title>
+  <!-- link previews: img/og.jpg is made by tools/og_image.py -->
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{SITE_NAME}}">
+  <meta property="og:title" content="{{SITE_NAME}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{SITE_URL}}/">
+  <meta property="og:image" content="{{SITE_URL}}/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Shaded relief topo map with the title {{SITE_NAME}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{SITE_URL}}/img/og.jpg">
+  <link rel="icon" href="badge.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>@view-transition{navigation:auto}</style>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/home.css">
+</head>
+<body class="page home paper">
+  <header class="sheet-head">
+    <a class="up" href="{{ATLAS_URL}}"><i class="up-icon" data-icon="back" aria-hidden="true"></i><span class="up-arrow" aria-hidden="true">← </span>All {{ATLAS_PLACE}} regions</a>
+    <button class="icon-btn look" data-theme-toggle aria-label="Dark mode"></button>
+    <h1>{{SITE_NAME}}</h1>
+    <p class="sub">Snowfall forecasts, avalanche conditions &amp; backcountry terrain</p>
+    <span class="scale" aria-hidden="true"></span>
+  </header>
+  <main class="frame">
+    <nav class="map" aria-label="Sections">
+      <picture class="topo" aria-hidden="true"><source media="(max-width: 819px), (max-aspect-ratio: 4/3)" srcset="img/home-topo-tall.webp"><img src="img/home-topo.webp" alt="" decoding="async" fetchpriority="high"></picture>
+      <a href="resorts" class="tile resorts">
+        <span class="cartouche">
+          <span class="tile-title">Snowfall</span>
+          <span class="places">{{HOME_RESORTS}}</span>
+          <span class="go">Open snowfall →</span>
+        </span>
+      </a>
+      <a href="backcountry" class="tile backcountry">
+        <span class="cartouche">
+          <span class="tile-title">Backcountry</span>
+          <span class="places bc">{{HOME_BACKCOUNTRY}}</span>
+          <span class="go">Open backcountry →</span>
+        </span>
+      </a>
+    </nav>
+  </main>
+  <footer class="sheet-foot">
+    <a href="scorecard">Forecast accuracy</a> · <a href="{{ATLAS_URL}}">{{ATLAS_NAME}}</a>
+    <span>Shaded relief rendered from USGS 3DEP elevation (AWS Terrain Tiles).</span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{
+ "pages": [
+  {
+   "name": "home",
+   "path": "/"
+  },
+  {
+   "name": "resorts",
+   "path": "/resorts",
+   "wait": 2500
+  },
+  {
+   "name": "forecast-breckenridge",
+   "path": "/forecast?r=breckenridge",
+   "wait": 2500
+  },
+  {
+   "name": "forecast-aspen-mountain",
+   "path": "/forecast?r=aspen-mountain",
+   "wait": 2500
+  },
+  {
+   "name": "scorecard",
+   "path": "/scorecard",
+   "wait": 2000
+  },
+  {
+   "name": "backcountry",
+   "path": "/backcountry",
+   "wait": 4000,
+   "map": true
+  },
+  {
+   "name": "backcountry-menu",
+   "path": "/backcountry",
+   "wait": 4000,
+   "map": true,
+   "steps": [
+    {
+     "click": "#menu-btn"
+    }
+   ]
+  },
+  {
+   "name": "backcountry-avy",
+   "path": "/backcountry",
+   "wait": 4000,
+   "map": true,
+   "steps": [
+    {
+     "click": "#avy-btn",
+     "wait": 2000
+    }
+   ]
+  }
+ ]
+}

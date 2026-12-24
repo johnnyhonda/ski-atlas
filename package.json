@@ -1,0 +1,52 @@
+{
+  "name": "ski-atlas",
+  "private": true,
+  "description": "Snowfall forecasts, avalanche conditions and backcountry terrain maps, built per region from one shared core",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "yarn@4.9.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sites": "tsx core/infra/cli.ts sites",
+    "dev": "tsx core/infra/cli.ts dev",
+    "build": "tsx core/infra/cli.ts build",
+    "preview": "tsx core/infra/cli.ts preview",
+    "deploy": "tsx core/infra/cli.ts deploy",
+    "nightly": "tsx core/infra/cli.ts nightly",
+    "logs": "tsx core/infra/cli.ts logs",
+    "kv-put": "tsx core/infra/cli.ts kv-put",
+    "teardown": "tsx core/infra/cli.ts teardown",
+    "pulumi": "tsx core/infra/cli.ts pulumi",
+    "upstream": "tsx core/tools/upstream.ts",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/run.mjs",
+    "typecheck": "tsc -p . && tsc -p tsconfig.js.json",
+    "serve": "tsx core/infra/cli.ts serve",
+    "tool": "tsx core/infra/cli.ts tool"
+  },
+  "dependencies": {
+    "@aws-sdk/client-cloudfront": "3.1144.0",
+    "@aws-sdk/client-lambda": "3.1144.0",
+    "@aws-sdk/client-s3": "3.1144.0",
+    "@pulumi/aws": "7.48.0",
+    "@pulumi/pulumi": "3.281.0",
+    "esbuild": "0.25.12",
+    "mime-types": "3.0.2"
+  },
+  "devDependencies": {
+    "@types/mime-types": "3.0.1",
+    "@types/node": "22.20.4",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^26.3.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "resolutions": {
+    "@pulumi/pulumi": "3.281.0"
+  }
+}

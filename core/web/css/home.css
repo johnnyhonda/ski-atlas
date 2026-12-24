@@ -1,0 +1,102 @@
+/* Home: the launcher, styled as a sheet of the coloradoskiatlas.com landing page: cream paper, an
+   engraved-map title, and one topo map of this site's slice of Colorado (img/home-topo*.webp, from
+   tools/home_topo.py) in a double-ruled frame, split into two tiles, Snowfall and Backcountry, each with
+   a cartouche. Side by side on wide screens, stacked on phones (the tall crop). Builds on app.css. */
+.home.paper {
+  --paper: #f3e8cc; --ink: #3b2412; --ink-soft: #6b4a2c; --rule: #5a3a20; --accent: #8a3b17;
+  --sheet: radial-gradient(ellipse at 50% 30%, #f7eed6 0%, var(--paper) 55%, #ead9b2 100%);
+  --map-bg: #efe0b8; --drop: rgba(60, 30, 10, .55);
+  --cart: rgba(247, 238, 214, .9); --cart-hi: rgba(250, 243, 224, .96); --cart-ring: rgba(90, 58, 32, .35);
+  --tile-line: rgba(59, 36, 18, .55); --tile-ring: rgba(59, 36, 18, .75); --tile-glow: rgba(255, 246, 220, .14);
+  --gut: clamp(10px, 3vw, 40px);
+  min-height: 100dvh; overflow-x: hidden; color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--sheet) var(--paper);
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+}
+/* dark: the snowfall pages' night blue, with the map toned to match (theme.js; paper is the default) */
+:root:not([data-theme="paper"]) .home.paper {
+  --paper: #0b1118; --ink: #e9eef4; --ink-soft: #9fb0c2; --rule: #56708c; --accent: #6cb6ff;
+  --sheet: radial-gradient(ellipse at 50% 30%, #122a42 0%, #0b1118 55%, #05080d 100%);
+  --map-bg: #0b1118; --drop: rgba(0, 0, 0, .7);
+  --cart: rgba(11, 17, 24, .86); --cart-hi: rgba(16, 24, 34, .94); --cart-ring: rgba(108, 182, 255, .22);
+  --tile-line: rgba(140, 170, 200, .35); --tile-ring: rgba(108, 182, 255, .6); --tile-glow: rgba(108, 182, 255, .07);
+}
+:root:not([data-theme="paper"]) .home.paper .topo img { filter: grayscale(1) brightness(.62) contrast(1.15); }
+:root:not([data-theme="paper"]) .home.paper .topo::after { content: ""; position: absolute; inset: 0; background: #1b4b7e; mix-blend-mode: color; }
+:root:not([data-theme="paper"]) .home.paper .cartouche { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* light / dark switch, top right (the back link holds the top left on phones) */
+.look { position: absolute; top: 6px; right: 6px; color: var(--ink-soft); }
+.look:hover { background: var(--tile-glow); color: var(--ink); }
+
+.sheet-head { text-align: center; padding: clamp(14px, 3vw, 36px) var(--gut) clamp(10px, 2vw, 20px); }
+.sheet-head h1 { margin: 0; font-weight: 400; text-transform: uppercase; letter-spacing: .16em; font-size: clamp(19px, 3.6vw, 36px); line-height: 1.15; }
+.sheet-head .sub { margin: .4em 0 0; font-style: italic; color: var(--ink-soft); font-size: clamp(13px, 1.6vw, 16px); }
+.scale { display: block; width: min(220px, 46vw); height: 6px; margin: 10px auto 0;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 20%, transparent 20% 40%); border: 1px solid var(--rule); }
+.sheet-head { position: relative; }
+.up { display: inline-block; margin-bottom: .7em; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+.up:hover { text-decoration: underline; }
+.up-icon { display: none; }
+/* phones: the link moves to the top left, where the other pages keep their back button, with a chevron
+   in place of the arrow, centred on the text */
+@media (max-width: 819px) {
+  .sheet-head { padding-top: 46px; }
+  .up {
+    position: absolute; top: 0; left: 4px; height: 44px; margin: 0; padding: 0 10px 0 2px;
+    display: inline-flex; align-items: center; gap: 2px; -webkit-tap-highlight-color: transparent;
+  }
+  .up-arrow { display: none; }
+  .up-icon { display: grid; place-items: center; }
+  .up-icon svg { width: 20px; height: 20px; stroke-width: 2; }
+  .up:active { opacity: .7; }
+}
+
+/* neat line: a double rule round the map, as on an engraved sheet */
+.frame {
+  position: relative; width: min(100% - 2 * var(--gut), 1180px); margin: 0 auto; box-sizing: border-box;
+  border: 1px solid var(--rule); outline: 3px solid var(--rule); outline-offset: 4px;
+  box-shadow: 0 14px 40px -18px var(--drop);
+}
+.map { position: relative; display: grid; grid-template-rows: 1fr 1fr; height: max(70svh, 480px); overflow: hidden; background: var(--map-bg); }
+.topo, .topo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.topo img { object-fit: cover; object-position: 50% 50%; user-select: none; -webkit-user-drag: none; }
+
+.tile {
+  position: relative; display: flex; align-items: flex-end; justify-content: flex-start;
+  padding: clamp(10px, 3%, 40px); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color .25s, box-shadow .25s;
+}
+.tile + .tile { border-top: 1px solid var(--tile-line); }
+.tile:hover, .tile:focus-visible { background: var(--tile-glow); box-shadow: inset 0 0 0 2px var(--tile-ring); outline: none; }
+.cartouche {
+  display: flex; flex-direction: column; gap: .3em; max-width: min(400px, 82%);
+  padding: .75em 1em .8em; text-align: left;
+  background: var(--cart); border: 1px solid var(--rule); outline: 1px solid var(--cart-ring); outline-offset: 3px;
+  box-shadow: 0 6px 18px -10px var(--drop);
+  transition: transform .25s, background-color .25s;
+}
+.tile:hover .cartouche, .tile:focus-visible .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
+.tile:active .cartouche { transform: scale(.985); }
+.tile-title { text-transform: uppercase; letter-spacing: .2em; font-size: clamp(18px, 2.4vw, 26px); line-height: 1.1; }
+.places { font-size: clamp(12px, 1.3vw, 14.5px); line-height: 1.35; }
+.places.bc { font-style: italic; color: var(--ink-soft); }
+.go { margin-top: .2em; font-size: clamp(11px, 1.1vw, 12.5px); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+
+/* each tile's title turns into its page's title on the way in */
+.tile.resorts .tile-title { view-transition-name: title-resorts; }
+.tile.backcountry .tile-title { view-transition-name: title-backcountry; }
+
+.sheet-foot { margin-top: auto; text-align: center; padding: 22px var(--gut) 26px; font-size: 13px; color: var(--ink-soft); font-style: italic; line-height: 1.7; }
+.sheet-foot a { color: var(--accent); font-style: normal; letter-spacing: .04em; }
+.sheet-foot span { display: block; font-size: 11.5px; }
+
+@media (min-width: 820px) and (min-aspect-ratio: 4/3) {
+  .map { grid-template-rows: none; grid-template-columns: 1fr 1fr; height: clamp(420px, 66svh, 700px); }
+  .tile + .tile { border-top: 0; border-left: 1px solid var(--tile-line); }
+  .tile.backcountry { justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) { .tile, .cartouche { transition: none; } }

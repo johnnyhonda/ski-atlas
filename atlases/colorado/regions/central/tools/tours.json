@@ -1,0 +1,1216 @@
+{
+ "about": "Central Colorado tours (Loveland Pass, Summit County, Vail Pass, Leadville). Every coordinate comes from OpenStreetMap, with its id. Lines are computed by tools/terrain_colorado.py. Notes are paraphrased from the cited source.",
+ "sources": {
+  "osm": {
+   "title": "OpenStreetMap (queried via Overpass API, December 2026)",
+   "url": "https://www.openstreetmap.org/"
+  },
+  "onx-loveland": {
+   "title": "onX Backcountry, Loveland Pass",
+   "url": "https://onxmaps.com/backcountry/skiing/loveland-pass"
+  },
+  "frsm-loveland": {
+   "title": "Front Range Ski Mountaineering, Backcountry Skiing Loveland Pass",
+   "url": "https://frontrangeskimo.squarespace.com/blog-1/2019/12/19/backcountry-skiing-loveland-pass"
+  },
+  "frsm-cupid": {
+   "title": "Front Range Ski Mountaineering, Cupid 13,117'",
+   "url": "https://frontrangeskimo.squarespace.com/cupid"
+  },
+  "frsm-dry-gulch": {
+   "title": "Front Range Ski Mountaineering, Dry Gulch and Mount Trelease",
+   "url": "https://frontrangeskimo.squarespace.com/dry-gulch"
+  },
+  "cmc-sniktau": {
+   "title": "Colorado Mountain Club, Mount Sniktau from Loveland Pass",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/mount-sniktau-from-loveland-pass"
+  },
+  "pp-sniktau": {
+   "title": "Powder Project, Mt. Sniktau: Western Slope",
+   "url": "https://powderproject.com/trail/7000287/mt-sniktau-western-slope"
+  },
+  "pp-professor": {
+   "title": "Powder Project, The Professor",
+   "url": "https://www.powderproject.com/trail/7000262/the-professor"
+  },
+  "cdot-us6-2025": {
+   "title": "CDOT, avalanche mitigation along I-70 over the holiday weekend (Feb 2025)",
+   "url": "https://www.codot.gov/news/2025/february/cdot-completes-avalanche-mitigation-along-i70-over-holiday-weekend"
+  },
+  "cdot-us6-2017": {
+   "title": "CDOT, safety concerns on US 6 near ski area prompt towing of vehicles (2017)",
+   "url": "https://www.codot.gov/news/2017-news/may/travel-advisory-safety-concerns-on-us-6-near-ski-area-prompts-towing-of-vehicles"
+  },
+  "cbs-trelease": {
+   "title": "CBS Colorado, Mount Trelease avalanche fatality (Feb 2021)",
+   "url": "https://www.cbsnews.com/colorado/news/david-heide-deadly-mount-trelease-loveland-pass-avalanche-skier"
+  },
+  "sp-quandary-east": {
+   "title": "SummitPost, Quandary Peak East Ridge ski routes",
+   "url": "https://summitpost.org/east-ridge-ski-routes/164850"
+  },
+  "sp-cristo": {
+   "title": "SummitPost, Cristo Couloir",
+   "url": "https://summitpost.org/cristo-couloir/165694"
+  },
+  "cmc-quandary": {
+   "title": "Colorado Mountain Club, Quandary Peak",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/quandary-peak"
+  },
+  "cmc-mayflower": {
+   "title": "Colorado Mountain Club, Mayflower Gulch Trailhead",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/mayflower-gulch-trailhead"
+  },
+  "pp-mayflower-hill": {
+   "title": "Powder Project, Mayflower Hill Approach",
+   "url": "https://powderproject.com/trail/7001909/mayflower-hill-approach"
+  },
+  "sd-mayflower": {
+   "title": "Summit Daily, Mayflower Gulch: a hidden backcountry gem (2016)",
+   "url": "https://www.summitdaily.com/sports/mayflower-gulch-a-hidden-backcountry-gem-worth-the-pilgrimage/"
+  },
+  "eo-mayflower": {
+   "title": "Elevation Outdoors, The Trail: Mayflower Gulch",
+   "url": "https://elevationoutdoors.com/?p=58483"
+  },
+  "cotrex-mayflower": {
+   "title": "COTREX, Mayflower Gulch to Boston Mine",
+   "url": "https://trails.colorado.gov/routes/42"
+  },
+  "onx-hoosier": {
+   "title": "onX Backcountry, Hoosier Pass",
+   "url": "https://onxmaps.com/backcountry/skiing/hoosier-pass"
+  },
+  "cmc-north-star": {
+   "title": "Colorado Mountain Club, North Star Mountain",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/north-star-mountain"
+  },
+  "sd-hoosier-2022": {
+   "title": "Summit Daily, snowshoers killed on Hoosier Pass did not have avalanche transceivers (Jan 2022)",
+   "url": "https://www.summitdaily.com/news/crime/snowshoers-killed-on-hoosier-pass-did-not-have-avalanche-transceivers/"
+  },
+  "frsm-bald": {
+   "title": "Front Range Ski Mountaineering, Bald Mountain 13,703'",
+   "url": "https://frontrangeskimo.squarespace.com/bald-mountain"
+  },
+  "cmc-boreas": {
+   "title": "Colorado Mountain Club, Boreas Pass TH",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/boreas-pass-th"
+  },
+  "huts-francies": {
+   "title": "10th Mountain Division Hut Association, Francie's Cabin from Spruce Creek Trailhead (winter)",
+   "url": "https://huts.org/trailhead/spruce-creek-trailhead-winter/?h=409&i=0"
+  },
+  "sp-silver": {
+   "title": "SummitPost, Silver Couloir (Buffalo Mountain)",
+   "url": "https://summitpost.org/silver-couloir/163738"
+  },
+  "hp-saints-john": {
+   "title": "Hiking Project, Saints John Road (FDR 275)",
+   "url": "https://www.hikingproject.com/trail/7045607/saints-john-road-fdr-275"
+  },
+  "cmc-webster": {
+   "title": "Colorado Mountain Club trip, Webster Pass backcountry ski (Jan 31, 2026)",
+   "url": "https://www.cmc.org/education-adventure/trips/find-trips/backcountry-skiing-splitboarding-2013-webster-pass"
+  },
+  "fs-whiteriver-passes": {
+   "title": "USFS White River NF, passes (read as a search-result summary; the page blocks automated reads)",
+   "url": "https://fs.usda.gov/r02/whiteriver/passes"
+  },
+  "huts-vp-fee": {
+   "title": "10th Mountain Division Hut Association, What is the Winter Vail Pass Recreation Fee?",
+   "url": "https://huts.org/blog/ufaq/what-is-the-vail-pass-recreation-fee/"
+  },
+  "huts-vp-task-force": {
+   "title": "10th Mountain Division Hut Association, Vail Pass Task Force information",
+   "url": "https://huts.org/vail-pass-task-force-information"
+  },
+  "onx-vail-pass": {
+   "title": "onX Backcountry, Vail Pass",
+   "url": "https://www.onxmaps.com/backcountry/skiing/vail-pass"
+  },
+  "vd-vail-pass": {
+   "title": "Vail Daily, Vail Pass meets increased use with new services, more staff (Jan 2021)",
+   "url": "https://www.vaildaily.com/news/colorado/vail-pass-meets-increased-use-with-new-services-more-staff/"
+  },
+  "huts-shrine": {
+   "title": "10th Mountain Division Hut Association, Chuck's Cabin (Shrine Mountain Inn) from Vail Pass Trailhead",
+   "url": "https://huts.org/trailhead/vail-pass-winter/?h=500&i=0"
+  },
+  "huts-janets": {
+   "title": "10th Mountain Division Hut Association, Janet's Cabin from Vail Pass Trailhead",
+   "url": "https://huts.org/trailhead/vail-pass-winter/?h=415&i=2"
+  },
+  "huts-commando": {
+   "title": "10th Mountain Division Hut Association, Commando Run",
+   "url": "https://huts.org/trailhead/vail-winter/?h=958&i=2"
+  },
+  "huts-shrine-fowler": {
+   "title": "10th Mountain Division Hut Association, hut to hut: Shrine Mountain Inn to Fowler-Hilliard Hut",
+   "url": "https://huts.org/trailhead/hut-to-hut-shrine-mountain-inn-to-fowler-hilliard-hut/?h=401&i=5"
+  },
+  "sp-shrine-wingle": {
+   "title": "SummitPost, Shrine Mountain and Wingle Ridge via Vail Pass",
+   "url": "https://summitpost.org/shrine-mountain-and-wingle-ridge-via-vail-pass/885644"
+  },
+  "cmc-corral": {
+   "title": "Colorado Mountain Club, Corral Creek Trail",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/corral-creek-trail"
+  },
+  "sp-uneva": {
+   "title": "SummitPost, Uneva Peak trip report (2005)",
+   "url": "https://summitpost.org/uneva-peak/170666"
+  },
+  "wildsnow-uneva": {
+   "title": "WildSnow, Uneva Peak (2009)",
+   "url": "https://wildsnow.com/?p=1833"
+  },
+  "cmc-ptarmigan": {
+   "title": "Colorado Mountain Club, Ptarmigan Hill",
+   "url": "https://cmc.org/education-adventure/trips/routes-places/ptarmigan-hill-12-143"
+  },
+  "sd-2025-accidents": {
+   "title": "Summit Daily, Colorado sees first avalanche fatality of the season amid wave of accidents (Jan 2025)",
+   "url": "https://summitdaily.com/news/colorado-sees-first-avalanche-fatality-of-the-season-amid-wave-of-accidents-including-summit-and-vail-pass"
+  },
+  "tns-boss-basin": {
+   "title": "The Next Summit, CAIC report details first fatal avalanche of season (Mar 2026)",
+   "url": "https://thenextsummit.org/caic-report-details-first-fatal-avalanche-of-season/"
+  },
+  "huts-10th": {
+   "title": "10th Mountain Division Hut Association, 10th Mountain Division Hut",
+   "url": "https://huts.org/The_Huts/10th_mountain.php"
+  },
+  "huts-uncle-buds": {
+   "title": "10th Mountain Division Hut Association, Uncle Bud's Hut",
+   "url": "https://huts.org/hut/uncle-buds-hut"
+  },
+  "huts-point-breeze": {
+   "title": "10th Mountain Division Hut Association, Point Breeze Cabin from Tennessee Pass Trailhead",
+   "url": "https://huts.org/trailhead/tennessee-pass-winter/?h=372&i=0"
+  },
+  "huts-vances": {
+   "title": "10th Mountain Division Hut Association, Vance's Cabin from Ski Cooper Trailhead",
+   "url": "https://huts.org/trailhead/ski-cooper-winter/?h=407&i=0"
+  },
+  "cooper-uphill": {
+   "title": "Ski Cooper, terrain and uphill access (2026-27)",
+   "url": "https://skicooper.com/terrain-uphill-access"
+  },
+  "14ers-sherman": {
+   "title": "14ers.com, Mount Sherman South Slope",
+   "url": "https://www.14ers.com/route.php?route=sher3"
+  },
+  "14ers-elbert": {
+   "title": "14ers.com, Mount Elbert East Ridge",
+   "url": "https://www.14ers.com/route.php?route=elbe2"
+  },
+  "tns-elbert": {
+   "title": "The Next Summit, Mount Elbert winter guide",
+   "url": "https://thenextsummit.org/mount-elbert-winter-guide/"
+  },
+  "14ers-massive": {
+   "title": "14ers.com, Mount Massive East Slopes",
+   "url": "https://www.14ers.com/route.php?route=mass1"
+  },
+  "hp-massive": {
+   "title": "Hiking Project, Mt. Massive Trail",
+   "url": "https://www.hikingproject.com/trail/7002219/mt-massive-trail"
+  },
+  "gohike-e-arkansas": {
+   "title": "GoHikeColorado, East Arkansas Basin",
+   "url": "https://www.gohikecolorado.com/e-arkansas-basin"
+  }
+ },
+ "points": {
+  "Loveland Pass Trailhead": {
+   "lat": 39.66351,
+   "lon": -105.87894,
+   "source": "OpenStreetMap way 699314519 (amenity=parking \"Loveland Pass Trailhead\" at the top of US 6; centroid)"
+  },
+  "Mount Sniktau": {
+   "lat": 39.67832,
+   "lon": -105.85779,
+   "source": "OpenStreetMap node 358918186 (natural=peak, 4,029 m)"
+  },
+  "Cupid": {
+   "lat": 39.65788,
+   "lon": -105.85678,
+   "source": "OpenStreetMap node 4406424417 (natural=peak \"Cupid\", 3,998 m)"
+  },
+  "Grizzly Peak": {
+   "lat": 39.64429,
+   "lon": -105.84873,
+   "source": "OpenStreetMap node 358918154 (natural=peak, 4,064 m)"
+  },
+  "Montezuma": {
+   "lat": 39.5811,
+   "lon": -105.86723,
+   "source": "OpenStreetMap node 151557852 (place=hamlet; the sources name no parking)"
+  },
+  "Saints John": {
+   "lat": 39.57076,
+   "lon": -105.8816,
+   "source": "OpenStreetMap node 10728782609 (place=hamlet, the Saints John townsite)"
+  },
+  "Webster Pass": {
+   "lat": 39.53131,
+   "lon": -105.83264,
+   "source": "OpenStreetMap node 178084351 (natural=saddle)"
+  },
+  "Quandary Peak Trailhead": {
+   "lat": 39.38489,
+   "lon": -106.06167,
+   "source": "OpenStreetMap way 438939496 (amenity=parking \"Quandary Peak Trailhead Parking\"; centroid)"
+  },
+  "Quandary Peak": {
+   "lat": 39.39729,
+   "lon": -106.10643,
+   "source": "OpenStreetMap node 358914530 (natural=peak, 4,350 m)"
+  },
+  "Mayflower Gulch Trailhead": {
+   "lat": 39.43024,
+   "lon": -106.16522,
+   "source": "OpenStreetMap node 1424087711 (highway=trailhead \"Mayflower Gulch TH #1178\", CO 91)"
+  },
+  "Boston Mine": {
+   "lat": 39.41304,
+   "lon": -106.13974,
+   "source": "OpenStreetMap node 369162689 (Boston Mine, 3,634 m)"
+  },
+  "Gold Hill": {
+   "lat": 39.4161,
+   "lon": -106.16058,
+   "source": "OpenStreetMap node 358914415 (natural=peak, 3,638 m)"
+  },
+  "Hoosier Pass": {
+   "lat": 39.36188,
+   "lon": -106.06263,
+   "source": "OpenStreetMap node 177802838 (natural=saddle, CO 9 summit)"
+  },
+  "North Star Mountain": {
+   "lat": 39.37798,
+   "lon": -106.09797,
+   "source": "OpenStreetMap node 358914539 (natural=peak, 4,086 m)"
+  },
+  "Boreas Pass Road winter trailhead": {
+   "lat": 39.46251,
+   "lon": -106.02166,
+   "source": "OpenStreetMap node 13596067885 (highway=trailhead \"Boreas Pass\", beside the Baker's Tank Trail Head lot, way 723613390)"
+  },
+  "Bald Mountain": {
+   "lat": 39.44488,
+   "lon": -105.9705,
+   "source": "OpenStreetMap node 358919821 (natural=peak, 4,175 m)"
+  },
+  "Spruce Creek Trailhead": {
+   "lat": 39.43709,
+   "lon": -106.05067,
+   "source": "OpenStreetMap way 441090599 (amenity=parking \"Spruce Creek Trailhead\"; centroid)"
+  },
+  "Francie's Cabin": {
+   "lat": 39.43854,
+   "lon": -106.07321,
+   "source": "OpenStreetMap node 1910569812 (tourism=alpine_hut \"Francie's Cabin\")"
+  },
+  "Buffalo Mountain Trailhead": {
+   "lat": 39.62022,
+   "lon": -106.10983,
+   "source": "OpenStreetMap node 11251769290 (tourism=information \"Buffalo Mountain Trailhead\", top of Ryan Gulch Road, Wildernest)"
+  },
+  "Buffalo Mountain": {
+   "lat": 39.61665,
+   "lon": -106.14283,
+   "source": "OpenStreetMap node 358910479 (natural=peak, 3,886 m)"
+  },
+  "Vail Pass Trailhead": {
+   "lat": 39.52847,
+   "lon": -106.21823,
+   "source": "OpenStreetMap way 1483974519 (amenity=parking inside the CDOT Vail Pass rest area, way 373544889, I-70 Exit 190; centroid)"
+  },
+  "Shrine Pass": {
+   "lat": 39.54613,
+   "lon": -106.24129,
+   "source": "OpenStreetMap node 10151518729 (natural=saddle, 3,380 m)"
+  },
+  "Shrine Mountain Inn (Walter's Cabin)": {
+   "lat": 39.54204,
+   "lon": -106.2479,
+   "source": "OpenStreetMap way 858687377 (tourism=wilderness_hut \"Shrine Mountain Inn: Walter's Cabin\"; centroid)"
+  },
+  "Shrine Mountain": {
+   "lat": 39.53526,
+   "lon": -106.25947,
+   "source": "OpenStreetMap node 358910461 (natural=peak, 3,621 m)"
+  },
+  "Janet's Cabin": {
+   "lat": 39.46408,
+   "lon": -106.23019,
+   "source": "OpenStreetMap node 4694007392 (tourism=wilderness_hut \"Janet's Cabin\")"
+  },
+  "Uneva Peak": {
+   "lat": 39.55716,
+   "lon": -106.19595,
+   "source": "OpenStreetMap node 358910472 (natural=peak, 3,819 m)"
+  },
+  "Ptarmigan Pass": {
+   "lat": 39.49308,
+   "lon": -106.25323,
+   "source": "OpenStreetMap node 10151380014 (natural=saddle, 3,589 m)"
+  },
+  "Ptarmigan Hill": {
+   "lat": 39.49499,
+   "lon": -106.25947,
+   "source": "OpenStreetMap node 358914324 (natural=peak, 3,702 m)"
+  },
+  "Fowler-Hilliard Hut": {
+   "lat": 39.49299,
+   "lon": -106.2899,
+   "source": "OpenStreetMap way 858687381 (tourism=wilderness_hut; centroid)"
+  },
+  "Tennessee Pass Trailhead": {
+   "lat": 39.36288,
+   "lon": -106.31153,
+   "source": "OpenStreetMap way 260000893 (amenity=parking at Tennessee Pass on US 24, beside the saddle node 1151403471; centroid)"
+  },
+  "10th Mountain Division Hut": {
+   "lat": 39.36908,
+   "lon": -106.3869,
+   "source": "OpenStreetMap way 858595856 (tourism=wilderness_hut; centroid)"
+  },
+  "Point Breeze Cabin": {
+   "lat": 39.35838,
+   "lon": -106.32101,
+   "source": "OpenStreetMap way 858595855 (tourism=wilderness_hut; centroid)"
+  },
+  "Continental Divide Cabin": {
+   "lat": 39.35737,
+   "lon": -106.32173,
+   "source": "OpenStreetMap way 858595854 (tourism=wilderness_hut; centroid)"
+  },
+  "Turquoise Lake Trailhead": {
+   "lat": 39.25843,
+   "lon": -106.36052,
+   "source": "OpenStreetMap way 171847650 (amenity=parking at the south end of the USFS Turquoise Lake Trail, way 187113458, where huts.org's directions put the lot: 2.8 miles west of Leadville, then 0.5 mile north; centroid)"
+  },
+  "Uncle Bud's Hut": {
+   "lat": 39.30142,
+   "lon": -106.40552,
+   "source": "OpenStreetMap way 858681217 (tourism=wilderness_hut \"Uncle Bud's Hut\"; centroid)"
+  },
+  "South Elbert Trailhead": {
+   "lat": 39.09913,
+   "lon": -106.36706,
+   "source": "OpenStreetMap way 263876428 (amenity=parking \"South Elbert Trailhead\", the lower lot below the 4WD road; centroid)"
+  },
+  "Mount Elbert": {
+   "lat": 39.11775,
+   "lon": -106.44538,
+   "source": "OpenStreetMap node 358915477 (natural=peak, 4,401 m)"
+  },
+  "Mount Massive Trailhead": {
+   "lat": 39.1517,
+   "lon": -106.41928,
+   "source": "OpenStreetMap way 260034857 (amenity=parking \"Mount Massive Trailhead\", Halfmoon Creek Road; centroid)"
+  },
+  "Mount Massive": {
+   "lat": 39.18754,
+   "lon": -106.47562,
+   "source": "OpenStreetMap node 358914913 (natural=peak, 4,398 m)"
+  }
+ },
+ "tours": [
+  {
+   "id": "mount-sniktau",
+   "name": "Mount Sniktau",
+   "from": "Loveland Pass Trailhead",
+   "via": [],
+   "to": "Mount Sniktau",
+   "uac": null,
+   "seen": {},
+   "area": "Loveland Pass",
+   "notes": [
+    {
+     "t": "The standard ridge from the east side of the pass: about 3.9 miles round trip and 1,700 ft of gain. It's always windy, and big cornices line both sides of the ridge.",
+     "src": [
+      "cmc-sniktau"
+     ]
+    },
+    {
+     "t": "The Western Slope line drops into Sheep Creek near US 6, a terrain trap with hidden snow bridges where a slope has killed several people.",
+     "src": [
+      "pp-sniktau"
+     ]
+    },
+    {
+     "t": "Park only in the summit lot or designated pull-offs, well off the pavement: US 6 carries heavy truck traffic and hazmat loads, and CDOT tickets and tows cars parked along the highway.",
+     "src": [
+      "frsm-cupid",
+      "onx-loveland",
+      "cdot-us6-2017"
+     ]
+    },
+    {
+     "t": "CDOT closes US 6 for avalanche control when danger is high (the Seven Sisters paths are triggered remotely); check COtrip before driving.",
+     "src": [
+      "cdot-us6-2025"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cupid",
+   "name": "Cupid (13,117 ft)",
+   "from": "Loveland Pass Trailhead",
+   "via": [],
+   "to": "Cupid",
+   "uac": null,
+   "seen": {},
+   "area": "Loveland Pass",
+   "notes": [
+    {
+     "t": "Follow the Continental Divide ridge over Point 12,915 to Cupid, about 1.6 miles. Cornices hang over the skier's-left side; the right side is usually wind-scoured.",
+     "src": [
+      "frsm-cupid"
+     ]
+    },
+    {
+     "t": "Kearney Bowl (north and northeast) has an overhanging cornice above its steeper middle. Without a shuttle, runs into Grizzly Gulch mean climbing back to the Divide.",
+     "src": [
+      "frsm-cupid"
+     ]
+    },
+    {
+     "t": "Park only in the summit lot or designated pull-offs, well off the pavement: US 6 carries heavy truck traffic and hazmat loads, and CDOT tickets and tows cars parked along the highway.",
+     "src": [
+      "frsm-cupid",
+      "onx-loveland",
+      "cdot-us6-2017"
+     ]
+    },
+    {
+     "t": "CDOT closes US 6 for avalanche control when danger is high (the Seven Sisters paths are triggered remotely); check COtrip before driving.",
+     "src": [
+      "cdot-us6-2025"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grizzly-peak",
+   "name": "Grizzly Peak via Cupid",
+   "from": "Loveland Pass Trailhead",
+   "via": [
+    "Cupid"
+   ],
+   "to": "Grizzly Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Loveland Pass",
+   "notes": [
+    {
+     "t": "Continue along the Divide past Cupid. Grizzly Peak's North Face drops into Grizzly Gulch; from there, climb out and exit by Dave's Wave to the Arapahoe Basin North Lot.",
+     "src": [
+      "frsm-cupid"
+     ]
+    },
+    {
+     "t": "Dave's Wave is about 1,920 ft of south and southwest-facing terrain that narrows into a creek bed and ravine in the trees; it's a spring run.",
+     "src": [
+      "frsm-cupid",
+      "onx-loveland"
+     ]
+    },
+    {
+     "t": "Park only in the summit lot or designated pull-offs, well off the pavement: US 6 carries heavy truck traffic and hazmat loads, and CDOT tickets and tows cars parked along the highway.",
+     "src": [
+      "frsm-cupid",
+      "onx-loveland",
+      "cdot-us6-2017"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "saints-john",
+   "name": "Saints John from Montezuma",
+   "from": "Montezuma",
+   "via": [],
+   "to": "Saints John",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "Saints John Road (FDR 275) is closed to vehicles other than snowmobiles from Nov 23 to May 20.",
+     "src": [
+      "hp-saints-john"
+     ]
+    },
+    {
+     "t": "The road crosses dangerous avalanche paths, especially above Saints John.",
+     "src": [
+      "hp-saints-john"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "webster-pass",
+   "name": "Webster Pass from Montezuma",
+   "from": "Montezuma",
+   "via": [],
+   "to": "Webster Pass",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "A Colorado Mountain Club trip in January 2026 listed about 6 miles and 930 ft of gain; steep in places, so skins are advised, and the leader planned to turn back short of the pass if needed.",
+     "src": [
+      "cmc-webster"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The trip page names no trailhead, so the line starts in Montezuma.",
+    "src": [
+     "cmc-webster"
+    ]
+   }
+  },
+  {
+   "id": "quandary-east-ridge",
+   "name": "Quandary Peak East Ridge",
+   "from": "Quandary Peak Trailhead",
+   "via": [],
+   "to": "Quandary Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "The summer trail up the east ridge: about 6.75 miles round trip and 3,450 ft of gain. Colorado Mountain Club says a parking permit is required; in winter, park where the road is plowed.",
+     "src": [
+      "cmc-quandary",
+      "sp-quandary-east"
+     ]
+    },
+    {
+     "t": "Above about 13,000 ft the slope reaches about 38°. A small steep slope lower down has slid. The north side of the ridge is more dangerous, so stay south.",
+     "src": [
+      "sp-quandary-east"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mayflower-gulch",
+   "name": "Mayflower Gulch to Boston Mine",
+   "from": "Mayflower Gulch Trailhead",
+   "via": [],
+   "to": "Boston Mine",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "Up the old road to the Boston Mine camp in the Mayflower cirque: about 3.25 miles round trip and 630 ft of gain.",
+     "src": [
+      "cotrex-mayflower"
+     ]
+    },
+    {
+     "t": "The slopes around the mining camp are avalanche-prone, and danger grows beyond the cabins toward the basin below Fletcher Mountain. Fletcher and Atlantic Peak are for experienced ski mountaineers.",
+     "src": [
+      "sd-mayflower",
+      "eo-mayflower"
+     ]
+    },
+    {
+     "t": "Colorado Mountain Club rates the terrain Complex.",
+     "src": [
+      "cmc-mayflower"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gold-hill",
+   "name": "Gold Hill (Mayflower Gulch)",
+   "from": "Mayflower Gulch Trailhead",
+   "via": [],
+   "to": "Gold Hill",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "Gold Hill (11,645 ft) is described as a relatively safe objective from Mayflower Gulch.",
+     "src": [
+      "eo-mayflower"
+     ]
+    },
+    {
+     "t": "On nearby Mayflower Hill, south-facing lines into Mayflower Cirque have historically been safer; north-facing lines into the Crystal and Pacific cirques build big cornices.",
+     "src": [
+      "pp-mayflower-hill"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "north-star-mountain",
+   "name": "North Star Mountain from Hoosier Pass",
+   "from": "Hoosier Pass",
+   "via": [],
+   "to": "North Star Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "Up the east ridge from the top of Hoosier Pass. onX rates the zone ATES 1, east-facing, and good only in fair weather, ideally in the spring melt-freeze.",
+     "src": [
+      "onx-hoosier",
+      "cmc-north-star"
+     ]
+    },
+    {
+     "t": "Two snowshoers and a dog died in January 2022 on a wind-loaded northeast-facing slope near treeline close to North Star, near Crystal Lake. They carried no transceivers.",
+     "src": [
+      "sd-hoosier-2022"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bald-mountain-boreas",
+   "name": "Bald Mountain from Boreas Pass Road",
+   "from": "Boreas Pass Road winter trailhead",
+   "via": [],
+   "to": "Bald Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "Boreas Pass Road is closed to cars at this gate, about 3.6 miles up from CO 9, from late November to early May. Colorado Mountain Club says a USFS parking permit is required.",
+     "src": [
+      "frsm-bald",
+      "cmc-boreas"
+     ]
+    },
+    {
+     "t": "The west-side lines (Bakers Tank Gully, the Southwest Couloir, South Baldy) are ATES 3 spring lines; the Southwest Couloir passes 40° with a cornice on climber's left.",
+     "src": [
+      "frsm-bald"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The line climbs to the summit; the couloirs themselves have no mapped point.",
+    "src": [
+     "frsm-bald"
+    ]
+   }
+  },
+  {
+   "id": "francies-cabin",
+   "name": "Francie's Cabin",
+   "from": "Spruce Creek Trailhead",
+   "via": [],
+   "to": "Francie's Cabin",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "2.2 miles by Spruce Creek Road, the aqueduct road and Crystal Creek Road. No avalanche activity has been reported on the standard route.",
+     "src": [
+      "huts-francies"
+     ]
+    },
+    {
+     "t": "Cars at the trailhead need a USFS parking permit or may be towed.",
+     "src": [
+      "huts-francies"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "buffalo-mountain",
+   "name": "Buffalo Mountain (Silver Couloir)",
+   "from": "Buffalo Mountain Trailhead",
+   "via": [],
+   "to": "Buffalo Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Summit County",
+   "notes": [
+    {
+     "t": "From the Ryan Gulch trailhead in Wildernest, past the Mesa Cortina junction and along South Willow Creek and the irrigation ditch to the base of the couloir.",
+     "src": [
+      "sp-silver"
+     ]
+    },
+    {
+     "t": "The Silver Couloir faces northeast, runs over 2,100 ft with sections near 48°, and is very avalanche-prone; go only in spring once conditions settle. The approach crosses an avalanche path.",
+     "src": [
+      "sp-silver"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The line climbs to the summit; the couloir has no mapped point.",
+    "src": [
+     "sp-silver"
+    ]
+   }
+  },
+  {
+   "id": "shrine-mountain-inn",
+   "name": "Shrine Mountain Inn",
+   "from": "Vail Pass Trailhead",
+   "via": [
+    "Shrine Pass"
+   ],
+   "to": "Shrine Mountain Inn (Walter's Cabin)",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "Skin a few hundred feet up Shrine Pass Road to the first switchback, where a sign marks the non-motorized trail up West Tenmile Creek. At Shrine Pass, turn southwest about 0.2 mile to the inn. 2.7 miles, about 615 ft of gain.",
+     "src": [
+      "huts-shrine"
+     ]
+    },
+    {
+     "t": "Blue diamonds are intermittent; take the right southwest turn at the pass. No avalanche activity has been reported on the route.",
+     "src": [
+      "huts-shrine"
+     ]
+    },
+    {
+     "t": "Hut guests pay the Vail Pass fee when booking ($10 per adult per night).",
+     "src": [
+      "huts-vp-fee"
+     ]
+    },
+    {
+     "t": "The Vail Pass Winter Recreation Area needs a pass from about November to May: $10 a day or $65 a season.",
+     "src": [
+      "fs-whiteriver-passes",
+      "vd-vail-pass"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shrine-mountain",
+   "name": "Shrine Mountain",
+   "from": "Vail Pass Trailhead",
+   "via": [
+    "Shrine Pass",
+    "Shrine Mountain Inn (Walter's Cabin)"
+   ],
+   "to": "Shrine Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "From near Walter's Cabin a usually marked trail climbs to the 11,740 ft saddle between Shrine Mountain and Wingle Ridge: about 7–8 miles round trip and 1,300 ft of gain.",
+     "src": [
+      "sp-shrine-wingle"
+     ]
+    },
+    {
+     "t": "Stay on the established track and off the big cornices on the east side of Wingle Ridge.",
+     "src": [
+      "sp-shrine-wingle"
+     ]
+    },
+    {
+     "t": "A snowmobiler was partly buried by an avalanche on Shrine Mountain on Jan 3, 2025.",
+     "src": [
+      "sd-2025-accidents"
+     ]
+    },
+    {
+     "t": "The Vail Pass Winter Recreation Area needs a pass from about November to May: $10 a day or $65 a season.",
+     "src": [
+      "fs-whiteriver-passes",
+      "vd-vail-pass"
+     ]
+    },
+    {
+     "t": "West of I-70 is mostly open to snowmobiles; use the marked non-motorized trails, not the packed Shrine Pass Road, during the day.",
+     "src": [
+      "onx-vail-pass",
+      "sp-shrine-wingle"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "janets-cabin",
+   "name": "Janet's Cabin via Wilder Gulch",
+   "from": "Vail Pass Trailhead",
+   "via": [],
+   "to": "Janet's Cabin",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "5.7 miles and about 1,700 ft of gain by Wilder Gulch and the Stafford Creek drainage; harder route-finding and trail-breaking, for experienced groups. No avalanche activity has been reported.",
+     "src": [
+      "huts-janets"
+     ]
+    },
+    {
+     "t": "The Vail Pass Winter Recreation Area needs a pass from about November to May: $10 a day or $65 a season.",
+     "src": [
+      "fs-whiteriver-passes",
+      "vd-vail-pass"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "uneva-peak",
+   "name": "Uneva Peak via Corral Creek",
+   "from": "Vail Pass Trailhead",
+   "via": [],
+   "to": "Uneva Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "Cross I-70 on the Exit 190 bridge to the non-motorized east side and follow Corral Creek: about 6 miles and 1,250 ft of gain to the ridge at 11,810 ft. Colorado Mountain Club rates it Challenging.",
+     "src": [
+      "cmc-corral",
+      "onx-vail-pass"
+     ]
+    },
+    {
+     "t": "Past the ridge, toward Uneva Pass and the peak, you're in the Eagles Nest Wilderness. Below treeline the route crosses old logging cuts and burns.",
+     "src": [
+      "cmc-corral",
+      "wildsnow-uneva"
+     ]
+    },
+    {
+     "t": "A trip report climbs a drainage into a big bowl and follows the west ridge to the summit.",
+     "src": [
+      "sp-uneva"
+     ]
+    },
+    {
+     "t": "The Vail Pass Winter Recreation Area needs a pass from about November to May: $10 a day or $65 a season.",
+     "src": [
+      "fs-whiteriver-passes",
+      "vd-vail-pass"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ptarmigan-hill",
+   "name": "Ptarmigan Hill via Wilder Gulch",
+   "from": "Vail Pass Trailhead",
+   "via": [
+    "Ptarmigan Pass"
+   ],
+   "to": "Ptarmigan Hill",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "About 8.4 miles round trip and 1,800 ft of gain by Wilder Gulch, Resolution Road and Ptarmigan Pass; Colorado Mountain Club warns of high avalanche risk in snow.",
+     "src": [
+      "cmc-ptarmigan"
+     ]
+    },
+    {
+     "t": "huts.org advises the Ptarmigan Hill variation only in excellent weather.",
+     "src": [
+      "huts-shrine-fowler"
+     ]
+    },
+    {
+     "t": "A solo skier died on Mar 7, 2026 in Boss Basin, on Resolution Creek south of Ptarmigan Pass: a hard-slab persistent avalanche into a terrain trap on a Considerable day.",
+     "src": [
+      "tns-boss-basin"
+     ]
+    },
+    {
+     "t": "The Vail Pass Winter Recreation Area needs a pass from about November to May: $10 a day or $65 a season.",
+     "src": [
+      "fs-whiteriver-passes",
+      "vd-vail-pass"
+     ]
+    },
+    {
+     "t": "West of I-70 is mostly open to snowmobiles; use the marked non-motorized trails, not the packed Shrine Pass Road, during the day.",
+     "src": [
+      "onx-vail-pass",
+      "sp-shrine-wingle"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shrine-to-fowler-hilliard",
+   "name": "Shrine Mountain Inn to Fowler-Hilliard Hut",
+   "from": "Shrine Mountain Inn (Walter's Cabin)",
+   "via": [],
+   "to": "Fowler-Hilliard Hut",
+   "uac": null,
+   "seen": {},
+   "area": "Vail Pass",
+   "notes": [
+    {
+     "t": "Hut to hut over the Shrine Mountain saddle, Wearyman Creek and Ptarmigan Ridge: 6.6 miles, 1,323 ft up and 1,016 ft down, about 1.25 miles above treeline.",
+     "src": [
+      "huts-shrine-fowler"
+     ]
+    },
+    {
+     "t": "Seldom tracked; turn back in bad weather. No avalanche activity has been reported.",
+     "src": [
+      "huts-shrine-fowler"
+     ]
+    },
+    {
+     "t": "The Vail Pass Task Force set non-motorized zones around the huts.",
+     "src": [
+      "huts-vp-task-force"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tenth-mountain-hut",
+   "name": "10th Mountain Division Hut",
+   "from": "Tennessee Pass Trailhead",
+   "via": [],
+   "to": "10th Mountain Division Hut",
+   "uac": null,
+   "seen": {},
+   "area": "Leadville",
+   "notes": [
+    {
+     "t": "From Tennessee Pass: 5.7 miles and 1,150 ft of gain (the standard route from Crane Park is 4.4 miles). No avalanche activity has been reported on either.",
+     "src": [
+      "huts-10th"
+     ]
+    },
+    {
+     "t": "The lot is on the west side of US 24 opposite the Ski Cooper turn; start at the Forest Service sign at the south edge of the lot.",
+     "src": [
+      "huts-point-breeze"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "point-breeze-cabin",
+   "name": "Point Breeze Cabin",
+   "from": "Tennessee Pass Trailhead",
+   "via": [],
+   "to": "Point Breeze Cabin",
+   "uac": null,
+   "seen": {},
+   "area": "Leadville",
+   "notes": [
+    {
+     "t": "0.8 mile and 135 ft of gain: about 0.5 mile on the Colorado Trail / CDT, then a 0.3-mile side trail. No avalanche activity has been reported.",
+     "src": [
+      "huts-point-breeze"
+     ]
+    },
+    {
+     "t": "Continental Divide Cabin is beside it; the link on to 10th Mountain Division Hut is 5 miles.",
+     "src": [
+      "huts-10th"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ],
+   "landmarks": [
+    "Continental Divide Cabin"
+   ]
+  },
+  {
+   "id": "uncle-buds-hut",
+   "name": "Uncle Bud's Hut",
+   "from": "Turquoise Lake Trailhead",
+   "via": [],
+   "to": "Uncle Bud's Hut",
+   "uac": null,
+   "seen": {},
+   "area": "Leadville",
+   "notes": [
+    {
+     "t": "5.9 miles and about 1,700 ft of gain from the Turquoise Lake Trailhead (9,760 ft). No avalanche activity has been reported on this route.",
+     "src": [
+      "huts-uncle-buds"
+     ]
+    },
+    {
+     "t": "On the link from here to 10th Mountain Division Hut, two size-D2 slides have been reported, climbing out of Longs Gulch and Porcupine Gulch.",
+     "src": [
+      "huts-uncle-buds",
+      "huts-10th"
+     ]
+    },
+    {
+     "t": "Hut nights are booked through the 10th Mountain Division Hut Association; huts don't close for avalanche danger, so travel is the group's call.",
+     "src": [
+      "huts-10th",
+      "huts-uncle-buds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mount-elbert-east-ridge",
+   "name": "Mount Elbert East Ridge",
+   "from": "South Elbert Trailhead",
+   "via": [],
+   "to": "Mount Elbert",
+   "uac": null,
+   "seen": {},
+   "area": "Leadville",
+   "notes": [
+    {
+     "t": "Elbert's safest winter route: the ridge rarely has avalanche danger. About 15 miles round trip and 5,000 ft of gain from the lower paved lot; the upper 4WD trailhead is closed in winter.",
+     "src": [
+      "14ers-elbert",
+      "tns-elbert"
+     ]
+    },
+    {
+     "t": "Don't follow tracks off the trail: there are small avalanche-prone slopes in the trees.",
+     "src": [
+      "tns-elbert"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mount-massive",
+   "name": "Mount Massive East Slopes",
+   "from": "Mount Massive Trailhead",
+   "via": [],
+   "to": "Mount Massive",
+   "uac": null,
+   "seen": {},
+   "area": "Leadville",
+   "notes": [
+    {
+     "t": "Summer figures are 13.75 miles round trip and 4,500 ft of gain by the Colorado Trail.",
+     "src": [
+      "14ers-massive"
+     ]
+    }
+   ],
+   "status": {
+    "t": "Halfmoon Creek Road is usually closed in winter, often as much as 5 miles below this trailhead, so the real start is lower and the day much longer.",
+    "src": [
+     "hp-massive"
+    ]
+   }
+  }
+ ],
+ "not_added": [
+  {
+   "name": "Loveland Pass laps (Short Laps, Mainline, Old Reliable, Ironing Board, West Corner)",
+   "why": "Drop-ins from the summit lot to the US 6 switchbacks, then a hitch or shuttle back up (onX ATES 2); the exits on the highway have no mapped points."
+  },
+  {
+   "name": "The Professor, Widowmaker and the Summit zone (Kitchen Wall, Pass Lake)",
+   "why": "ATES 3 runs above US 6 across from Arapahoe Basin that CDOT controls for the highway; the sources give no start point or mapped exit."
+  },
+  {
+   "name": "Black Mountain couloirs (Fleas, Dog Leg, Mexican Hat)",
+   "why": "Steep spring couloirs above Arapahoe Basin (onX ATES 3); no source names an approach."
+  },
+  {
+   "name": "Mount Trelease, Hagar Mountain and Golden Bear Peak (Dry Gulch)",
+   "why": "All start from the Dry Gulch pull-off at I-70 Exit 216, which isn't mapped in OpenStreetMap; Mount Trelease is inside Loveland's permit area, and a snowboarder died there in an avalanche in February 2021."
+  },
+  {
+   "name": "Cristo Couloir (Quandary Peak)",
+   "why": "A south-facing late-spring line with fatal slides in 1999, 2002 and 2005; the winter start is a long walk up unplowed CR 850."
+  },
+  {
+   "name": "Baldy Chutes via French Gulch",
+   "why": "Spring-only ATES 3 chutes; the gated French Gulch winter trailhead isn't mapped as such."
+  },
+  {
+   "name": "Janet's Cabin from Union Creek (Copper)",
+   "why": "Uses Copper's K and L lifts to a backcountry gate; the line would follow ski runs."
+  },
+  {
+   "name": "Peru Creek to Horseshoe Basin",
+   "why": "Horseshoe Basin has no mapped point, and the source gives no avalanche information."
+  },
+  {
+   "name": "Commando Run",
+   "why": "A 16-mile one-way tour from Vail Pass to Vail ski area over Siberia Peak, with steep, corniced terrain and avalanche control in the Vail bowls."
+  },
+  {
+   "name": "Vance's Cabin",
+   "why": "The Ski Cooper Trailhead lot is not mapped in OpenStreetMap. Ski Cooper allows backcountry access only through its North Basin gate."
+  },
+  {
+   "name": "Mount Sherman South Slope",
+   "why": "The Fourmile Creek winter road closure (about 10,900–11,100 ft) moves with plowing and has no mapped point. 14ers.com says to ski it only on consolidated spring snow."
+  },
+  {
+   "name": "East Arkansas Basin (Fremont Pass)",
+   "why": "The basin and the CO 91 pull-off have no mapped points, and the first mile crosses private land and a railroad."
+  }
+ ]
+}

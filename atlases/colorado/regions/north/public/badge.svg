@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>North Colorado Ski Atlas</title>
+  <!-- the coloradoskiatlas.com landing page's icon: a red-brown peak with a cream snowcap on map paper -->
+  <rect width="32" height="32" rx="6" fill="#f3e8cc"/>
+  <path d="M3 26 12 10l5 8 4-5 8 13z" fill="#a5481e"/>
+  <path d="M12 10l2.6 4.2-2.6-1-2.4 1.4z" fill="#fff6dc"/>
+</svg>

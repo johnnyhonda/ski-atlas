@@ -1,0 +1,1497 @@
+{
+ "about": "Southern Colorado tours (Red Mountain, Molas and Lizard Head passes in the San Juans; Wolf Creek Pass; Monarch Pass; Crested Butte). Every coordinate comes from OpenStreetMap, with its id. Lines are computed by tools/terrain_colorado.py, or follow a mapped OpenStreetMap way. Notes are paraphrased from the cited source.",
+ "sources": {
+  "osm": {
+   "title": "OpenStreetMap (queried via Overpass API and the OSM API, December 2026)",
+   "url": "https://www.openstreetmap.org/"
+  },
+  "pp-mcmillan": {
+   "title": "Powder Project, McMillan Peak",
+   "url": "https://www.powderproject.com/trail/7000426/mcmillan-peak"
+  },
+  "sp-mcmillan": {
+   "title": "SummitPost, McMillan Peak - backcountry skiing",
+   "url": "https://summitpost.org/mcmillan-peak-backcountry-skiing/694514"
+  },
+  "cmc-red-mountain": {
+   "title": "Colorado Mountain Club trip, Backcountry Skiing/Splitboarding – Red Mountain Pass (Dec 14, 2025)",
+   "url": "https://www.cmc.org/education-adventure/trips/find-trips/backcountry-skiing-splitboarding-2013-red-mountain-pass"
+  },
+  "onx-silverton": {
+   "title": "onX Backcountry, Silverton",
+   "url": "https://www.onxmaps.com/backcountry/skiing/silverton"
+  },
+  "cdot-parking-2023": {
+   "title": "CDOT, Winter backcountry users: watch where you park (Nov 2023)",
+   "url": "https://www.codot.gov/news/2023/november/winter-backcountry-users-watch-where-you-park"
+  },
+  "cdot-550-2025": {
+   "title": "CDOT, adverse winter conditions and early-afternoon closures on US 550 Red Mountain Pass (Mar 2025)",
+   "url": "https://www.codot.gov/news/2025/march/adverse-winter-conditions-early-afternoon-closures-us550-redmountainpass"
+  },
+  "cdot-550-2024": {
+   "title": "CDOT, US 550 Red Mountain Pass to remain closed tonight (Feb 2024)",
+   "url": "https://codot.gov/news/2024/february/us-550-red-mountain-pass-to-remain-closed-tonight"
+  },
+  "cdot-2017": {
+   "title": "CDOT, Avalanche Hazards and Mitigation Statewide (Jan 2017)",
+   "url": "https://codot.gov/news/2017-news/january/avalanche-hazards-and-mitigation-statewide"
+  },
+  "cbs-red3-2025": {
+   "title": "CBS Colorado, backcountry skier dies in avalanche on Red Mountain Number 3 (Jan 2025)",
+   "url": "https://cbsnews.com/amp/colorado/news/fatal-avalanche-colorado-backcountry-skier-dies-red-mountain-number-3"
+  },
+  "gazette-2025": {
+   "title": "Colorado Springs Gazette, State's first fatal avalanche of season occurs in Colorado backcountry (Jan 2025)",
+   "url": "https://gazette.com/2025/01/07/states-first-fatal-avalanche-of-season-occurs-in-colorado-backcountry/"
+  },
+  "opus-getting-here": {
+   "title": "OPUS Hut, Getting Here",
+   "url": "https://opushut.com/getting-here/"
+  },
+  "opus-faq": {
+   "title": "OPUS Hut, FAQ",
+   "url": "https://www.opushut.com/faq"
+  },
+  "14ers-turk-sultan": {
+   "title": "14ers.com trip report, Grand Turk, Sultan and \"The Python\" (Dec 2013)",
+   "url": "https://www.14ers.com/php14ers/tripreport.php?trip=14790"
+  },
+  "sjma-2023": {
+   "title": "San Juan Mountains Association, Hurray for snow (Snow Ambassador at Andrews Lake, Jan 2023)",
+   "url": "https://sjma.org/?p=13077"
+  },
+  "durango-molas": {
+   "title": "Visit Durango, Molas Pass trail system",
+   "url": "https://www.durango.org/places/trail-systems/molas-pass"
+  },
+  "cd-silverton-sleds": {
+   "title": "Colorado Directory, Silverton snowmobiling",
+   "url": "https://coloradodirectory.com/maps/snowmobilesilverton.html"
+  },
+  "cmc-lizard-head": {
+   "title": "Colorado Mountain Club, Lizard Head Pass",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/lizard-head-pass"
+  },
+  "hd-sheep": {
+   "title": "Headlamp Diaries, Sheep Mountain - San Juans (May 2023)",
+   "url": "https://www.headlampdiaries.com/sheep-mountain-san-juans/"
+  },
+  "tourbase-lizard-head": {
+   "title": "Telluride Tourbase, Lizard Head Pass: Our Expert Visitors Guide",
+   "url": "https://telluridetourbase.com/excursion-guides/lizard-head-pass-our-expert-visitors-guide"
+  },
+  "alltelluride-sleds": {
+   "title": "AllTelluride, snowmobiling",
+   "url": "https://www.alltelluride.com/winter_recreation/snowmobiling.php"
+  },
+  "sp-wolf-creek": {
+   "title": "SummitPost, Wolf Creek Pass",
+   "url": "https://summitpost.org/wolf-creek-pass/617980"
+  },
+  "onx-wolf-creek": {
+   "title": "onX Backcountry, Wolf Creek Pass",
+   "url": "https://www.onxmaps.com/backcountry/skiing/wolf-creek-pass"
+  },
+  "pp-lobo": {
+   "title": "Powder Project, Lobo Overlook",
+   "url": "https://www.powderproject.com/trail/7001969"
+  },
+  "wc-hikes": {
+   "title": "Wolf Creek Ski Area, Inbounds Backcountry Hikes",
+   "url": "https://wolfcreekski.com/backcountry-hikes/"
+  },
+  "cdot-160-2019": {
+   "title": "CDOT, avalanche control on US 160 Wolf Creek Pass (Jan 2019)",
+   "url": "https://www.codot.gov/news/2019/january/travel-advisory-2015-heavy-snow-accumulations-call-for-avalanche-control-operations-on-us-160-wolf-creek-pass"
+  },
+  "cdot-sw-2023": {
+   "title": "CDOT, multiple closures scheduled for southwest mountain passes (Feb 2023)",
+   "url": "https://www.codot.gov/news/2023/february/multiple-closures-scheduled-for-southwest-mountain-passes"
+  },
+  "cbs-wolf-creek-2016": {
+   "title": "CBS Colorado, snowmobiler killed in avalanche on Wolf Creek Pass (Feb 2016)",
+   "url": "https://www.cbsnews.com/colorado/news/snowmobiler-killed-in-avalanche-on-wolf-creek-pass"
+  },
+  "cbs-wolf-creek-2012": {
+   "title": "CBS Colorado, avalanche kills skier on Wolf Creek Pass (Feb 2012)",
+   "url": "https://www.cbsnews.com/colorado/news/avalanche-kills-skier-on-wolf-creek-pass/"
+  },
+  "cmc-old-monarch": {
+   "title": "Colorado Mountain Club, Old Monarch Pass",
+   "url": "https://www.cmc.org/education-adventure/trips/routes-places/old-monarch-pass"
+  },
+  "pp-old-monarch": {
+   "title": "Powder Project, Old Monarch Pass",
+   "url": "https://powderproject.com/trail/7000486/old-monarch-pass"
+  },
+  "pp-grand-couloir": {
+   "title": "Powder Project, The Grand Couloir",
+   "url": "https://www.powderproject.com/trail/7001523/the-grand-couloir"
+  },
+  "pp-point-11692": {
+   "title": "Powder Project, Monarch Pass: Point 11692",
+   "url": "https://www.powderproject.com/trail/7001294/monarch-pass-point-11692"
+  },
+  "cdot-us50-2019": {
+   "title": "CDOT, remote avalanche control system on US 50 Monarch Pass (Jul 2019)",
+   "url": "https://codot.gov/news/2019/july/cdot-to-install-remote-avalanche-control-system-on-us-50-monarch-pass"
+  },
+  "monarch-uphill": {
+   "title": "Monarch Mountain, Uphill Travel",
+   "url": "https://www.skimonarch.com/uphill-travel"
+  },
+  "sp-red-lady": {
+   "title": "SummitPost, Red Lady Bowl",
+   "url": "https://summitpost.org/red-lady-bowl/185111"
+  },
+  "pp-red-lady-skin": {
+   "title": "Powder Project, Red Lady Skin Track",
+   "url": "https://www.powderproject.com/trail/7002153/red-lady-skin-track"
+  },
+  "onx-crested-butte": {
+   "title": "onX Backcountry, Crested Butte",
+   "url": "https://onxmaps.com/backcountry/skiing/crested-butte"
+  },
+  "cbn-emmons-2024": {
+   "title": "Crested Butte News, Winter recreation on Mt. Emmons officially legal! (Nov 2024)",
+   "url": "https://crestedbuttenews.com/?p=44534"
+  },
+  "cbn-kebler-2024": {
+   "title": "Crested Butte News, County scrutinizes Kebler winter trailhead permits (Aug 2024)",
+   "url": "https://crestedbuttenews.com/?p=43851"
+  },
+  "cbn-trailheads-2021": {
+   "title": "Crested Butte News, Winter trailheads seeing crowds around Crested Butte (Dec 2021)",
+   "url": "https://crestedbuttenews.com/2021/12/winter-trailheads-seeing-crowds-around-crested-butte/"
+  },
+  "cbn-snodgrass-2021": {
+   "title": "Crested Butte News, New Snodgrass parking puts town and stakeholders at odds (Dec 2021)",
+   "url": "https://crestedbuttenews.com/?p=35715"
+  },
+  "snowbrains-axtell": {
+   "title": "SnowBrains, Crested Butte backcountry report: a chute on Mt. Axtell's First Bowl (Mar 2021)",
+   "url": "https://snowbrains.com/crested-butte-co-backcountry-report-a-chute-on-mt-axtells-first-bowl1"
+  },
+  "pp-coneys": {
+   "title": "Powder Project, Coney's",
+   "url": "https://powderproject.com/trail/7001988/coneys"
+  },
+  "pp-coneys-approach": {
+   "title": "Powder Project, Coney's Ridge Approach",
+   "url": "https://powderproject.com/trail/7001138/coneys-ridge-approach"
+  },
+  "travelcb-snodgrass": {
+   "title": "Travel Crested Butte, Winter Trails: Snodgrass",
+   "url": "https://travelcrestedbutte.com/?p=27527"
+  },
+  "sp-snodgrass": {
+   "title": "SummitPost, Snodgrass Mountain Route",
+   "url": "https://summitpost.org/snodgrass-mountain-route/551098"
+  },
+  "pp-snodgrass-approach": {
+   "title": "Powder Project, Snodgrass Approach",
+   "url": "https://www.powderproject.com/trail/7000748/snodgrass-approach"
+  },
+  "pp-meadow-descent": {
+   "title": "Powder Project, Meadow Descent (Snodgrass)",
+   "url": "https://www.powderproject.com/trail/7000716/meadow-descent"
+  },
+  "cbac-zones": {
+   "title": "Crested Butte Avalanche Center, Forecast Zones and Placenames",
+   "url": "https://cbavalanchecenter.org/cbac-forecast-zones/"
+  },
+  "cbn-anthracite-2020": {
+   "title": "Crested Butte News, Local backcountry fixture killed in Anthracite avalanche (Dec 2020)",
+   "url": "https://crestedbuttenews.com/2020/12/local-backcountry-fixture-killed-in-anthracite-avalanche/"
+  }
+ },
+ "points": {
+  "Red Mountain Pass parking": {
+   "lat": 37.89867,
+   "lon": -107.71217,
+   "source": "OpenStreetMap way 723308725 (amenity=parking, \"Turnout and parking lot\" at the top of Red Mountain Pass; centroid)"
+  },
+  "St. Paul Lodge and Hut": {
+   "lat": 37.8890355,
+   "lon": -107.7083843,
+   "source": "OpenStreetMap way 440940426 (tourism=alpine_hut \"St. Paul Lodge and Hut\")"
+  },
+  "McMillan Peak": {
+   "lat": 37.88027,
+   "lon": -107.68978,
+   "source": "OpenStreetMap node 358922945 (natural=peak \"McMillan Peak\")"
+  },
+  "Red Mountain Number 3": {
+   "lat": 37.90149,
+   "lon": -107.68915,
+   "source": "OpenStreetMap node 358922943 (natural=peak \"Red Mountain Number 3\")"
+  },
+  "Ophir Pass Trailhead (east)": {
+   "lat": 37.84763,
+   "lon": -107.72487,
+   "source": "OpenStreetMap node 2042157604 (highway=trailhead \"Ophir Pass Trailhead (Easternmost)\")"
+  },
+  "Opus Hut Trail (upper end)": {
+   "lat": 37.8510742,
+   "lon": -107.7709255,
+   "source": "OpenStreetMap node 6784341204 (upper end of way 963839093 \"Opus Hut Trail\", where it meets \"Opus Hut Rd\"; OPUS Hut itself is not mapped)"
+  },
+  "Molas Pass parking": {
+   "lat": 37.73718,
+   "lon": -107.69718,
+   "source": "OpenStreetMap way 194487893 (amenity=parking at the Molas Pass overlook; centroid)"
+  },
+  "Grand Turk": {
+   "lat": 37.77666,
+   "lon": -107.69562,
+   "source": "OpenStreetMap node 358923244 (natural=peak \"Grand Turk\")"
+  },
+  "Sultan Mountain": {
+   "lat": 37.78583,
+   "lon": -107.70395,
+   "source": "OpenStreetMap node 358923239 (natural=peak \"Sultan Mountain\")"
+  },
+  "Andrews Lake parking": {
+   "lat": 37.7297,
+   "lon": -107.71174,
+   "source": "OpenStreetMap way 148779074 (amenity=parking beside Andrews Lake; centroid)"
+  },
+  "Snowdon Peak": {
+   "lat": 37.70778,
+   "lon": -107.68895,
+   "source": "OpenStreetMap node 358923407 (natural=peak \"Snowdon Peak\")"
+  },
+  "Lizard Head Pass Parking": {
+   "lat": 37.81292,
+   "lon": -107.90713,
+   "source": "OpenStreetMap way 133393548 (amenity=parking \"Lizard Head Pass Parking\"; centroid)"
+  },
+  "Sheep Mountain": {
+   "lat": 37.78527,
+   "lon": -107.88618,
+   "source": "OpenStreetMap node 358923118 (natural=peak \"Sheep Mountain\")"
+  },
+  "Black Face": {
+   "lat": 37.82382,
+   "lon": -107.92134,
+   "source": "OpenStreetMap node 358923105 (natural=peak \"Black Face\")"
+  },
+  "Lobo Overlook Road at US 160": {
+   "lat": 37.482461,
+   "lon": -106.797746,
+   "source": "OpenStreetMap node 177494058 (first node of way 17096291 \"Lobo Overlook Road\", at US 160)"
+  },
+  "Top of Lobo Overlook Road": {
+   "lat": 37.49232,
+   "lon": -106.799558,
+   "source": "OpenStreetMap node 177485874 (last node of way 17096291 \"Lobo Overlook Road\")"
+  },
+  "Old Monarch Pass Road at US 50": {
+   "lat": 38.504414,
+   "lon": -106.32792,
+   "source": "OpenStreetMap node 176434940 (end of way 17017319 \"Old Monarch Pass Road\" by the ski area)"
+  },
+  "Old Monarch Pass": {
+   "lat": 38.500138,
+   "lon": -106.336811,
+   "source": "OpenStreetMap node 176410274 (end of way 17017319 \"Old Monarch Pass Road\" at the pass; the natural=saddle node 177198172 is 260 m on)"
+  },
+  "Garfield": {
+   "lat": 38.55183,
+   "lon": -106.2913,
+   "source": "OpenStreetMap node 151475016 (place=hamlet \"Garfield\")"
+  },
+  "Mount Aetna": {
+   "lat": 38.58583,
+   "lon": -106.32002,
+   "source": "OpenStreetMap node 358924937 (natural=peak \"Mount Aetna\")"
+  },
+  "Kebler winter trailhead": {
+   "lat": 38.86796,
+   "lon": -107.02346,
+   "source": "OpenStreetMap way 1409196627 (amenity=parking at the Kebler Pass Road winter closure, 9,280 ft; centroid)"
+  },
+  "Mount Emmons": {
+   "lat": 38.88644,
+   "lon": -107.05117,
+   "source": "OpenStreetMap node 358922398 (natural=peak \"Mount Emmons\")"
+  },
+  "Mount Axtell": {
+   "lat": 38.83805,
+   "lon": -107.03644,
+   "source": "OpenStreetMap node 358944403 (natural=peak \"Mount Axtell\")"
+  },
+  "Washington Gulch winter trailhead": {
+   "lat": 38.91541,
+   "lon": -107.00154,
+   "source": "OpenStreetMap way 231035714 (amenity=parking on Washington Gulch Road, 9,460 ft; centroid)"
+  },
+  "Anthracite Mesa": {
+   "lat": 38.93623,
+   "lon": -107.03446,
+   "source": "OpenStreetMap node 358922428 (place=locality \"Anthracite Mesa\")"
+  },
+  "Snodgrass Trailhead": {
+   "lat": 38.91874,
+   "lon": -106.96018,
+   "source": "OpenStreetMap way 708722944 (amenity=parking \"Snodgrass Trailhead\"; centroid)"
+  },
+  "Snodgrass Mountain": {
+   "lat": 38.93332,
+   "lon": -106.99005,
+   "source": "OpenStreetMap node 358924479 (natural=peak \"Snodgrass Mountain\")"
+  }
+ },
+ "tours": [
+  {
+   "id": "mcmillan-peak",
+   "name": "McMillan Peak",
+   "from": "Red Mountain Pass parking",
+   "via": [
+    "St. Paul Lodge and Hut"
+   ],
+   "to": "McMillan Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Red Mountain Pass",
+   "notes": [
+    {
+     "t": "Skin southwest on the road past St. Paul Lodge (about 1 mile and 340 ft from the pass), then leave it one gully past the lodge. The road traverses under avalanche terrain; keep the gully's steepest part, a terrain trap, to your right.",
+     "src": [
+      "sp-mcmillan",
+      "pp-mcmillan"
+     ]
+    },
+    {
+     "t": "About 2.2 miles and 1,700 ft up to McMillan Peak (12,805 ft). Colorado Mountain Club's December 2025 trip listed 4 miles and 1,500 ft round trip.",
+     "src": [
+      "pp-mcmillan",
+      "sp-mcmillan",
+      "cmc-red-mountain"
+     ]
+    },
+    {
+     "t": "onX rates the McMillan / US Basin zone ATES 2, facing west to north: wind slab up high, surface hoar lower down, big cornices on ridges and bowl tops, and 45° rollovers even in the glades. Your own track is the only low-angle way out.",
+     "src": [
+      "onx-silverton"
+     ]
+    },
+    {
+     "t": "CDOT moved backcountry parking at the top of Red Mountain Pass to the southbound (west) side of US 550 in 2023: park nose-in, not parallel. The northbound side is a plow turnaround signed no parking; older guides still send skiers there.",
+     "src": [
+      "cdot-parking-2023",
+      "sp-mcmillan"
+     ]
+    },
+    {
+     "t": "US 550 over Red Mountain Pass closes for avalanche control and after natural slides (in March 2025 one crossed the road and caught two cars); plan for closures and check CAIC.",
+     "src": [
+      "cdot-550-2025",
+      "cdot-550-2024"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "red-mountain-3",
+   "name": "Red Mountain No. 3",
+   "from": "Red Mountain Pass parking",
+   "via": [],
+   "to": "Red Mountain Number 3",
+   "uac": null,
+   "seen": {},
+   "area": "Red Mountain Pass",
+   "notes": [
+    {
+     "t": "The West and North faces are one-way runs in a big avalanche path (onX ATES 2, west to north); the guide suggests waiting for settled spring conditions.",
+     "src": [
+      "onx-silverton"
+     ]
+    },
+    {
+     "t": "A backcountry skier was buried and killed on Jan 7, 2025 in the \"Bollywood\" area of Red Mountain No. 3, on a northwest-facing slope at about 11,300 ft.",
+     "src": [
+      "cbs-red3-2025",
+      "gazette-2025"
+     ]
+    },
+    {
+     "t": "CDOT moved backcountry parking at the top of Red Mountain Pass to the southbound (west) side of US 550 in 2023: park nose-in, not parallel. The northbound side is a plow turnaround signed no parking; older guides still send skiers there.",
+     "src": [
+      "cdot-parking-2023",
+      "sp-mcmillan"
+     ]
+    },
+    {
+     "t": "US 550 over Red Mountain Pass closes for avalanche control and after natural slides (in March 2025 one crossed the road and caught two cars); plan for closures and check CAIC.",
+     "src": [
+      "cdot-550-2025",
+      "cdot-550-2024"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The sources give no start; the line climbs from the pass.",
+    "src": [
+     "onx-silverton"
+    ]
+   }
+  },
+  {
+   "id": "opus-hut",
+   "name": "OPUS Hut via Ophir Pass Road",
+   "from": "Ophir Pass Trailhead (east)",
+   "via": [],
+   "to": "Opus Hut Trail (upper end)",
+   "uac": null,
+   "seen": {},
+   "area": "Red Mountain Pass",
+   "notes": [
+    {
+     "t": "From the summer turnout at the start of the Ophir Pass road, 5 miles north of Silverton: ski down the unplowed road, cross Mineral Creek, leave the road at the first switchback and follow blue diamonds. 3.5 miles and 1,700 ft.",
+     "src": [
+      "opus-getting-here"
+     ]
+    },
+    {
+     "t": "No route avoids avalanche terrain: two gullies cross the road before the first switchback, and the last meadow is the runout of south-facing paths off Lookout Peak. Most of the way has no cell service.",
+     "src": [
+      "opus-getting-here",
+      "onx-silverton"
+     ]
+    },
+    {
+     "t": "The turnout is shared with Red Mountain Pass day skiers; carpool and keep the power-station road clear. Winter nights are booked by lottery; if the passes are closed at 11 am on arrival day, guests get credit.",
+     "src": [
+      "opus-getting-here",
+      "opus-faq"
+     ]
+    },
+    {
+     "t": "US 550 over Red Mountain Pass closes for avalanche control and after natural slides (in March 2025 one crossed the road and caught two cars); plan for closures and check CAIC.",
+     "src": [
+      "cdot-550-2025",
+      "cdot-550-2024"
+     ]
+    }
+   ],
+   "status": {
+    "t": "OPUS Hut isn't mapped in OpenStreetMap; the line ends at the upper end of the mapped Opus Hut Trail.",
+    "src": [
+     "osm"
+    ]
+   }
+  },
+  {
+   "id": "grand-turk",
+   "name": "Grand Turk from Molas Pass",
+   "from": "Molas Pass parking",
+   "via": [],
+   "to": "Grand Turk",
+   "uac": null,
+   "seen": {},
+   "area": "Molas Pass",
+   "notes": [
+    {
+     "t": "A December 2013 trip climbed Grand Turk from Molas Pass, skied a north couloir into the basin, then went on over Sultan Mountain and down the Northstar Couloir and \"the Python\" to the highway.",
+     "src": [
+      "14ers-turk-sultan"
+     ]
+    },
+    {
+     "t": "onX rates the Sultan Creek zone (the Turk–Sultan traverse) ATES 3; on Sultan's north side the big wind-loaded start zones \"are as dangerous as they look\".",
+     "src": [
+      "onx-silverton"
+     ]
+    },
+    {
+     "t": "Groomed snowmobile trails start at Molas Pass.",
+     "src": [
+      "durango-molas"
+     ]
+    },
+    {
+     "t": "CDOT runs avalanche control on Molas and Coal Bank passes, typically closing US 550 for the morning or the day.",
+     "src": [
+      "cdot-2017",
+      "cdot-550-2024"
+     ]
+    }
+   ],
+   "landmarks": [
+    "Sultan Mountain"
+   ],
+   "status": {
+    "t": "The line climbs to Grand Turk; the couloirs and the traverse have no mapped points.",
+    "src": [
+     "14ers-turk-sultan"
+    ]
+   }
+  },
+  {
+   "id": "snowdon-naked-lady",
+   "name": "Snowdon Peak (Naked Lady Couloir)",
+   "from": "Andrews Lake parking",
+   "via": [],
+   "to": "Snowdon Peak",
+   "uac": null,
+   "seen": {},
+   "area": "Molas Pass",
+   "notes": [
+    {
+     "t": "Snowdon, just east of Molas Pass, has one popular ski line: the Naked Lady Couloir, about 800 ft facing northeast (onX ATES 2).",
+     "src": [
+      "onx-silverton"
+     ]
+    },
+    {
+     "t": "San Juan Mountains Association staffs a Snow Ambassador at the Andrews Lake winter parking area; no snowmobiles are allowed in or around Andrews Lake.",
+     "src": [
+      "sjma-2023",
+      "cd-silverton-sleds"
+     ]
+    },
+    {
+     "t": "CDOT runs avalanche control on Molas and Coal Bank passes, typically closing US 550 for the morning or the day.",
+     "src": [
+      "cdot-2017",
+      "cdot-550-2024"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The source names no start; the line climbs from the Andrews Lake winter lot to the summit.",
+    "src": [
+     "onx-silverton",
+     "sjma-2023"
+    ]
+   }
+  },
+  {
+   "id": "sheep-mountain",
+   "name": "Sheep Mountain (north couloir)",
+   "from": "Lizard Head Pass Parking",
+   "via": [],
+   "to": "Sheep Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Lizard Head Pass",
+   "notes": [
+    {
+     "t": "A May 2023 trip from the top of the pass: about 8 miles round trip and 3,300 ft up to a long, sustained north-facing chute, ending in hours of bushwhacking.",
+     "src": [
+      "hd-sheep"
+     ]
+    },
+    {
+     "t": "A giant cornice guards the north face; by late May the lower third was sun-baked with rocks showing.",
+     "src": [
+      "hd-sheep"
+     ]
+    },
+    {
+     "t": "CO 145 over Lizard Head Pass can close after heavy snowfall for avalanche control.",
+     "src": [
+      "tourbase-lizard-head",
+      "cdot-2017"
+     ]
+    },
+    {
+     "t": "Lizard Head is a popular snowmobile pass; snowmobiles park at the summit too.",
+     "src": [
+      "alltelluride-sleds"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "black-face",
+   "name": "Black Face",
+   "from": "Lizard Head Pass Parking",
+   "via": [],
+   "to": "Black Face",
+   "uac": null,
+   "seen": {},
+   "area": "Lizard Head Pass",
+   "notes": [
+    {
+     "t": "By the Lizard Head Trail: 7.6 miles round trip and 1,900 ft of gain (8.1 miles and 2,500 ft by Wilson Meadows). In winter it's a snowshoe route; a 10-mile loop over Black Face from the Cross Mountain Trail is also done.",
+     "src": [
+      "cmc-lizard-head",
+      "tourbase-lizard-head"
+     ]
+    },
+    {
+     "t": "CO 145 over Lizard Head Pass can close after heavy snowfall for avalanche control.",
+     "src": [
+      "tourbase-lizard-head",
+      "cdot-2017"
+     ]
+    },
+    {
+     "t": "Lizard Head is a popular snowmobile pass; snowmobiles park at the summit too.",
+     "src": [
+      "alltelluride-sleds"
+     ]
+    }
+   ],
+   "status": {
+    "t": "The sources describe a hike and snowshoe route, with no avalanche or aspect information.",
+    "src": [
+     "cmc-lizard-head",
+     "tourbase-lizard-head"
+    ]
+   }
+  },
+  {
+   "id": "lobo-overlook",
+   "name": "Lobo Overlook",
+   "from": "Lobo Overlook Road at US 160",
+   "via": [],
+   "to": "Top of Lobo Overlook Road",
+   "uac": null,
+   "seen": {},
+   "area": "Wolf Creek Pass",
+   "notes": [
+    {
+     "t": "From the lot on the north side of US 160 just east of the high point, skin tracks follow the forest road to the glades: about 0.5 mile and 520 ft from 11,230 to 11,750 ft, as many laps as you like.",
+     "src": [
+      "sp-wolf-creek",
+      "pp-lobo"
+     ]
+    },
+    {
+     "t": "onX rates Lobo ATES 1, facing northwest (Lobo Approach, Powerline Glades, Lobo Glades). North of the pass is off-limits to snowmobiles by a voluntary agreement: they stay on the Lobo Overlook road.",
+     "src": [
+      "onx-wolf-creek",
+      "sp-wolf-creek"
+     ]
+    },
+    {
+     "t": "A skier was killed on Wolf Creek Pass in February 2012 after about 30 inches of new snow; a snowmobiler died in the Lost Mine Creek drainage east of the pass in February 2016.",
+     "src": [
+      "cbs-wolf-creek-2012",
+      "cbs-wolf-creek-2016"
+     ]
+    },
+    {
+     "t": "Alberta Peak, Knife Ridge and the bowls south of the pass are Wolf Creek Ski Area's inbounds hikes, with gates closing at 3 pm.",
+     "src": [
+      "wc-hikes"
+     ]
+    },
+    {
+     "t": "US 160 over Wolf Creek Pass closes for avalanche control, with traffic held at the summit and at Treasure Falls; don't drive around closed gates.",
+     "src": [
+      "cdot-160-2019",
+      "cdot-sw-2023"
+     ]
+    }
+   ],
+   "line": {
+    "osm_way": 17096291,
+    "coords": [
+     [
+      -106.7977457,
+      37.4824608
+     ],
+     [
+      -106.7973965,
+      37.4829014
+     ],
+     [
+      -106.7973205,
+      37.4829274
+     ],
+     [
+      -106.7970916,
+      37.4830058
+     ],
+     [
+      -106.7966993,
+      37.4829345
+     ],
+     [
+      -106.7958768,
+      37.4825207
+     ],
+     [
+      -106.7950999,
+      37.4820712
+     ],
+     [
+      -106.7940488,
+      37.4814631
+     ],
+     [
+      -106.7924117,
+      37.4807004
+     ],
+     [
+      -106.7915776,
+      37.4801254
+     ],
+     [
+      -106.7907758,
+      37.4799577
+     ],
+     [
+      -106.7899914,
+      37.4801138
+     ],
+     [
+      -106.7893465,
+      37.4798449
+     ],
+     [
+      -106.7891398,
+      37.4799496
+     ],
+     [
+      -106.7900229,
+      37.4804937
+     ],
+     [
+      -106.790695,
+      37.4808081
+     ],
+     [
+      -106.7919054,
+      37.4818831
+     ],
+     [
+      -106.792995,
+      37.483117
+     ],
+     [
+      -106.7933069,
+      37.4835464
+     ],
+     [
+      -106.7940687,
+      37.4844378
+     ],
+     [
+      -106.7943175,
+      37.4847408
+     ],
+     [
+      -106.794373,
+      37.48504
+     ],
+     [
+      -106.794258,
+      37.486207
+     ],
+     [
+      -106.794372,
+      37.4871
+     ],
+     [
+      -106.793513,
+      37.4882856
+     ],
+     [
+      -106.7931951,
+      37.4884997
+     ],
+     [
+      -106.7929484,
+      37.4886253
+     ],
+     [
+      -106.7927905,
+      37.4887057
+     ],
+     [
+      -106.7926001,
+      37.489388
+     ],
+     [
+      -106.792519,
+      37.4900308
+     ],
+     [
+      -106.7925141,
+      37.4900694
+     ],
+     [
+      -106.792677,
+      37.491151
+     ],
+     [
+      -106.7932291,
+      37.4919346
+     ],
+     [
+      -106.7930601,
+      37.4922428
+     ],
+     [
+      -106.7927838,
+      37.4928363
+     ],
+     [
+      -106.7928608,
+      37.493055
+     ],
+     [
+      -106.7930195,
+      37.4935059
+     ],
+     [
+      -106.7947084,
+      37.4941857
+     ],
+     [
+      -106.7959062,
+      37.4939874
+     ],
+     [
+      -106.796951,
+      37.4940863
+     ],
+     [
+      -106.7982012,
+      37.4949038
+     ],
+     [
+      -106.7995131,
+      37.4953978
+     ],
+     [
+      -106.7998829,
+      37.4957371
+     ],
+     [
+      -106.800432,
+      37.49621
+     ],
+     [
+      -106.8007999,
+      37.4963445
+     ],
+     [
+      -106.8012868,
+      37.4963768
+     ],
+     [
+      -106.8017819,
+      37.4960727
+     ],
+     [
+      -106.8022797,
+      37.495713
+     ],
+     [
+      -106.8028352,
+      37.4953891
+     ],
+     [
+      -106.8030317,
+      37.4950862
+     ],
+     [
+      -106.8028296,
+      37.4947926
+     ],
+     [
+      -106.8020287,
+      37.4946307
+     ],
+     [
+      -106.8011139,
+      37.4945478
+     ],
+     [
+      -106.8007236,
+      37.4944865
+     ],
+     [
+      -106.800202,
+      37.4941976
+     ],
+     [
+      -106.7996808,
+      37.493593
+     ],
+     [
+      -106.799542,
+      37.493189
+     ],
+     [
+      -106.7995123,
+      37.4929714
+     ],
+     [
+      -106.7994566,
+      37.492564
+     ],
+     [
+      -106.7995576,
+      37.49232
+     ]
+    ]
+   }
+  },
+  {
+   "id": "old-monarch-pass",
+   "name": "Old Monarch Pass Road",
+   "from": "Old Monarch Pass Road at US 50",
+   "via": [],
+   "to": "Old Monarch Pass",
+   "uac": null,
+   "seen": {},
+   "area": "Monarch Pass",
+   "notes": [
+    {
+     "t": "A family-friendly 4x4 road along Monarch Mountain's boundary to the Continental Divide: Colorado Mountain Club lists 4 miles round trip, 350 ft of gain and Simple avalanche terrain; Powder Project 1.3 miles one way.",
+     "src": [
+      "cmc-old-monarch",
+      "pp-old-monarch"
+     ]
+    },
+    {
+     "t": "Monarch Mountain's own uphill routes need its uphill pass; leave the ski area boundary only through USFS exit points.",
+     "src": [
+      "monarch-uphill"
+     ]
+    },
+    {
+     "t": "Colorado Mountain Club lists a USFS parking permit (Salida Ranger District) as required.",
+     "src": [
+      "cmc-old-monarch"
+     ]
+    },
+    {
+     "t": "US 50 over Monarch Pass closes for avalanche control (CDOT fired a remote system near the ski area at mileposts 201–202), for up to 3 hours at a time.",
+     "src": [
+      "cdot-sw-2023",
+      "cdot-us50-2019",
+      "pp-point-11692"
+     ]
+    }
+   ],
+   "line": {
+    "osm_way": 17017319,
+    "coords": [
+     [
+      -106.3279199,
+      38.5044141
+     ],
+     [
+      -106.3282639,
+      38.5046684
+     ],
+     [
+      -106.3284489,
+      38.5049075
+     ],
+     [
+      -106.3286031,
+      38.5050168
+     ],
+     [
+      -106.3287236,
+      38.5051526
+     ],
+     [
+      -106.3288392,
+      38.5054353
+     ],
+     [
+      -106.3289356,
+      38.5057257
+     ],
+     [
+      -106.3289597,
+      38.5059406
+     ],
+     [
+      -106.32895,
+      38.5062761
+     ],
+     [
+      -106.3288199,
+      38.5065363
+     ],
+     [
+      -106.3286369,
+      38.5066532
+     ],
+     [
+      -106.3284393,
+      38.5067776
+     ],
+     [
+      -106.3283381,
+      38.5069171
+     ],
+     [
+      -106.328367,
+      38.5070151
+     ],
+     [
+      -106.3284827,
+      38.5071886
+     ],
+     [
+      -106.3286128,
+      38.5074977
+     ],
+     [
+      -106.3287139,
+      38.5077767
+     ],
+     [
+      -106.328844,
+      38.5078634
+     ],
+     [
+      -106.3289741,
+      38.5078672
+     ],
+     [
+      -106.3290464,
+      38.5077616
+     ],
+     [
+      -106.3290753,
+      38.5075128
+     ],
+     [
+      -106.3291813,
+      38.5073469
+     ],
+     [
+      -106.329321,
+      38.5072187
+     ],
+     [
+      -106.3295908,
+      38.5070868
+     ],
+     [
+      -106.3299763,
+      38.5068002
+     ],
+     [
+      -106.3302509,
+      38.5064609
+     ],
+     [
+      -106.330328,
+      38.5061329
+     ],
+     [
+      -106.330222,
+      38.5058953
+     ],
+     [
+      -106.3300919,
+      38.5056766
+     ],
+     [
+      -106.3300245,
+      38.5054655
+     ],
+     [
+      -106.3300727,
+      38.5051639
+     ],
+     [
+      -106.3302027,
+      38.5047831
+     ],
+     [
+      -106.3303617,
+      38.5046322
+     ],
+     [
+      -106.3306556,
+      38.5045531
+     ],
+     [
+      -106.3310315,
+      38.5045493
+     ],
+     [
+      -106.3312001,
+      38.5044814
+     ],
+     [
+      -106.331335,
+      38.5042854
+     ],
+     [
+      -106.3313687,
+      38.5040742
+     ],
+     [
+      -106.3315663,
+      38.5038367
+     ],
+     [
+      -106.3318216,
+      38.5035727
+     ],
+     [
+      -106.3320722,
+      38.5034785
+     ],
+     [
+      -106.3322649,
+      38.5035049
+     ],
+     [
+      -106.3324094,
+      38.5036104
+     ],
+     [
+      -106.3325733,
+      38.5037575
+     ],
+     [
+      -106.3326793,
+      38.503814
+     ],
+     [
+      -106.3328238,
+      38.503799
+     ],
+     [
+      -106.3330021,
+      38.5037236
+     ],
+     [
+      -106.3331562,
+      38.5035916
+     ],
+     [
+      -106.3334405,
+      38.5034747
+     ],
+     [
+      -106.3337681,
+      38.5034483
+     ],
+     [
+      -106.333932,
+      38.5035011
+     ],
+     [
+      -106.3343463,
+      38.5034936
+     ],
+     [
+      -106.3347318,
+      38.5032824
+     ],
+     [
+      -106.3348378,
+      38.5029845
+     ],
+     [
+      -106.3348378,
+      38.5028036
+     ],
+     [
+      -106.3348233,
+      38.502468
+     ],
+     [
+      -106.3347751,
+      38.5021889
+     ],
+     [
+      -106.3346354,
+      38.5019665
+     ],
+     [
+      -106.3345198,
+      38.5018345
+     ],
+     [
+      -106.3343897,
+      38.5015781
+     ],
+     [
+      -106.3344716,
+      38.5014235
+     ],
+     [
+      -106.3346402,
+      38.5012878
+     ],
+     [
+      -106.3348956,
+      38.5012274
+     ],
+     [
+      -106.3352136,
+      38.5011822
+     ],
+     [
+      -106.3356183,
+      38.5011181
+     ],
+     [
+      -106.3359315,
+      38.5010238
+     ],
+     [
+      -106.336076,
+      38.5009032
+     ],
+     [
+      -106.3362977,
+      38.5006241
+     ],
+     [
+      -106.336521,
+      38.500448
+     ],
+     [
+      -106.336607,
+      38.500383
+     ],
+     [
+      -106.336757,
+      38.500238
+     ],
+     [
+      -106.336811,
+      38.500138
+     ]
+    ]
+   }
+  },
+  {
+   "id": "grand-couloir-aetna",
+   "name": "The Grand Couloir (Mount Aetna)",
+   "from": "Garfield",
+   "via": [],
+   "to": "Mount Aetna",
+   "uac": null,
+   "seen": {},
+   "area": "Monarch Pass",
+   "notes": [
+    {
+     "t": "From Garfield, on the north side of US 50 across from Monarch Lodge: limited roadside parking at the foot of County Road 230 (not the snowmobile-tour lot), then up CR 230 and the climb.",
+     "src": [
+      "pp-grand-couloir"
+     ]
+    },
+    {
+     "t": "The couloir drops about 2,800 ft from near the 13,649 ft summit, averaging 23° and up to 31°; the hardest skiing is at the top, and avalanche hazard can be high.",
+     "src": [
+      "pp-grand-couloir"
+     ]
+    },
+    {
+     "t": "US 50 over Monarch Pass closes for avalanche control (CDOT fired a remote system near the ski area at mileposts 201–202), for up to 3 hours at a time.",
+     "src": [
+      "cdot-sw-2023",
+      "cdot-us50-2019",
+      "pp-point-11692"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "red-lady-bowl",
+   "name": "Red Lady Bowl (Mount Emmons)",
+   "from": "Kebler winter trailhead",
+   "via": [],
+   "to": "Mount Emmons",
+   "uac": null,
+   "seen": {},
+   "area": "Crested Butte",
+   "notes": [
+    {
+     "t": "A nearly permanent skin track climbs the southeast ridge from the Kebler winter closure: about 2.2 miles and 2,900 ft (9,330 to 12,240 ft). Its middle pitch is often icy between storms.",
+     "src": [
+      "sp-red-lady",
+      "pp-red-lady-skin"
+     ]
+    },
+    {
+     "t": "The upper bowl nears 45° and is the part most likely to slide (onX ATES 2, east to southwest).",
+     "src": [
+      "sp-red-lady",
+      "onx-crested-butte"
+     ]
+    },
+    {
+     "t": "Since a 2024 conservation easement, Red Lady Bowl and the Glades are legal to ski; the area around the Keystone Mine water treatment plant stays closed, and motorized use is banned.",
+     "src": [
+      "cbn-emmons-2024",
+      "onx-crested-butte"
+     ]
+    },
+    {
+     "t": "The Kebler winter trailhead is the county's only one with overnight parking, by permit; on plow days permit holders must move by 9 am. About 90% of its users are motorized.",
+     "src": [
+      "cbn-kebler-2024",
+      "cbn-trailheads-2021"
+     ]
+    },
+    {
+     "t": "Around Crested Butte the forecast is the Crested Butte Avalanche Center's (Northwest and Southeast Mountains), not CAIC's.",
+     "src": [
+      "cbac-zones"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mount-axtell",
+   "name": "Mount Axtell",
+   "from": "Kebler winter trailhead",
+   "via": [],
+   "to": "Mount Axtell",
+   "uac": null,
+   "seen": {},
+   "area": "Crested Butte",
+   "notes": [
+    {
+     "t": "Skin about 2 miles from the Kebler closure to the base of Axtell, then a skin track to the ridge; First Bowl's chute was about 1,300 ft above 1,300 ft of trees.",
+     "src": [
+      "snowbrains-axtell"
+     ]
+    },
+    {
+     "t": "onX: Axtell North is ATES 3 (north and northeast), hard to navigate from the summit, and the northwest ridge gets steeper and more exposed; the south side (Girlfriend Glades) is ATES 1 but its exit adds hours.",
+     "src": [
+      "onx-crested-butte"
+     ]
+    },
+    {
+     "t": "A solo skier died in December 2020 on \"Friendly Finish\" in the Anthracites near Kebler Pass, a 4-ft persistent slab on buried facets.",
+     "src": [
+      "cbn-anthracite-2020"
+     ]
+    },
+    {
+     "t": "The Kebler winter trailhead is the county's only one with overnight parking, by permit; on plow days permit holders must move by 9 am. About 90% of its users are motorized.",
+     "src": [
+      "cbn-kebler-2024",
+      "cbn-trailheads-2021"
+     ]
+    },
+    {
+     "t": "Around Crested Butte the forecast is the Crested Butte Avalanche Center's (Northwest and Southeast Mountains), not CAIC's.",
+     "src": [
+      "cbac-zones"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "coneys",
+   "name": "Coney's (Anthracite Mesa)",
+   "from": "Washington Gulch winter trailhead",
+   "via": [],
+   "to": "Anthracite Mesa",
+   "uac": null,
+   "seen": {},
+   "area": "Crested Butte",
+   "notes": [
+    {
+     "t": "About 2.8 miles and 1,380 ft (9,465 to 10,833 ft): leave the groomed road after about 0.4 mile (shared with snowmobiles), go up the west side of Washington Gulch Creek, then steep switchbacks up Coney's Ridge. The area does slide.",
+     "src": [
+      "pp-coneys-approach"
+     ]
+    },
+    {
+     "t": "Laps are about 940–1,000 ft, averaging 21°, up to 24° (onX ATES 2, north to east).",
+     "src": [
+      "pp-coneys",
+      "onx-crested-butte"
+     ]
+    },
+    {
+     "t": "Around Crested Butte the forecast is the Crested Butte Avalanche Center's (Northwest and Southeast Mountains), not CAIC's.",
+     "src": [
+      "cbac-zones"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snodgrass",
+   "name": "Snodgrass Mountain",
+   "from": "Snodgrass Trailhead",
+   "via": [],
+   "to": "Snodgrass Mountain",
+   "uac": null,
+   "seen": {},
+   "area": "Crested Butte",
+   "notes": [
+    {
+     "t": "From the trailhead where Gothic Road ends in winter, take the uphill trail on the left, not the road to Gothic: about 2.8–3 miles and 1,500 ft to 11,137 ft, with no view from the top.",
+     "src": [
+      "travelcb-snodgrass",
+      "pp-snodgrass-approach"
+     ]
+    },
+    {
+     "t": "onX rates Snodgrass ATES 2 (north to east, First to Fourth Bowl and others); Meadow Descent is mellow tree skiing that avoids the steep terrain (about 590 ft at 8°).",
+     "src": [
+      "onx-crested-butte",
+      "pp-meadow-descent"
+     ]
+    },
+    {
+     "t": "No snowmobiles; the 47 spots are day use only, with no overnight parking.",
+     "src": [
+      "sp-snodgrass",
+      "travelcb-snodgrass",
+      "cbn-snodgrass-2021"
+     ]
+    },
+    {
+     "t": "Around Crested Butte the forecast is the Crested Butte Avalanche Center's (Northwest and Southeast Mountains), not CAIC's.",
+     "src": [
+      "cbac-zones"
+     ]
+    }
+   ]
+  }
+ ],
+ "not_added": [
+  {
+   "name": "\"The Office\", Commodore Basin, Prospect Basin and US Basin (Red Mountain Pass)",
+   "why": "Short tours and descents off the pass (onX, Weston); the knolls, basins and exits have no mapped points. Prospect Gulch is a serious terrain trap (onX ATES 3)."
+  },
+  {
+   "name": "Coal Bank Pass: Coal Creek, Deer Creek and Coal Bank Plateau",
+   "why": "One-way tree descents from the ridge north of the pass to US 550 (Powder Project, onX ATES 1); the ridge top and the descents' ends have no mapped points, and Coal Creek is a terrain trap."
+  },
+  {
+   "name": "Cross Mountain Trailhead meadows (Lizard Head)",
+   "why": "Gentle beginner meadows (Weston) with no named objective to draw a line to."
+  },
+  {
+   "name": "Powerline, Powerline Ridge, the Mainline and the Plunge (Wolf Creek Pass)",
+   "why": "One-way runs from an unnamed 11,503 ft point down to US 160 (SummitPost); neither the point nor the exits are mapped."
+  },
+  {
+   "name": "Perfect Trees, Crest Bowl and Point 11692 (Monarch Pass)",
+   "why": "Short laps by the pass (Powder Project); the glades, the bowl and the point have no mapped names."
+  },
+  {
+   "name": "Gothic Mountain (the Spoon)",
+   "why": "A spring line (onX ATES 3) whose source gives no start and warns of private property on the road; the gully below is a large terrain trap."
+  },
+  {
+   "name": "Friends' Hut via East Brush Creek",
+   "why": "A 10.5-mile hut approach outside the mapped Crested Butte terrain, through a canyon the 10th Mountain Division Hut Association calls serious avalanche terrain."
+  },
+  {
+   "name": "Wolf Creek Ski Area hikes (Alberta Peak, Knife Ridge, Horseshoe, Step and Montezuma bowls)",
+   "why": "Inbounds terrain the ski area controls, not backcountry."
+  }
+ ]
+}

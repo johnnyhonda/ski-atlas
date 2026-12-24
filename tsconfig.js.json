@@ -1,0 +1,7 @@
+{
+  // The forecast engine and the server are plain JavaScript (they run unbundled in the old build's shape and
+  // in the browser); this checks them with inferred types, without strict mode.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "checkJs": true, "strict": false, "noImplicitAny": false },
+  "include": ["core/virtual.d.ts", "core/forecast/*.js", "core/server/*.js"]
+}
