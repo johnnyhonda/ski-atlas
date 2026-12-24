@@ -205,9 +205,14 @@
   /* tiles side by side (a patchwork, or the home page's atlases): a rule between them, and on phones, where
      the map is cropped, each cartouche sits on the side of its tile nearest the part kept in view */
   .tile.side { border-left: 1px solid var(--tile-line); }
+  .tile.toward-e .cartouche, .tile.toward-w .cartouche { max-width: min(380px, 86%); }
   @media (max-width: 640px) {
     .tile.toward-e { justify-content: flex-end; }
     .tile.toward-w { justify-content: flex-start; }
+    /* a short tile beside another has room for its name and link only */
+    .tile.short.toward-e .places, .tile.short.toward-w .places { display: none; }
+    .tile.short.toward-e .region, .tile.short.toward-w .region { font-size: 14px; letter-spacing: .12em; }
+    .tile.short.toward-e .go, .tile.short.toward-w .go { font-size: 10px; letter-spacing: .04em; }
   }<!--/if:SIDE_TILES-->
 </style>
 </head>
