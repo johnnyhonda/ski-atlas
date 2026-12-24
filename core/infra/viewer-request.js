@@ -1,17 +1,17 @@
-// CloudFront viewer-request function (cloudfront-js-2.0) for the atlas's domain (skieratlas.com): the
-// landing page at BASE/ (/colorado/) and each region below it (/colorado/north/), all files in one bucket.
-// (/colorado/<region>/api and /photo go to the region's Lambda or saved photos without this function.)
-// 1. The landing page's other and earlier addresses (config legacyDomains) answer with a permanent
-//    redirect to the same path below BASE (coloradoskiatlas.com/img/og.jpg -> skieratlas.com/colorado/img/og.jpg),
-//    so links shared before a move keep working. (A region's old addresses have their own distribution:
-//    core/infra/legacy-redirect.js.)
-// 2. The domain's own / goes to BASE/ for now (a temporary redirect: one day / may list every atlas), and
-//    a site's root without its slash (ROOTS: /colorado, /colorado/north, ...) gets one, so the page's
-//    relative links resolve under it.
-// 3. Page addresses have no extension (/colorado/north/resorts, /colorado/north/forecast?r=<resort id>).
+// CloudFront viewer-request function (cloudfront-js-2.0) for the domain (skieratlas.com): every site's files
+// in one bucket under its path: the home page at /, an atlas at /<atlas>/, a region at /<atlas>/<region>/.
+// (A region's /api, /photo and /fc go to the Lambda or the data bucket without this function.)
+// 1. Other names (REDIRECTS: the domain's aliases, and old names from legacy.config.ts) answer with a
+//    permanent redirect to the same path on the domain, placed under the name's path if it has one
+//    (coloradoskiatlas.com/img/og.jpg -> skieratlas.com/colorado/img/og.jpg), so old links keep working.
+// 2. / is the home page, or with one atlas (HOME) a temporary redirect to it.
+// 3. An atlas's or region's root without its slash (/colorado, /colorado/north: one or two parts, no
+//    extension) gets one, so the page's relative links resolve under it. Pages are one level further down
+//    and have no extension in their addresses (/colorado/north/resorts -> resorts.html).
+// Nothing here lists the regions, so any number of them is served without changing it.
 var CANONICAL = '__CANONICAL_HOST__';
-var BASE = '__BASE_PATH__';
-var ROOTS = __ROOTS__;
+var REDIRECTS = __REDIRECTS__;
+var HOME = '__HOME__';
 function query(request) {
   var qs = [];
   for (var key in request.querystring) {
@@ -28,14 +28,20 @@ function handler(event) {
   var request = event.request;
   var host = request.headers.host ? request.headers.host.value : CANONICAL;
   var uri = request.uri;
-  var under = BASE && uri !== BASE && uri.indexOf(BASE + '/') !== 0 ? BASE + uri : uri;
-  if (host !== CANONICAL) return redirect(301, 'https://' + CANONICAL + under + query(request));
-  if (BASE && uri === '/') return redirect(302, BASE + '/' + query(request));
-  if (ROOTS.indexOf(uri) >= 0) return redirect(301, uri + '/' + query(request));
-  if (uri.charAt(uri.length - 1) === '/') {
-    request.uri = uri + 'index.html';
-  } else if (uri.lastIndexOf('.') <= uri.lastIndexOf('/')) {
-    request.uri = uri + '.html';
+  if (host !== CANONICAL) {
+    var base = REDIRECTS[host] || '';
+    var under = base && uri !== base && uri.indexOf(base + '/') !== 0 ? base + uri : uri;
+    return redirect(301, 'https://' + CANONICAL + under + query(request));
   }
+  if (uri === '/') {
+    if (HOME) return redirect(302, HOME + '/' + query(request));
+    request.uri = '/index.html';
+    return request;
+  }
+  var last = uri.lastIndexOf('/');
+  var noExtension = uri.lastIndexOf('.') <= last;
+  if (noExtension && uri.charAt(uri.length - 1) !== '/' && uri.split('/').length <= 3) return redirect(301, uri + '/' + query(request));
+  if (uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
+  else if (noExtension) request.uri = uri + '.html';
   return request;
 }

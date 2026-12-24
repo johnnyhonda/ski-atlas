@@ -6,15 +6,6 @@ export default defineRegion({
   name: "Central Colorado Ski Atlas",
   label: "Central",
   description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Breckenridge, Vail, Aspen, Summit County, Loveland Pass, Vail Pass and Leadville.",
-  domain: "central.coloradoskiatlas.com",
-  legacyDomains: ["central.colorado.johnnyhonda.com", "central-colorado-bc-atlas.johnnyhonda.com"],
-  aws: {
-    project: "central-colorado-bc-atlas",
-    stackName: "prod",
-    siteBucket: "central-colorado-bc-atlas-site-972624194391",
-    dataBucket: "central-colorado-bc-atlas-data-972624194391",
-    legacyAliasHost: "central-colorado-bc-atlas.johnnyhonda.com",
-  },
   cachePrefix: "cco",
   home: {
     resorts: "Breckenridge · Loveland · Arapahoe Basin · Keystone · Copper Mountain · Vail · Beaver Creek · Ski Cooper · Aspen Mountain · Aspen Highlands · Buttermilk · Snowmass",

@@ -6,15 +6,6 @@ export default defineRegion({
   name: "North Colorado Ski Atlas",
   label: "North",
   description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Steamboat, Winter Park, Eldora and Cameron, Rabbit Ears and Berthoud passes.",
-  domain: "north.coloradoskiatlas.com",
-  legacyDomains: ["north.colorado.johnnyhonda.com", "north-colorado-bc-atlas.johnnyhonda.com"],
-  aws: {
-    project: "north-colorado-bc-atlas",
-    stackName: "prod",
-    siteBucket: "north-colorado-bc-atlas-site-972624194391",
-    dataBucket: "north-colorado-bc-atlas-data-972624194391",
-    legacyAliasHost: "north-colorado-bc-atlas.johnnyhonda.com",
-  },
   cachePrefix: "nco",
   home: {
     resorts: "Steamboat · Winter Park · Eldora · Cameron Pass · Rabbit Ears Pass · Berthoud Pass",

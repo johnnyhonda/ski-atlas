@@ -8,7 +8,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { transformSync } from "esbuild";
 import type { Plugin } from "vite";
-import { regionUrl } from "../config.ts";
 import type { RegionSite } from "./site.ts";
 import { coreDir } from "./site.ts";
 
@@ -21,8 +20,8 @@ export function pageTokens(site: RegionSite): Record<string, string> {
   return {
     SITE_NAME: region.name,
     DESCRIPTION: region.description,
-    SITE_URL: regionUrl(atlas, region).slice(0, -1),
-    ATLAS_URL: `https://${atlas.domain}/${atlas.path}/`,
+    SITE_URL: `https://${atlas.domain}${site.config.path}`,
+    ATLAS_URL: `https://${atlas.domain}/${atlas.id}/`,
     ATLAS_NAME: atlas.name,
     ATLAS_PLACE: atlas.place,
     HOME_RESORTS: region.home.resorts,
@@ -44,7 +43,7 @@ export function fillTemplate(html: string, tokens: Record<string, string>, flags
 
 export function themeScript(site: RegionSite, minify: boolean) {
   const src = fs.readFileSync(path.join(coreDir, "web", "src", "theme.js"), "utf8")
-    // every site of the atlas shares its domain (skieratlas.com), and with it the theme cookie
+    // every site shares the domain (skieratlas.com), and with it the theme cookie
     .replaceAll("__COOKIE_DOMAIN__", site.config.atlas.domain)
     .replaceAll("__CACHE_PREFIX__", site.config.region.cachePrefix);
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;

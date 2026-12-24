@@ -1,5 +1,7 @@
-// Avalanche data for the backcountry map: the avalanche center's danger at a forecast point (via the server's
-// /api/avalanche, which reads avalanche.org's public API) and the weather red flags.
+// Avalanche data for the backcountry map: the avalanche center's danger at a forecast point (today's from
+// the scheduled fc/avalanche.json, a past day's or a missing one from the server's /api/avalanche, both
+// read from avalanche.org's public API) and the weather red flags.
+import { siteFile } from '../../forecast/forecast-data.js';
 
 // North American Public Avalanche Danger Scale: names and colours (avalanche.org)
 export const DANGER = [
@@ -27,12 +29,18 @@ export async function fetchAvalanche(pt, asOf) {
     const c = JSON.parse(localStorage.getItem(key));
     if (c && Date.now() - c.at < 30 * 60e3) return c.data;
   } catch { /* storage unavailable */ }
-  const r = await fetch(`api/avalanche?lat=${pt.lat}&lon=${pt.lon}${asOf ? `&asOf=${asOf}` : ''}`, { signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error(`${r.status} from the avalanche feed`);
-  const data = await r.json();
+  const data = (!asOf && (await todaysFile())?.points?.[pt.id]) || await fromApi(pt, asOf);
   if (data.error) throw new Error(data.error);
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* quota */ }
   return data;
+}
+// Every point's rating for today, one file for the page (server/index.js avalancheFile)
+let todays = null;
+const todaysFile = () => (todays ||= siteFile('avalanche').then(f => { if (!f) todays = null; return f; }));
+async function fromApi(pt, asOf) {
+  const r = await fetch(`api/avalanche?lat=${pt.lat}&lon=${pt.lon}${asOf ? `&asOf=${asOf}` : ''}`, { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${r.status} from the avalanche feed`);
+  return r.json();
 }
 // The last copy fetchAvalanche saved (up to AVY_SAVED_H old), marked with when: drawn at once, and kept
 // when there's no signal to fetch a new one

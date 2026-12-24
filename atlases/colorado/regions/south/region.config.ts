@@ -6,15 +6,6 @@ export default defineRegion({
   name: "South Colorado Ski Atlas",
   label: "South",
   description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Wolf Creek, Purgatory, Telluride, Silverton, Crested Butte, Monarch and the San Juan passes.",
-  domain: "south.coloradoskiatlas.com",
-  legacyDomains: ["south.colorado.johnnyhonda.com", "south-colorado-bc-atlas.johnnyhonda.com"],
-  aws: {
-    project: "south-colorado-bc-atlas",
-    stackName: "prod",
-    siteBucket: "south-colorado-bc-atlas-site-972624194391",
-    dataBucket: "south-colorado-bc-atlas-data-972624194391",
-    legacyAliasHost: "south-colorado-bc-atlas.johnnyhonda.com",
-  },
   cachePrefix: "sco",
   home: {
     resorts: "Wolf Creek · Purgatory · Telluride · Silverton Mountain · Crested Butte · Monarch",

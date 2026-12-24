@@ -5,7 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { vi } from "vitest";
 import { type RegionSite, loadSite } from "../../core/build/site.ts";
 
-export const REGIONS = ["colorado/north", "colorado/central", "colorado/south"] as const;
+export const REGIONS = ["colorado/north", "colorado/central", "colorado/south"] as const;   // the regions with recorded fixtures
 
 export async function useRegion(id: string): Promise<RegionSite> {
   const site = await loadSite(id);

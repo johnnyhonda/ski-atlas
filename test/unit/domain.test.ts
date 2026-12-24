@@ -1,0 +1,71 @@
+// The pieces that let any number of regions run on one domain: the viewer-request function's routing
+// (which lists no regions), the scheduled forecast file's round trip (compact, then rebase on the page),
+// and the checks every atlas and region must pass together.
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HOME, listSites, loadAll } from "../../core/build/site.ts";
+import { REGIONS, fixtures, readGz, useRegion } from "./helpers.ts";
+
+afterEach(() => { vi.useRealTimers(); });
+
+describe("viewer-request", () => {
+  const src = fs.readFileSync(path.join(import.meta.dirname, "..", "..", "core", "infra", "viewer-request.js"), "utf8");
+  const load = (home: string) => new Function(`${src
+    .replace("__CANONICAL_HOST__", "skieratlas.com")
+    .replace("__REDIRECTS__", JSON.stringify({ "www.skieratlas.com": "", "coloradoskiatlas.com": "/colorado" }))
+    .replace("__HOME__", home)}; return handler;`)() as (e: unknown) => { statusCode?: number; headers?: { location: { value: string } }; uri?: string };
+  const at = (handler: ReturnType<typeof load>, host: string, uri: string) => {
+    const r = handler({ request: { uri, headers: { host: { value: host } }, querystring: {} } });
+    return r.statusCode ? `${r.statusCode} ${r.headers!.location.value}` : r.uri;
+  };
+  it("serves any atlas and region by path, with no list of them", () => {
+    const h = load("");
+    expect(at(h, "skieratlas.com", "/")).toBe("/index.html");
+    expect(at(h, "skieratlas.com", "/utah")).toBe("301 /utah/");
+    expect(at(h, "skieratlas.com", "/utah/wasatch")).toBe("301 /utah/wasatch/");
+    expect(at(h, "skieratlas.com", "/utah/wasatch/")).toBe("/utah/wasatch/index.html");
+    expect(at(h, "skieratlas.com", "/utah/wasatch/resorts")).toBe("/utah/wasatch/resorts.html");
+    expect(at(h, "skieratlas.com", "/utah/wasatch/data/resorts.json")).toBe("/utah/wasatch/data/resorts.json");
+  });
+  it("sends / to the only atlas, and other names to the domain", () => {
+    const h = load("/colorado");
+    expect(at(h, "skieratlas.com", "/")).toBe("302 /colorado/");
+    expect(at(h, "www.skieratlas.com", "/colorado/north/")).toBe("301 https://skieratlas.com/colorado/north/");
+    expect(at(h, "coloradoskiatlas.com", "/north/resorts")).toBe("301 https://skieratlas.com/colorado/north/resorts");
+    expect(at(h, "coloradoskiatlas.com", "/colorado/x")).toBe("301 https://skieratlas.com/colorado/x");
+  });
+});
+
+describe.each(REGIONS)("scheduled forecast file, %s", id => {
+  const dir = path.join(fixtures, "forecast", id.split("/")[1]);
+  const points = fs.readdirSync(dir).filter(f => f.endsWith(".input.json.gz")).map(f => f.replace(".input.json.gz", ""));
+  it.each(points)("%s: what the page rebuilds from the file matches build()", async point => {
+    const { clock, raw } = readGz(path.join(dir, `${point}.input.json.gz`));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(clock);
+    await useRegion(id);
+    const { build, compact } = await import("../../core/forecast/forecast-data.js");
+    type Built = { nowKey: string; today: string; skiToday: string; memberCount: number; hours: { snow: number | null; tempF: number | null }[];
+      days: { date: string; snow: number | null; water: number | null }[]; periods: { key: string }[] };
+    const b: Built = build(raw);
+    const r: Built = build({ data: { built: JSON.parse(JSON.stringify(compact(b, raw.data.det.timezone))) } });
+    for (const k of ["nowKey", "today", "skiToday", "memberCount"] as const) expect(r[k]).toEqual(b[k]);
+    expect(r.hours.length).toBe(b.hours.length);
+    expect(r.days.map(d => d.date)).toEqual(b.days.map(d => d.date));
+    expect(r.periods.map(p => p.key)).toEqual(b.periods.map(p => p.key));
+    // within the file's rounding: snow and water to 0.001", temperatures to 0.1°F
+    b.days.forEach((d, i) => { expect(r.days[i].snow ?? 0).toBeCloseTo(d.snow ?? 0, 2); expect(r.days[i].water ?? 0).toBeCloseTo(d.water ?? 0, 2); });
+    b.hours.forEach((h, i) => { expect(r.hours[i].snow ?? 0).toBeCloseTo(h.snow ?? 0, 2); expect(Math.abs((r.hours[i].tempF ?? 0) - (h.tempF ?? 0))).toBeLessThanOrEqual(0.051); });
+  });
+});
+
+describe("the domain's atlases and regions", () => {
+  it("load and check as a whole: unique cache prefixes, sourced points, calibrations", async () => {
+    const { atlases } = await loadAll();
+    expect(atlases.length).toBeGreaterThan(0);
+    const sites = await listSites();
+    expect(sites[0]).toBe(HOME);
+    expect(sites).toEqual(expect.arrayContaining([...REGIONS]));
+  });
+});

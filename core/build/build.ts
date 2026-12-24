@@ -1,17 +1,19 @@
-// Builds one site into .build/<site>/dist (what is uploaded to its bucket) and, for a region, its
-// Lambda bundle into .build/<site>/lambda.
+// Builds one site into .build/<site>/dist (what is uploaded under its path), and the domain's one Lambda
+// into .build/lambda: the handler (core/infra/lambda-handler.mjs) and one module per region (core/server
+// with that region's config and data), loaded only when a request or job for that region arrives.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as esbuild from "esbuild";
 import { build as viteBuild, type InlineConfig } from "vite";
+import { buildHome } from "./home.ts";
 import { buildLanding } from "./landing.ts";
-import { type RegionSite, type Site, coreDir, publicLayers, repoRoot } from "./site.ts";
+import { type LandingSite, type RegionSite, type Site, coreDir, publicLayers, repoRoot } from "./site.ts";
 import { atlasPlugin, siteVirtual } from "./vite-plugin.ts";
 
 const pagesDir = path.join(coreDir, "web", "pages");
 
 /** Copy the public layers (core, atlas, region) into one folder, later layers winning */
-export function stagePublic(site: Site): string {
+export function stagePublic(site: LandingSite | RegionSite): string {
   const dir = path.join(repoRoot, ".build", site.id, "public");
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -47,9 +49,9 @@ export function viteConfig(site: RegionSite, { dev = false } = {}): InlineConfig
 }
 
 export async function buildSite(site: Site) {
+  if (site.kind === "home") return buildHome(site);
   if (site.kind === "landing") return buildLanding(site);
   await viteBuild(viteConfig(site));
-  await buildLambda(site);
 }
 
 const calibFiles = (dir: string) => fs.readdirSync(dir).filter(f => f.endsWith("_calibration.json")).sort();
@@ -79,23 +81,21 @@ export function serverVirtuals(site: RegionSite): esbuild.Plugin {
   };
 }
 
-export const lambdaDir = (site: Site) => path.join(repoRoot, ".build", site.id, "lambda");
+export const lambdaDir = path.join(repoRoot, ".build", "lambda");
 
-/** The Lambda: core/server inside core/infra/lambda-handler.mjs, with the built sw.js beside it */
-export async function buildLambda(site: RegionSite) {
-  const dir = lambdaDir(site);
-  fs.rmSync(dir, { recursive: true, force: true });
-  await esbuild.build({
-    entryPoints: [path.join(coreDir, "infra", "lambda-handler.mjs")],
-    outfile: path.join(dir, "index.mjs"),
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "node22",
-    external: ["@aws-sdk/*"],
-    plugins: [serverVirtuals(site)],
-    logLevel: "warning",
-  });
-  fs.mkdirSync(path.join(dir, "assets"));
-  fs.copyFileSync(path.join(site.outDir, "sw.js"), path.join(dir, "assets", "sw.js"));
+/** Where a region's server module goes in the bundle, and the region list the handler reads */
+const regionModule = (site: RegionSite) => `regions/${site.id}.mjs`;
+export interface LambdaRegion { id: string; path: string; module: string }
+
+/** The domain's Lambda: the handler, and every region's server as its own module (regions.json lists them) */
+export async function buildLambda(regions: RegionSite[]) {
+  fs.rmSync(lambdaDir, { recursive: true, force: true });
+  const common: esbuild.BuildOptions = { bundle: true, platform: "node", format: "esm", target: "node22", minify: true, logLevel: "warning" };
+  await esbuild.build({ ...common, entryPoints: [path.join(coreDir, "infra", "lambda-handler.mjs")], outfile: path.join(lambdaDir, "index.mjs"), external: ["@aws-sdk/*"] });
+  for (const site of regions) {
+    await esbuild.build({ ...common, entryPoints: [path.join(coreDir, "server", "index.js")], outfile: path.join(lambdaDir, regionModule(site)), plugins: [serverVirtuals(site)] });
+  }
+  const list: LambdaRegion[] = regions.map(site => ({ id: site.id, path: site.config.path, module: `./${regionModule(site)}` }));
+  fs.writeFileSync(path.join(lambdaDir, "regions.json"), JSON.stringify(list, null, 1));
+  return lambdaDir;
 }

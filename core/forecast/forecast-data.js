@@ -257,16 +257,21 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
 
 // The site's finished forecast for a point (server/index.js forecasts: the scheduled job asks every
 // source once an hour, runs build() and saves the result as <region path>/fc/<id>.json). Used while it's
-// under FILE_MAX_H old; it comes with the alerts, discussion and SNOTEL readings the page shows.
-const FILE_MAX_H = 3;
-async function fetchSiteFile(r) {
+// under FILE_MAX_H hours old; it comes with the alerts, discussion and SNOTEL readings the page shows.
+// Twice the schedule's interval and an hour more, so one missed run doesn't send everyone to the sources
+export const FILE_MAX_H = 2 * SITE.schedule.forecastsEveryH + 1;
+// One of the scheduled files (fc/<name>.json), or null when it's missing or older than FILE_MAX_H
+export async function siteFile(name) {
   if (!OM_PROXY) return null;
   try {
-    const f = await getJSON(`fc/${encodeURIComponent(r.id)}.json`, 5000);
-    const at = Date.parse(f.at);
-    if (f.v !== FILE_VERSION || !f.built || !(Date.now() - at < FILE_MAX_H * 3600e3)) return null;
-    return { at, site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
+    const f = await getJSON(`fc/${name}.json`, 5000);
+    return Date.now() - Date.parse(f.at) < FILE_MAX_H * 3600e3 ? f : null;
   } catch { return null; }
+}
+async function fetchSiteFile(r) {
+  const f = await siteFile(encodeURIComponent(r.id));
+  if (f?.v !== FILE_VERSION || !f.built) return null;
+  return { at: Date.parse(f.at), site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
 }
 
 // Each source asked from this page (the way every page worked before the scheduled job)

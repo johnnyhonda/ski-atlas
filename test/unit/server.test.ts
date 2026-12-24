@@ -82,7 +82,9 @@ describe.each(REGIONS)("server, %s", id => {
         if (g.zone) { expect(g.zone.center).toBe(general); delete g.zone.center; }
         for (const f of g.features || []) { expect(f.properties.center).toBe(general); delete f.properties.center; }
       }
-      if (route.includes("lat=45")) { got = (got as { error: string }).error.replace(site.config.atlas.place, "Colorado"); expected = (expected as { error: string }).error; }
+      // Since 2026-12-24 only the region's forecast points are looked up (the originals refused only
+      // points outside the state), so made-up coordinates can't each run a lookup
+      if (route.includes("lat=45")) { got = (got as { error: string }).error; expected = "Not one of this region's forecast points"; }
       expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, want.status, want.cacheControl]);
       expect([route, got]).toEqual([route, expected]);
     }

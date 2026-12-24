@@ -1,29 +1,36 @@
-// Entry point for the package.json scripts. Every command takes a site: an atlas's landing page
-// ("colorado") or one of its regions ("colorado/north"); `yarn sites` lists them.
+// Entry point for the package.json scripts. Sites are the domain's home page ("home"), an atlas's landing
+// page ("colorado") or a region ("colorado/north"); `yarn sites` lists them.
 //   yarn dev <site> [--port N]     from source, no AWS
 //   yarn serve <site> [--port N]   the built files, no AWS
-//   yarn build <site|all>
+//   yarn build [<site>|all]
+//   yarn check                     load and check every atlas and region
+//   yarn new-region <atlas>/<id>   start a region from the template (core/templates/region)
 //   yarn tool <site> <script> [args]   one of core/tools, for that site
-//   yarn preview|deploy <site|all>, yarn nightly|forecasts|logs|kv-put|teardown|pulumi <site>
-// Deploys are local only (there is no CI): AWS credentials come from the profile in the atlas's
-// config, Pulumi's token from the git-ignored .env at the repo root.
+//   yarn preview|deploy|forecasts|nightly|logs|kv-put|teardown|legacy|budget|pulumi   AWS (core/infra/deploy.ts)
+// Deploys are local only (there is no CI): AWS credentials come from the profile in domain.config.ts,
+// Pulumi's token from the git-ignored .env at the repo root.
 import { buildSite } from "../build/build.ts";
-import { listSites, loadSite } from "../build/site.ts";
+import { listSites, loadAll, loadSite } from "../build/site.ts";
 import { runTool } from "../build/tools.ts";
 import { serve } from "./dev.ts";
+import { newRegion } from "./scaffold.ts";
+
+const INFRA = ["preview", "deploy", "forecasts", "nightly", "logs", "kv-put", "teardown", "legacy", "budget", "pulumi"];
 
 const portOf = (args: string[]) => {
     const i = args.indexOf("--port");
     return Number(i >= 0 ? args[i + 1] : process.env.PORT || 8787);
 };
 
-async function sitesFrom(arg: string | undefined) {
-    if (!arg) throw new Error(`name a site: ${(await listSites()).join(", ")} (or all)`);
-    return arg === "all" ? listSites() : [arg];
-}
-
 const commands: Record<string, (args: string[]) => Promise<void>> = {
     async sites() { console.log((await listSites()).join("\n")); },
+    async check() {
+        const { atlases } = await loadAll();
+        const sites = await listSites();
+        for (const s of sites) await loadSite(s);
+        console.log(`ok: ${atlases.length} atlas(es), ${sites.filter(s => s.includes("/")).length} regions`);
+    },
+    async "new-region"([id]) { await newRegion(id); },
     async dev([id, ...args]) { await serve(await loadSite(id), portOf(args)); },
     async serve([id, ...args]) { await serve(await loadSite(id), portOf(args), { built: true }); },
     async tool([id, script, ...args]) {
@@ -31,7 +38,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
         await runTool(await loadSite(id), script, args);
     },
     async build([id]) {
-        for (const s of await sitesFrom(id)) {
+        for (const s of !id || id === "all" ? await listSites() : [id]) {
             const t = Date.now();
             await buildSite(await loadSite(s));
             console.log(`built ${s} in ${((Date.now() - t) / 1000).toFixed(1)} s`);
@@ -41,13 +48,12 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 
 async function main() {
     const [name, ...args] = process.argv.slice(2);
-    const infra = ["preview", "deploy", "nightly", "forecasts", "logs", "kv-put", "teardown", "pulumi"];
-    if (infra.includes(name)) {
+    if (INFRA.includes(name)) {
         const { runInfra } = await import("./deploy.ts");
-        return runInfra(name, args, sitesFrom);
+        return runInfra(name, args);
     }
     const command = commands[name];
-    if (!command) throw new Error(`usage: yarn <${[...Object.keys(commands), ...infra].join("|")}> <site>`);
+    if (!command) throw new Error(`usage: yarn <${[...Object.keys(commands), ...INFRA].join("|")}> ...`);
     await command(args);
 }
 

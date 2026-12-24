@@ -11,6 +11,7 @@ import { type Site, coreDir, repoRoot } from "./site.ts";
 
 export function siteJson(site: Site): string {
   const file = path.join(repoRoot, ".build", site.id, "site.json");
+  if (site.kind === "home") throw new Error("tools run for an atlas or a region");
   const region = site.kind === "region" ? site.regionDir : null;
   const json = {
     id: site.id,
@@ -31,7 +32,7 @@ export function siteJson(site: Site): string {
       // downloaded tiles and rasters, shared by every site
       cache: path.join(repoRoot, ".build", "cache"),
     },
-    userAgent: `${new URL(site.atlas.repo).pathname.split("/").pop()} (${site.atlas.repo})`,
+    userAgent: `${new URL(site.domain.repo).pathname.split("/").pop()} (${site.domain.repo})`,
   };
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(json, null, 1));

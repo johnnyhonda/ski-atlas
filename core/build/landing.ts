@@ -34,7 +34,7 @@ export function regionMarkers(region: RegionConfig, regionDir: string): Marker[]
 }
 
 export function landingHtml(site: LandingSite): string {
-  const { atlas, regions } = site;
+  const { atlas, regions, domain } = site;
   const relief = atlas.landing.relief;
   const { x, y } = placer(relief.bounds);
   const dots = regions.flatMap(region => regionMarkers(region, path.join(site.atlasDir, "regions", region.id)))
@@ -60,15 +60,15 @@ export function landingHtml(site: LandingSite): string {
   const html = fillTemplate(template.replace(/\{\{(DOTS|TILES)\}\}/g, "@@$1@@"), {
     ATLAS_NAME: atlas.name,
     ATLAS_PLACE: atlas.place,
-    ATLAS_DOMAIN: atlas.domain,
-    ATLAS_URL_BASE: `https://${atlas.domain}/${atlas.path}`,
+    ATLAS_DOMAIN: domain.domain,
+    ATLAS_URL_BASE: `https://${domain.domain}/${atlas.id}`,
     DESCRIPTION: atlas.landing.description,
     RELIEF_IMAGE: relief.image,
     RELIEF_W: String(relief.width),
     RELIEF_H: String(relief.height),
     RELIEF_RATIO: r(relief.height / relief.width, 5),
     PHONE_FOCUS_X: String(atlas.landing.phoneFocusX),
-    REPO: atlas.repo,
+    REPO: domain.repo,
   }, {});
   return html.replace(/@@(DOTS|TILES)@@/g, (_, k: "DOTS" | "TILES") => raw[k]);
 }

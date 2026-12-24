@@ -6,7 +6,7 @@
 // `curl -X POST localhost:8787/__forecasts`, under .build/<site>/fc/; until then pages ask the sources.
 // yarn serve <site> [--port 8787]: the same, but serving the built files (yarn build first): what the
 // bucket will serve, minified and hashed.
-// The landing page has no server code: its built folder is served as files.
+// The home and landing pages have no server code: their built folders are served as files.
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as path from "node:path";
@@ -67,6 +67,7 @@ async function apiServer(site: RegionSite) {
     const env = {
         forecasts: { async put(name: string, body: string) { fs.mkdirSync(fcDir, { recursive: true }); fs.writeFileSync(path.join(fcDir, path.basename(name)), body); } },
         store: fileStore(path.join(repoRoot, ".build", site.id, "store")),
+        cache: fileStore(path.join(repoRoot, ".build", site.id, "cache")),
         version: "dev",
         readSw: async () => fs.existsSync(swFile) ? fs.readFileSync(swFile, "utf8") : fs.readFileSync(path.join(coreDir, "web", "sw.js"), "utf8"),
     };

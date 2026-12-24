@@ -4,7 +4,7 @@
  * forecast zones and danger; OpenStreetMap and cited guide pages for tours.
  */
 import { ASPECTS, ASPECT_COLORS, ATES_COLORS, ATES_NAMES, BAND_NAMES, BAND_RING, BAND_RING_LABEL, DEM_MAX_Z, DEM_URL, FT, MATCH_COLOR, RUNOUT_MAX_Z, RUNOUT_MIN_Z, RUNOUT_URL, SAFE_COLOR, SAFE_MAX_SLOPE, SAMPLE_Z, SLOPE_CLASSES, bandOf, cellSize, hornAt, paddedGrid, sectorOf, slopeColor, terrainTileRaw } from './dem.js';
-import { initialsOf, loadResorts } from '../../forecast/forecast-data.js';
+import { initialsOf, loadResorts, siteFile } from '../../forecast/forecast-data.js';
 import SITE from 'virtual:site';
 import { avyCenters } from './site.js';
 
@@ -298,9 +298,11 @@ map.once('style.load', async () => {
 
   const [paths, zones] = await Promise.all([
     fetch('data/avalanche_paths.geojson').then(r => r.json()),
-    // today's avalanche forecast areas (regrouped daily) through the server; the snapshot in data/ when it can't answer
-    fetch('api/caic-zones').then(r => r.ok ? r.json() : Promise.reject()).then(g => g.features?.length ? g : Promise.reject())
-      .catch(() => fetch('data/caic_zones.geojson').then(r => r.json())),
+    // today's avalanche forecast areas (regrouped daily): the scheduled file, else the server, else the
+    // snapshot in data/
+    siteFile('zones').then(g => g?.features?.length ? g : Promise.reject())
+      .catch(() => fetch('api/zones').then(r => r.ok ? r.json() : Promise.reject()).then(g => g.features?.length ? g : Promise.reject()))
+      .catch(() => fetch('data/avalanche_zones.geojson').then(r => r.json())),
   ]);
   state.avyPaths = paths;
   state.zones = zones;

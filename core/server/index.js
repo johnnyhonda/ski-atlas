@@ -3,14 +3,15 @@
 // resort's (region.config.ts forecast.primary) forecast and what actually happened so /scorecard can show how accurate it has been.
 //
 // env, supplied by the caller:
-//   store    a small key-value store (get(key, 'json'), put(key, value), list({ prefix, cursor })):
-//            objects under kv/ in the private S3 data bucket, or files under aws/.dev/store locally
+//   store    the region's small key-value store, its record (get(key, 'json'), put(key, value),
+//            list({ prefix, cursor })): private objects in the domain's data bucket, or files locally
 //   version  the deploy's version id (a hash of the site's files), stamped into sw.js
 //   readSw   () => the text of sw.js (local dev only: deploys upload a stamped sw.js with the site)
 //   photos   optional: put(key, bytes, cacheControl) keeps an aerial photo tile for good (the data
 //            bucket's photo/, which CloudFront reads first); absent locally
-//   forecasts  optional: put(name, json) publishes a finished forecast file (the data bucket's
-//            <region path>/fc/<name>, which CloudFront serves as the region's fc/); absent locally
+//   cache    like store, for working copies the scheduled job can always remake (<point>:ens and <point>:snotel,
+//            the job's last ensemble and SNOTEL replies: { at, data })
+//   forecasts  put(name, json) publishes one of the scheduled files (fc/<name> under the region's path)
 //
 // Store keys:
 //   snap:<date>  forecast made that morning: per-day water/snow (as the page shows it: corrected blend,
@@ -20,8 +21,6 @@
 //                on-the-hour sampling as the forecast; SNOTEL's own daily TMAX runs ~1°F higher)
 //   wind:<station>:<date>  ridgetop hourly wind and gust (mph) per WIND_STATIONS, kept because NWS only holds about a week
 //   (wind entries are [mean speed, max gust, mean direction°]; direction added 2026-10-26)
-//   fcraw:<id>:ens|snotel  the scheduled forecast job's last copy of a point's ensembles and SNOTEL
-//                readings ({ at, data }), which it asks for only every few hours (FC_EVERY_H)
 //   corrections  { temperature: rolling 14-day bias at the primary SNOTEL, wind: factors learned from snap + wind },
 //                read by the forecast page and by tomorrow's snapshot
 
@@ -50,17 +49,20 @@ export async function handle(request, env) {
   if (url.pathname === '/sw.js') return stampedServiceWorker(env);
   if (url.pathname === '/api/scorecard') return cachedJson(request, '/api/scorecard', 600, () => scorecard(env));
   if (url.pathname === '/api/avalanche') {
-    const lat = +url.searchParams.get('lat') || POINT.lat, lon = +url.searchParams.get('lon') || POINT.lon;
-    if (!inBounds(lat, lon)) return json({ error: `Point outside ${SITE.atlas.place}` });
+    const lat = round(+url.searchParams.get('lat') || POINT.lat, 3), lon = round(+url.searchParams.get('lon') || POINT.lon, 3);
+    // only the region's forecast points (what the pages ask for), so made-up coordinates can't each
+    // run a lookup; today's answers are also in fc/avalanche.json
+    if (!POINTS_AT.has(`${lat},${lon}`) && !(lat === round(POINT.lat, 3) && lon === round(POINT.lon, 3))) return json({ error: `Not one of this region's forecast points` });
     const today = dateOf(localKey(new Date())), asOf = url.searchParams.get('asOf');
     const day = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) && asOf < today && asOf >= addDays(today, -365) ? asOf : null;
-    return avalancheCached(request, env, day, round(lat, 3), round(lon, 3));
+    return avalancheCached(request, env, day, lat, lon);
   }
-  if (url.pathname === '/api/caic-zones') {
+  // /api/caic-zones: its name until 2026-12-24, still asked by pages saved offline before then
+  if (url.pathname === '/api/zones' || url.pathname === '/api/caic-zones') {
     // today, or a past day within the last year
     const today = dateOf(localKey(new Date())), asked = url.searchParams.get('day') || '';
     const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today && asked >= addDays(today, -365) ? asked : today;
-    return cachedJson(request, `/api/caic-zones?day=${day}`, 1800, () => avalancheZones(day));
+    return cachedJson(request, `/api/zones?day=${day}`, 1800, () => avalancheZones(day));
   }
   if (url.pathname === '/api/corrections') return json((await env.store.get('corrections', 'json')) || {}, 1800);
   const ph = url.pathname.match(/^\/photo\/(\d+)\/(\d+)\/(\d+)\.jpg$/);
@@ -100,34 +102,62 @@ export async function nightly(env) {
   return report;
 }
 
-// ---------- scheduled forecasts ----------
-// Every hour (core/infra/region-site.ts FORECAST_CRON) each point's sources are asked once, its forecast
-// is built just as its page would build it, and the result is published as fc/<id>.json (forecast-data.js
-// compact). Pages read that file (forecast-data.js fetchSiteFile), so the sources see the same few
-// requests an hour however many people are looking; a page asks them itself only when the file is
-// missing or over 3 hours old.
-//   Open-Meteo models and the NWS grid, alerts and discussion: every run. The models update hourly (NBM)
-//   to 6-hourly; alerts can come at any time.
-//   Open-Meteo ensembles: every 6 hours, as often as they're remade. SNOTEL: every 3 hours (its readings
-//   are daily). The copy in between comes from the store.
-// A point whose models don't answer keeps its last file, which pages use for up to 3 hours.
-const FC_EVERY_H = { ens: 6, snotel: 3 };
-const FC_KEEP_H = 12;          // a stored ensemble or SNOTEL copy stands in for a failed request this long
-const FC_AT_ONCE = 3;          // points fetched at the same time
-export async function forecasts(env) {
+// ---------- scheduled files ----------
+// On the domain's schedule (domain.config.ts schedule; core/infra/domain-site.ts) each source is asked once
+// per point, and the results are published as files under the region's fc/:
+//   fc/<point>.json     the point's forecast, built just as its page builds it (forecast-data.js compact)
+//   fc/avalanche.json   each point's avalanche rating, 8-day history and ridgetop wind (as /api/avalanche)
+//   fc/zones.json       today's avalanche zones for the map (as /api/zones)
+// Pages read these (forecast-data.js fetchSiteFile, avalanche.js, app.js), so the sources see the same few
+// requests an hour however many people visit; a page asks them itself only when a file is missing or old.
+//   Open-Meteo models and the NWS grid, alerts and discussion: every run (models update hourly to
+//   6-hourly; alerts can come at any time). Ensembles and SNOTEL: every schedule.ensemblesEveryH and
+//   snotelEveryH hours, the copy in between from env.cache.
+// A point whose models don't answer keeps its last file, which pages use for a while (FILE_MAX_H).
+// The handler (core/infra/lambda-handler.mjs) runs every region's tasks through one queue, so the
+// request rate to each source has one ceiling however many regions there are (schedule.atOnce).
+const FC_EVERY_H = { ens: SITE.schedule.ensemblesEveryH, snotel: SITE.schedule.snotelEveryH };
+const FC_KEEP_H = 12;          // a kept ensemble or SNOTEL copy stands in for a failed request this long
+
+/** This region's scheduled work: [{ name, run }] (each run publishes one file and returns a short report) */
+export async function forecastTasks(env) {
   if (!env.forecasts) throw new Error('no forecasts store');
   const corrections = await env.store.get('corrections', 'json').catch(() => null);
   const offices = new Map();   // one forecast discussion per NWS office per run
   const afdOf = r => { const o = r.nws.split('/')[0]; if (!offices.has(o)) offices.set(o, nwsCopy('afd', r)); return offices.get(o); };
-  const report = {};
-  const queue = [...resortsCfg.resorts];
-  await Promise.all(Array.from({ length: FC_AT_ONCE }, async () => {
-    for (let r; (r = queue.shift());) {
-      try { report[r.id] = await forecastFile(env, r, r.id === PRIMARY ? corrections : null, afdOf); }
-      catch (e) { report[r.id] = `failed: ${e.message || e}`; }
+  return [
+    ...resortsCfg.resorts.map(r => ({ name: r.id, run: () => forecastFile(env, r, r.id === PRIMARY ? corrections : null, afdOf) })),
+    { name: 'avalanche', run: () => avalancheFile(env) },
+    { name: 'zones', run: () => zonesFile(env) },
+  ];
+}
+
+/** Every task, a few at a time (local runs and tests; the Lambda pools all regions' tasks itself) */
+export async function forecasts(env, atOnce = SITE.schedule.atOnce) {
+  const queue = await forecastTasks(env), report = {};
+  await Promise.all(Array.from({ length: atOnce }, async () => {
+    for (let t; (t = queue.shift());) {
+      try { report[t.name] = await t.run(); } catch (e) { report[t.name] = `failed: ${e.message || e}`; }
     }
   }));
   return report;
+}
+
+const publish = async (env, name, body) => {
+  const text = JSON.stringify(body);
+  await env.forecasts.put(name, text);
+  return Math.round(text.length / 102.4) / 10;
+};
+
+// Each point's avalanche answer, as /api/avalanche gives it, in one file the map and risk sheet read
+async function avalancheFile(env) {
+  const points = {};
+  for (const r of resortsCfg.resorts) points[r.id] = await avalanche(env, null, round(r.point.lat, 3), round(r.point.lon, 3));
+  return { kB: await publish(env, 'avalanche.json', { v: 1, at: new Date().toISOString(), points }) };
+}
+async function zonesFile(env) {
+  const zones = await avalancheZones(dateOf(localKey(new Date())));
+  return { kB: await publish(env, 'zones.json', { ...zones, at: new Date().toISOString() }) };
 }
 
 async function forecastFile(env, r, corrections, afdOf) {
@@ -141,11 +171,11 @@ async function forecastFile(env, r, corrections, afdOf) {
     // when the forecast server fails, Previous Runs has the same latest run (forecast-data.js getForecast)
     det: get(`${OM_UP.forecast}?${forecastQuery('det', pt)}`)
       .catch(e => get(`https://previous-runs-api.open-meteo.com/v1/forecast?${forecastQuery('det', pt)}`).catch(() => { throw e; })),
-    ens: slowSource(env, `fcraw:${r.id}:ens`, FC_EVERY_H.ens, () => get(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
+    ens: slowSource(env, `${r.id}:ens`, FC_EVERY_H.ens, () => get(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
     nws: nwsCopy('grid', r),
     alerts: nwsCopy('alerts', r),
     afd: afdOf(r),
-    snotel: slowSource(env, `fcraw:${r.id}:snotel`, FC_EVERY_H.snotel, async () => trimSnotel(await get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${r.snotel.triplet}`
+    snotel: slowSource(env, `${r.id}:snotel`, FC_EVERY_H.snotel, async () => trimSnotel(await get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${r.snotel.triplet}`
       + `&elements=SNWD,WTEQ,PREC,TOBS&duration=DAILY&beginDate=${addDays(today, -31)}&endDate=${today}`, 30000))),
   };
   const names = Object.keys(jobs);
@@ -157,23 +187,22 @@ async function forecastFile(env, r, corrections, afdOf) {
   settled.forEach((x, i) => x.status === 'fulfilled' ? (data[names[i]] = x.value) : (errors[names[i]] = String(x.reason?.message || x.reason)));
   if (!data.calib) errors.calib = 'no calibration';
   const b = build({ data, errors });   // throws when the models are missing: the last file stays
-  const body = JSON.stringify({
+  const kB = await publish(env, `${r.id}.json`, {
     v: FILE_VERSION, at: new Date().toISOString(), errors,
     built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel,
   });
-  await env.forecasts.put(`${r.id}.json`, body);
-  return { kB: Math.round(body.length / 102.4) / 10, ...(Object.keys(errors).length ? { errors: Object.keys(errors) } : {}) };
+  return { kB, ...(Object.keys(errors).length ? { errors: Object.keys(errors) } : {}) };
 }
 
-// A source asked only every `hours`: the store's copy in between, and for up to FC_KEEP_H when the
-// source fails
+// A source asked only every `hours`: the kept copy in between (env.cache: working copies, not the
+// record), and for up to FC_KEEP_H when the source fails
 async function slowSource(env, key, hours, fetchIt) {
-  const kept = await env.store.get(key, 'json').catch(() => null);
+  const kept = await env.cache.get(key, 'json').catch(() => null);
   const age = kept ? Date.now() - kept.at : Infinity;
   if (age < hours * 3600e3) return kept.data;
   try {
     const data = await fetchIt();
-    await env.store.put(key, JSON.stringify({ at: Date.now(), data }));
+    await env.cache.put(key, JSON.stringify({ at: Date.now(), data }));
     return data;
   } catch (e) {
     if (age < FC_KEEP_H * 3600e3) return kept.data;
@@ -459,9 +488,9 @@ const pick = d => d ? { water: d.water, snow: d.snow, hi: d.hi, lo: d.lo, recons
 
 // ---------- resort extras: cam picture times, weather video ----------
 const RESORTS = Object.fromEntries(resortsCfg.resorts.map(r => [r.id, r]));
+const POINTS_AT = new Set(resortsCfg.resorts.map(r => `${round(r.point.lat, 3)},${round(r.point.lon, 3)}`));
 const UA = { 'User-Agent': `${new URL(SITE.atlas.repo).pathname.split('/').pop()} (${SITE.atlas.repo})` };
 // The atlas's box with half a degree to spare
-const inBounds = (lat, lon) => { const [w, s, e, n] = SITE.atlas.bounds; return lat >= s - 0.5 && lat <= n + 0.5 && lon >= w - 0.5 && lon <= e + 0.5; };
 
 // Aerial photo for the backcountry map's deep zooms: USGS NAIP Plus, the National Map's mosaic of NAIP
 // and high-resolution orthoimagery (public domain). Its image server draws each image on request in about
@@ -470,13 +499,13 @@ const inBounds = (lat, lon) => { const [w, s, e, n] = SITE.atlas.bounds; return 
 // only (region.config.ts map.photoBounds).
 // Each tile is asked of USGS once, ever: the first time anyone views it, it's saved under photo/ in the
 // data bucket (env.photos), and CloudFront reads that copy first and calls this only for a tile it lacks
-// (core/infra/region-site.ts, the photo origin group). Saving every tile up front would be about a million
+// (core/infra/domain-site.ts, the photo origin group). Saving every tile up front would be about a million
 // images, so only the ones people look at are kept.
 const PHOTO = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage';
 const PHOTO_Z = [15, 17], PHOTO_PX = 1024, PHOTO_BOX = SITE.region.map.photoBounds;   // W S E N
 const PHOTO_CC = 'public, max-age=2592000, immutable';
 const MERC = 20037508.342789244;
-const PHOTO_TIMEOUT = 28000;   // ms: just under CloudFront's 30 s origin timeout (core/infra/region-site.ts)
+const PHOTO_TIMEOUT = 28000;   // ms: just under CloudFront's 30 s origin timeout (core/infra/domain-site.ts)
 async function photoTile(request, env, z, x, y) {
   const n = 2 ** z, lon = (x + 0.5) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / n))) * 180 / Math.PI;
   if (z < PHOTO_Z[0] || z > PHOTO_Z[1] || lon < PHOTO_BOX[0] || lon > PHOTO_BOX[2] || lat < PHOTO_BOX[1] || lat > PHOTO_BOX[3]) return new Response('Not found', { status: 404 });

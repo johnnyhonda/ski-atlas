@@ -1,0 +1,21 @@
+{
+ "what": "TODO what these forecast points are",
+ "sources": { "TODO": "TODO a source for every value below" },
+ "resorts": [
+  {
+   "id": "TODO-point-id",
+   "name": "TODO",
+   "canyon": "TODO range or highway",
+   "kind": "resort",
+   "initials": "TODO",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": { "lat": 0, "lon": 0, "ft": 0 },
+   "snotel": { "triplet": "TODO:XX:SNTL", "name": "TODO", "ft": 0, "lat": 0, "lon": 0, "km": 0 },
+   "nws": "TODO office/x,y (api.weather.gov/points/<lat>,<lon> gridId/gridX,gridY)",
+   "opening": null,
+   "site": "TODO",
+   "cams": { "page": "TODO", "youtube": [] }
+  }
+ ]
+}
