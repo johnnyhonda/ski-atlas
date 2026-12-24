@@ -6,7 +6,7 @@
 //   yarn check                     load and check every atlas and region
 //   yarn new-region <atlas>/<id>   start a region from the template (core/templates/region)
 //   yarn tool <site> <script> [args]   one of core/tools, for that site
-//   yarn preview|deploy|forecasts|nightly|logs|kv-put|teardown|legacy|budget|pulumi   AWS (core/infra/deploy.ts)
+//   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|pulumi   AWS (core/infra/deploy.ts)
 // Deploys are local only (there is no CI): AWS credentials come from the profile in domain.config.ts,
 // Pulumi's token from the git-ignored .env at the repo root.
 import { buildSite } from "../build/build.ts";
@@ -15,7 +15,7 @@ import { runTool } from "../build/tools.ts";
 import { serve } from "./dev.ts";
 import { newRegion } from "./scaffold.ts";
 
-const INFRA = ["preview", "deploy", "forecasts", "nightly", "logs", "kv-put", "teardown", "legacy", "budget", "pulumi"];
+const INFRA = ["preview", "deploy", "refresh", "nightly", "logs", "kv-put", "teardown", "budget", "pulumi"];
 
 const portOf = (args: string[]) => {
     const i = args.indexOf("--port");

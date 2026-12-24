@@ -298,10 +298,8 @@ map.once('style.load', async () => {
 
   const [paths, zones] = await Promise.all([
     fetch('data/avalanche_paths.geojson').then(r => r.json()),
-    // today's avalanche forecast areas (regrouped daily): the scheduled file, else the server, else the
-    // snapshot in data/
+    // today's avalanche forecast areas (regrouped daily): the site's file, else the snapshot in data/
     siteFile('zones').then(g => g?.features?.length ? g : Promise.reject())
-      .catch(() => fetch('api/zones').then(r => r.ok ? r.json() : Promise.reject()).then(g => g.features?.length ? g : Promise.reject()))
       .catch(() => fetch('data/avalanche_zones.geojson').then(r => r.json())),
   ]);
   state.avyPaths = paths;
@@ -311,7 +309,8 @@ map.once('style.load', async () => {
 
   map.addSource('zones', { type: 'geojson', data: zones });
   map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#5fb3ff', 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.8 } });
-  map.addSource('zone-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: zones.features.map(f => ({ type: 'Feature', properties: f.properties, geometry: { type: 'Point', coordinates: labelPoint(f) } })) } });
+  zones.features.forEach(f => { f.labelAt = labelPoint(f); });
+  map.addSource('zone-labels', { type: 'geojson', data: zoneLabels() });
   map.addLayer({ id: 'zones-label', type: 'symbol', source: 'zone-labels', layout: { 'text-field': zoneLabel(['case', ['has', 'level'], ['concat', ['get', 'name'], ' · ', ['to-string', ['get', 'level']]], ['get', 'name']]), 'text-font': ['Open Sans Semibold'], 'text-size': 13 }, paint: { 'text-color': '#cfe6ff', 'text-halo-color': '#0b1a2a', 'text-halo-width': 1.5 } });
 
   map.addSource('avy', { type: 'geojson', data: paths, generateId: true });
@@ -391,7 +390,34 @@ map.on('click', e => {
     return;
   }
 });
-// one label per zone: the centre of the bbox if it falls inside, else the widest horizontal chord through it
+// One label per zone, inside the part of it in view, so a zone you're looking at always shows its name
+// and rating (a long, narrow zone's overall label can sit far off-screen: CAIC redraws the zones daily).
+// A grid over the view; each zone's label goes at its in-view grid point nearest the middle of its
+// in-view points. A zone with no grid point in view keeps its overall label (labelPoint).
+const LABEL_GRID = 12;
+function zoneLabels() {
+  const zones = state.zones?.features || [];
+  const b = map.getBounds(), w = b.getWest(), s = b.getSouth(), dx = (b.getEast() - w) / LABEL_GRID, dy = (b.getNorth() - s) / LABEL_GRID;
+  const inView = new Map();
+  for (let i = 0; i < LABEL_GRID; i++) for (let j = 0; j < LABEL_GRID; j++) {
+    const pt = [w + dx * (i + 0.5), s + dy * (j + 0.5)];
+    const z = zones.find(f => inBbox(pt, f.bbox) && inPolygon(pt, f.geometry));
+    if (z) (inView.get(z) || inView.set(z, []).get(z)).push(pt);
+  }
+  return {
+    type: 'FeatureCollection',
+    features: zones.map(f => {
+      const pts = inView.get(f);
+      let at = f.labelAt;
+      if (pts) {
+        const m = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+        at = pts.reduce((best, p) => Math.hypot(p[0] - m[0], p[1] - m[1]) < Math.hypot(best[0] - m[0], best[1] - m[1]) ? p : best);
+      }
+      return { type: 'Feature', properties: f.properties, geometry: { type: 'Point', coordinates: at } };
+    }),
+  };
+}
+// a zone's overall label: the centre of the bbox if it falls inside, else the widest horizontal chord through it
 function labelPoint(f) {
   const b = f.bbox, c = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   if (inPolygon(c, f.geometry)) return c;
@@ -419,10 +445,13 @@ map.on('mousemove', e => {
     const s = await sampleAt(e.lngLat.lng, e.lngLat.lat);
     if (seq !== readoutSeq || !s) return;
     const zone = state.zones && state.zones.features.find(f => inBbox([e.lngLat.lng, e.lngLat.lat], f.bbox) && inPolygon([e.lngLat.lng, e.lngLat.lat], f.geometry));
-    readout.textContent = `${fmt(s.elev * FT)} ft · ${fmt(s.slope)}° · ${aspectLabel(s.aspect)}${zone ? ` · ${zone.properties.center || avyCenters.general.id} ${zone.properties.name}` : ''}`;
+    const zp = zone?.properties, rating = zp?.level ? ` · ${zp.level} ${zp.danger ? zp.danger[0].toUpperCase() + zp.danger.slice(1) : ''}`.trimEnd() : '';
+    readout.textContent = `${fmt(s.elev * FT)} ft · ${fmt(s.slope)}° · ${aspectLabel(s.aspect)}${zp ? ` · ${zp.center || avyCenters.general.id} ${zp.name}${rating}` : ''}`;
   }, 60);
 });
 map.on('mouseout', () => { readout.textContent = ''; });
+// zone labels follow the view (zoneLabels)
+map.on('moveend', () => map.getSource('zone-labels')?.setData(zoneLabels()));
 
 map.on('moveend', () => {
   const c = map.getCenter();

@@ -5,7 +5,7 @@ built from one shared core, and each region supplies only its own config and dat
 
 Live: [skieratlas.com/colorado](https://skieratlas.com/colorado/), with
 [north](https://skieratlas.com/colorado/north/), [central](https://skieratlas.com/colorado/central/) and
-[south](https://skieratlas.com/colorado/south/). Older addresses redirect there (`legacy.config.ts`).
+[south](https://skieratlas.com/colorado/south/). coloradoskiatlas.com redirects there (`domain.config.ts` `redirects`).
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).
 See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
@@ -13,15 +13,14 @@ See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
 ## Layout
 
 ```
-domain.config.ts           the domain (skieratlas.com): its atlases, AWS account, job schedule
-legacy.config.ts           old addresses that still redirect; delete entries to retire them
+domain.config.ts           the domain (skieratlas.com): its atlases, other names, AWS account, data freshness
 core/                      everything shared
-  config.ts                the config types (defineDomain, defineAtlas, defineRegion, defineLegacy)
+  config.ts                the config types (defineDomain, defineAtlas, defineRegion)
   forecast/                the snowfall engine (browser and server share it)
   web/                     pages, styles, browser code, service worker, landing and home templates
-  server/                  a region's API and scheduled jobs (one module per region in the Lambda)
+  server/                  a region's API, its data files (made on request) and nightly job (one module per region in the Lambda)
   build/                   site loader and checks, Vite build, landing and home builds, `yarn tool`
-  infra/                   the domain stack, old-address stacks, deploy, CLI, request budget
+  infra/                   the domain stack, deploy, CLI, request budget
   templates/region/        what `yarn new-region` copies
   tools/                   data tools: terrain, calibration, relief images (Python and Node)
 atlases/<atlas>/           one state or area, at skieratlas.com/<atlas>/
@@ -56,12 +55,12 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn build [<site>\|all]` | build into `.build/<site>/dist` |
 | `yarn tool <site> <script> [args]` | run one of `core/tools` for a site (see each script's header) |
 | `yarn test` / `yarn test:e2e` / `yarn typecheck` | unit tests; browser screenshots; types |
-| `yarn budget` | the scheduled jobs' requests per day to each public source |
+| `yarn budget` | the most the site can ask of each public source per day |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
 | `yarn deploy [<site>\|all]` | build, upload changed files, update the domain stack, invalidate |
-| `yarn forecasts\|nightly [<region>]` | run a scheduled job now, for every region or one |
+| `yarn refresh [<region> [<file>]] [--force]` | remake expired data files now (all regions, one, or one file) |
+| `yarn nightly [<region>]` | run the nightly job now, for every region or one |
 | `yarn logs` / `yarn kv-put <region> <file>` / `yarn teardown` | Lambda logs; write a region's store; take the domain offline |
-| `yarn legacy preview\|deploy\|teardown <region>` | an old per-region stack (old addresses only) |
 | `yarn upstream` | upstream commits since the one UPSTREAM.md records |
 
 ## Deploying
@@ -83,37 +82,40 @@ regions or atlases changes no infrastructure:
 | `/` | the home page, or with one atlas a redirect to it |
 | `/<atlas>/…`, `/<atlas>/<region>/…` | built files in the site bucket, under the same path |
 | `/*/api/*` | the Lambda, which loads that region's server module |
-| `/*/fc/*` | the scheduled files in the data bucket (`public/<atlas>/<region>/fc/`) |
+| `/*/fc/*` | the Lambda, which serves the region's data file, remaking it first if it has expired |
 | `/*/photo/*` | a saved aerial tile in the data bucket, else the Lambda, which fetches it once and saves it |
 
 The data bucket holds every region under its path: `kv/` (the region's record: scorecard history,
-corrections), `cache/` (the job's working copies) and `public/` (the only part CloudFront can read).
+corrections), `cache/` (working copies, remake locks, the daily Open-Meteo count) and `public/` (data
+files and aerial tiles). CloudFront reads only `public/`.
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
 
 ## Requests and cost
 
 The goal is a free public service at any scale: no servers or databases to run, and the free public
-sources (Open-Meteo, NWS, SNOTEL, avalanche.org, USGS) asked a fixed amount however many people visit.
+sources (Open-Meteo, NWS, SNOTEL, avalanche.org, USGS) asked as little as possible, however many people
+visit.
 
-- **Visitors never cause source requests.** Pages, data and `sw.js` are files on CloudFront. Forecasts,
-  avalanche ratings and zones come from files the scheduled job writes (`<region>/fc/<point>.json`,
-  `avalanche.json`, `zones.json`), so a visit runs no Lambda at all. A page asks a source itself only
-  while its file is missing or more than `2 × forecastsEveryH + 1` hours old.
-- **The job's load is set in one place.** `domain.config.ts` `schedule`: models and NWS every
-  `forecastsEveryH` hours, ensembles every 6, SNOTEL every 3, each once per forecast point. Every
-  region's work goes through one queue, `atOnce` requests at a time, so the request rate to a source
-  has one ceiling however many regions there are. A run stops starting work a minute before the
-  Lambda's 15-minute limit, enough for a few thousand points; past that, raise `forecastsEveryH` or split
-  the run.
-- **`yarn budget` shows the total**, and `yarn preview` prints it before each deploy. Open-Meteo's free
-  10,000 calls a day is the first limit: Colorado's 24 points use about half. More points means raising
-  `forecastsEveryH`, or Open-Meteo's paid API.
+- **Data is fetched when someone asks for it, never on a timer.** Forecasts, avalanche ratings and
+  zones are files (`<region>/fc/<point>.json`, `avalanche.json`, `zones.json`) that the server makes on
+  the first request after they expire (`core/server/files.js`). Until then, CloudFront answers every
+  request from its copy. Nobody looking at a region means no requests to its sources: nights, summer and
+  little-used regions cost nothing.
+- **Expiry is the rate limit.** A file is remade at most once per lifetime, under a lock, however many
+  people ask: `domain.config.ts` `freshness` (forecasts 1 h, ensembles 6 h, SNOTEL 3 h, avalanche 1 h).
+  An expired file up to `staleH` old is served at once while it's remade; older, the visitor waits a
+  few seconds. The worst case, every file asked for as soon as it expires, is a fixed amount per point.
+- **Open-Meteo has a hard daily ceiling** across every region (`freshness.openMeteoPerDay`, under its free
+  10,000). Past it, files stay as they are until the next UTC day.
+- **`yarn budget` shows the worst case**, and `yarn preview` prints it before each deploy.
+- **A page asks a source itself only when the server can't give it a file**, missing or more than
+  `staleH + 1` hours old.
 - **What's left on the Lambda is bounded.** `/api/*` answers are cached by CloudFront on only the query
   parameters the API reads. Avalanche lookups accept only the region's forecast points. The Open-Meteo
-  and NWS fallbacks take only a point id. Aerial tiles are fetched from USGS once, ever. The Lambda runs
-  at most `aws.maxConcurrency` at once, a ceiling on cost.
-- **Storage stays small.** Scheduled files are overwritten; their old versions are kept a day. Only
-  aerial tiles grow, up to the tiles inside each region's `map.photoBounds`.
+  and NWS fallbacks take only a point id. Data files have fixed names. Aerial tiles are fetched from USGS
+  once, ever. The Lambda runs at most `aws.maxConcurrency` at once, a ceiling on cost.
+- **Storage stays small.** Data files are overwritten; their old versions are kept a day. Only aerial
+  tiles grow, up to the tiles inside each region's `map.photoBounds`.
 - **The Lambda holds every region**, one module of about 100 kB each, loaded only when needed: room for
   a couple of thousand regions.
 
@@ -135,8 +137,8 @@ Config and data only: no infrastructure changes.
 6. `yarn check` until it passes: it names any TODO left from the template, a missing calibration, a
    duplicate `cachePrefix`. Then `yarn build <atlas>/<id> && yarn serve <atlas>/<id>` and check every page.
 7. `yarn preview`: read the budget it prints. Then `yarn deploy` (this region's files, the atlas's landing
-   page with its new tile, and the Lambda with the new module), and `yarn forecasts <atlas>/<id>` for
-   its first files without waiting for the schedule.
+   page with its new tile, and the Lambda with the new module). Its data files are made the first time
+   someone opens its pages.
 
 ## Adding an atlas (another state or area)
 
@@ -150,11 +152,3 @@ Config and data only: no infrastructure changes.
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
 avalanche.org. Ridgetop wind reads NWS stations (`feed: "nws"`), or CAIC's for Colorado; another state's
 own station network would need a feed in `core/server/index.js` (`windObs`).
-
-## Old addresses
-
-Everything about addresses from before skieratlas.com is in `legacy.config.ts` and
-`core/infra/legacy-site.ts`: old names the domain's distribution redirects (coloradoskiatlas.com), and
-each region's old stack, which redirects its old names with the visitor's saved data
-(`core/infra/legacy-redirect.js`). To retire them: empty `hosts` and `yarn deploy`; then for each region,
-`yarn legacy teardown <region>` and delete its entry. The old data buckets stay, as buckets are.

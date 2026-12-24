@@ -1,12 +1,12 @@
 // The shape of the whole thing, in three layers:
 //   domain.config.ts   the brand's domain (skieratlas.com): AWS account, the one stack that serves every
-//                      atlas, and how often the scheduled jobs ask the public sources
+//                      atlas, its other names, and how long fetched data stays fresh
 //   atlases/<atlas>/atlas.config.ts            an area with one landing page (a US state, a range)
 //   atlases/<atlas>/regions/<id>/region.config.ts   one site inside it: forecast points, map and data
 // Adding a region or an atlas is files and config only: the domain's stack serves any number of them with
 // the same CloudFront routes, one Lambda and one data bucket. Nothing assumes a particular layout: an atlas
 // can have one region or twenty, with any names, and the landing page places each region's tile from its
-// own map bounds. Old addresses from before skieratlas.com live apart, in legacy.config.ts.
+// own map bounds.
 //
 // Values in these files are facts about a place and need a source, like every value on the sites.
 
@@ -40,22 +40,30 @@ export interface DomainConfig {
   name: string;
   /** The home page's description (shown at / when there's more than one atlas, and in link previews) */
   description: string;
-  /** Other names of the domain itself (www.), redirected to it */
-  aliases: string[];
+  /** Other names, each answered with a 301 to the domain under a path, the rest of the address kept:
+   * { "www.skieratlas.com": "", "coloradoskiatlas.com": "/colorado" } */
+  redirects: Record<string, string>;
   /** GitHub repository, for the User-Agent sent to public APIs */
   repo: string;
   /** Atlases in home-page order: folder names under atlases/ */
   atlases: string[];
-  /** How often the scheduled jobs ask the public sources (server/index.js forecasts). Every request is
-   * made once per forecast point however many people visit: these numbers set the whole load. */
-  schedule: {
-    /** Models, NWS grid, alerts and discussion; forecast files are remade this often (whole hours, 1–6) */
-    forecastsEveryH: number;
+  /** How long fetched data stays fresh. Data files are made when someone asks for one after it expires
+   * (core/server/files.js), so these set the most each source is asked per point, and nobody looking
+   * means no requests at all. */
+  freshness: {
+    /** A point's forecast file: models, NWS grid, alerts and discussion (hours) */
+    forecastH: number;
     /** Open-Meteo ensembles (remade every 6 hours upstream) */
-    ensemblesEveryH: number;
+    ensemblesH: number;
     /** SNOTEL (daily readings) */
-    snotelEveryH: number;
-    /** Requests in flight at once across every region: the ceiling on the request rate to any source */
+    snotelH: number;
+    /** avalanche.json and zones.json */
+    avalancheH: number;
+    /** An expired file younger than this is served at once while it's remade; older, the visitor waits */
+    staleH: number;
+    /** Open-Meteo calls a day (UTC) across every region, under its free 10,000; past it files wait */
+    openMeteoPerDay: number;
+    /** `yarn refresh`: files remade at once per region */
     atOnce: number;
   };
   aws: {
@@ -146,34 +154,9 @@ export interface RegionConfig {
   terrain: { boxes: Record<string, BBox>; areas: Record<string, string> };
 }
 
-export interface LegacyConfig {
-  /** Old names the domain's distribution still answers, each redirected (301, path kept) under a path:
-   * { "coloradoskiatlas.com": "/colorado" } */
-  hosts: Record<string, string>;
-  /** Route 53 resource names some of those hosts' records were first created with */
-  recordAliasHost?: string;
-  /** The per-region stacks from before skieratlas.com, now only redirecting their old names */
-  regions: LegacyRegion[];
-}
-
-export interface LegacyRegion {
-  /** The region they now redirect to: "colorado/north" */
-  site: string;
-  /** Its old names, the first one the certificate's */
-  hosts: string[];
-  /** Its Pulumi project and stack, and the buckets they own (kept: the data bucket holds the record
-   * from before the move) */
-  project: string;
-  stackName: string;
-  siteBucket: string;
-  dataBucket: string;
-  recordAliasHost?: string;
-}
-
 export const defineDomain = (c: DomainConfig) => c;
 export const defineAtlas = (c: AtlasConfig) => c;
 export const defineRegion = (c: RegionConfig) => c;
-export const defineLegacy = (c: LegacyConfig) => c;
 
 /** An atlas's path on the domain, no trailing slash: "/colorado" */
 export const atlasPath = (atlas: Pick<AtlasConfig, "id">) => `/${atlas.id}`;
@@ -189,7 +172,7 @@ export interface SiteConfig {
   region: Omit<RegionConfig, "terrain">;
   /** The region's path on the domain: "/colorado/north" */
   path: string;
-  schedule: DomainConfig["schedule"];
+  freshness: DomainConfig["freshness"];
   /** The other regions of the atlas, for cross-links */
   siblings: { id: string; label: string; name: string; path: string }[];
 }

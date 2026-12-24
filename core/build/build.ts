@@ -67,7 +67,7 @@ export function serverVirtuals(site: RegionSite): esbuild.Plugin {
       b.onLoad({ filter: /.*/, namespace: "ski-atlas" }, a => a.path === "virtual:site"
         ? { contents: `export default ${JSON.stringify(site.config)};`, loader: "js" }
         : {
-          // every point's calibration, for the scheduled forecast job (server/index.js forecasts)
+          // every point's calibration, for its forecast file (server/index.js FILES)
           contents: [
             `import calib from ${JSON.stringify(calib)};`,
             `import resortsCfg from ${JSON.stringify(path.join(data, "resorts.json"))};`,

@@ -1,25 +1,30 @@
 // The domain's one Lambda (core/infra/domain-site.ts). Every region's server (core/server, built once per
 // region with its config and data: core/build/build.ts buildLambda) sits beside this file as its own module,
 // listed in regions.json and loaded only when something for that region arrives:
-//   - CloudFront sends <region path>/api/* here, and <region path>/photo/* tiles not saved yet, through the
-//     function URL. The region is found from the path, which comes off before the server sees it.
-//   - EventBridge sends { job: "forecasts" } on the domain's schedule and { job: "nightly" } once a day;
-//     `yarn forecasts|nightly [<region>]` sends the same, optionally for one region.
+//   - CloudFront sends <region path>/api/*, /fc/* (the data files, made on request: core/server/files.js)
+//     and /photo/* tiles not saved yet, through the function URL. The region is found from the path,
+//     which comes off before the server sees it.
+//   - { job: "refresh", region, name, claimed } remakes one data file: sent by this Lambda to itself
+//     (asynchronously) when a visitor got an expired copy; `yarn refresh [<region> [<file>]]` sends it too
+//     (no name: every expired file of the region or of all regions).
+//   - EventBridge sends { job: "nightly" } once a day (`yarn nightly [<region>]` the same).
 // The data bucket (DATA_BUCKET) holds every region, under its path:
 //   kv/<atlas>/<region>/<key>       the region's store, its record (scorecard history, corrections)
-//   cache/<atlas>/<region>/<key>    working copies the scheduled job can remake (old versions kept a day)
-//   public/<atlas>/<region>/fc/     the scheduled files, and photo/ the saved aerial tiles: what CloudFront
-//                                   reads, as <region path>/fc/ and /photo/ (the distribution's origin path
-//                                   is /public, and nothing else in the bucket is readable by it)
+//   cache/<atlas>/<region>/<key>    working copies its files' makers can remake (old versions kept a day),
+//                                   and lock/<name>, each file's remake lock
+//   cache/_domain/open-meteo/<day>  Open-Meteo calls counted that day (UTC), across every region
+//   public/<atlas>/<region>/fc/     the data files, and photo/ the saved aerial tiles. CloudFront reads
+//                                   saved tiles straight from here (its origin path is /public); data files
+//                                   always come through the server, which decides when they're remade.
 import { readFile } from 'node:fs/promises';
-import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 
 const s3 = new S3Client({});
+const lambda = new LambdaClient({});
 const BUCKET = process.env.DATA_BUCKET;
 const HOST = process.env.SITE_HOST;
-// Requests in flight at once for a scheduled run, across every region (domain.config.ts schedule.atOnce)
-const AT_ONCE = +process.env.JOB_AT_ONCE || 4;
-// A scheduled run stops starting work this long before the Lambda's time runs out
+// A refresh of many files stops starting work this long before the Lambda's time runs out
 const STOP_BEFORE_MS = 60_000;
 
 const REGIONS = JSON.parse(await readFile(new URL('./regions.json', import.meta.url), 'utf8'));
@@ -56,8 +61,41 @@ function prefixStore(prefix) {
   };
 }
 
-// Scheduled files are kept at the edge 5 minutes, so a new one is seen within 5 minutes of its run
-const FC_CC = 'public, max-age=300';
+// Conditional writes (If-None-Match / If-Match) make these safe however many Lambdas run at once
+const conflict = e => e.name === 'PreconditionFailed' || e.name === 'ConditionalRequestConflict' || [409, 412].includes(e.$metadata?.httpStatusCode);
+const getObject = async key => {
+  try { return await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key })); } catch (e) { if (e.name === 'NoSuchKey') return null; throw e; }
+};
+const putObject = (key, body, extra = {}) => s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: 'application/json', ...extra }));
+
+// A lock: the one caller whose write creates the key goes ahead; a lapsed one is taken over by the one
+// caller whose write still finds it unchanged. Each write is unique, so two callers can't share an ETag.
+async function claim(key, seconds) {
+  const body = `${Date.now()} ${Math.random()}`;
+  try { await putObject(key, body, { IfNoneMatch: '*' }); return true; } catch (e) { if (!conflict(e)) throw e; }
+  const held = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
+  if (Date.now() - held.LastModified.getTime() < seconds * 1000) return false;
+  try { await putObject(key, body, { IfMatch: held.ETag }); return true; } catch (e) { if (conflict(e)) return false; throw e; }
+}
+
+// Open-Meteo calls counted per UTC day across every region: the domain's daily ceiling (files.js). An
+// increment that keeps losing races is dropped: the count is a guard, not an invoice.
+const budgetKey = () => `cache/_domain/open-meteo/${new Date().toISOString().slice(0, 10)}`;
+const budget = {
+  async spent() {
+    const o = await getObject(budgetKey());
+    return o ? JSON.parse(await o.Body.transformToString()).calls : 0;
+  },
+  async spend(n) {
+    const key = budgetKey();
+    for (let i = 0; i < 5; i++) {
+      const o = await getObject(key);
+      const calls = (o ? JSON.parse(await o.Body.transformToString()).calls : 0) + n;
+      try { await putObject(key, JSON.stringify({ calls }), o ? { IfMatch: o.ETag } : { IfNoneMatch: '*' }); return; } catch (e) { if (!conflict(e)) throw e; }
+    }
+  },
+};
+
 const envs = new Map();
 function envFor(region) {
   if (envs.has(region.id)) return envs.get(region.id);
@@ -74,12 +112,21 @@ function envFor(region) {
         await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: pub + key, Body: body, ContentType: 'image/jpeg', CacheControl: cacheControl }));
       },
     },
-    forecasts: {
-      async put(name, body) {
-        if (!/^[a-z0-9-]+\.json$/.test(name)) throw new Error(`not a forecast file: ${name}`);
-        await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: `${pub}fc/${name}`, Body: body, ContentType: 'application/json', CacheControl: FC_CC }));
+    files: {
+      async get(name) {
+        const o = await getObject(`${pub}fc/${name}.json`);
+        return o && { text: await o.Body.transformToString(), at: o.LastModified.getTime() };
       },
+      put: (name, text) => putObject(`${pub}fc/${name}.json`, text),
     },
+    claim: (name, seconds) => claim(`cache/${at}/lock/${name}`, seconds),
+    release: name => s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: `cache/${at}/lock/${name}` })),
+    // the visitor gets the old copy now; a separate run (up to 15 minutes) makes the new one
+    later: name => lambda.send(new InvokeCommand({
+      FunctionName: process.env.AWS_LAMBDA_FUNCTION_NAME, InvocationType: 'Event',
+      Payload: JSON.stringify({ job: 'refresh', region: region.id, name, claimed: true }),
+    })),
+    budget,
   };
   envs.set(region.id, env);
   return env;
@@ -104,31 +151,30 @@ async function pool(tasks, atOnce, context) {
   return report;
 }
 
-// Every region's scheduled files through one queue: the request rate has one ceiling however many regions
-async function forecastsJob(regions, context) {
-  const tasks = [];
-  for (const region of regions) {
-    try {
-      const list = await (await serverOf(region)).forecastTasks(envFor(region));
-      tasks.push(...list.map(t => ({ label: `${region.id} ${t.name}`, run: t.run })));
-    } catch (e) { tasks.push({ label: region.id, run: () => Promise.reject(e) }); }
+// Remake data files: one (a background run, or `yarn refresh <region> <file>`), or every expired file of
+// the regions given, a region at a time (each region's files a few at a time)
+async function refreshJob(event, regions, context) {
+  if (event.name) {
+    const [region] = regions;
+    const r = await (await serverOf(region)).refresh(envFor(region), event.name, { claimed: !!event.claimed, force: !!event.force });
+    return { [`${region.id} ${event.name}`]: r.text ? { kB: r.kB } : r };
   }
-  return pool(tasks, AT_ONCE, context);
+  return pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).refreshRegion(envFor(region), { force: !!event.force }) })), 1, context);
 }
 
 // Each region's nightly run (scorecard snapshot, observations, corrections), two regions at a time
 const nightlyJob = (regions, context) =>
   pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).nightly(envFor(region)) })), 2, context);
+const JOBS = { refresh: refreshJob, nightly: (event, regions, context) => nightlyJob(regions, context) };
 
 const TEXT = /^(text\/|application\/(json|javascript|geo\+json|xml))/;
 const notFound = { statusCode: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'Not found' };
 
 export const handler = async (event, context) => {
-  const job = event.job || (event.forecasts ? 'forecasts' : event.nightly ? 'nightly' : null);
-  if (job) {
-    const regions = regionsFor(event.region);
-    const report = job === 'forecasts' ? await forecastsJob(regions, context) : await nightlyJob(regions, context);
-    console.log(job, JSON.stringify(report));
+  if (event.job) {
+    if (!JOBS[event.job]) throw new Error(`no job "${event.job}" (jobs: ${Object.keys(JOBS).join(', ')})`);
+    const report = await JOBS[event.job](event, regionsFor(event.region), context);
+    console.log(event.job, JSON.stringify(report));
     return report;
   }
 
@@ -136,7 +182,7 @@ export const handler = async (event, context) => {
   const raw = event.rawPath || '/';
   const region = REGIONS.find(r => raw.startsWith(`${r.path}/`));
   const at = region ? raw.slice(region.path.length) : '';
-  if (!region || !/^\/(api|photo)\//.test(at)) return notFound;
+  if (!region || !/^\/(api|fc|photo)\//.test(at)) return notFound;
   const method = event.requestContext?.http?.method || 'GET';
   const url = `https://${HOST}${at}${event.rawQueryString ? `?${event.rawQueryString}` : ''}`;
   const { handle } = await serverOf(region);

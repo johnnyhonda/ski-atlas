@@ -2,8 +2,8 @@
 // A region: pages and scripts through Vite (edits show on reload), the public layers as files, and
 // /api/*, /photo/* and /sw.js through core/server, the same code the Lambda runs. Its store is files
 // under .build/<site>/store/ instead of S3, so the scorecard starts empty until you run the nightly
-// job (`curl -X POST localhost:8787/__nightly`). The forecast files (fc/<id>.json) appear after
-// `curl -X POST localhost:8787/__forecasts`, under .build/<site>/fc/; until then pages ask the sources.
+// job (`curl -X POST localhost:8787/__nightly`). The data files (fc/<name>.json) are made on request, as on
+// AWS, under .build/<site>/fc/; `curl -X POST localhost:8787/__refresh` remakes every expired one.
 // yarn serve <site> [--port 8787]: the same, but serving the built files (yarn build first): what the
 // bucket will serve, minified and hashed.
 // The home and landing pages have no server code: their built folders are served as files.
@@ -61,32 +61,45 @@ async function apiServer(site: RegionSite) {
         outfile: bundle, bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "warning",
         plugins: [serverVirtuals(site)],
     });
-    const { handle, nightly, forecasts } = await import(`${pathToFileURL(bundle).href}?t=${Date.now()}`);
+    const { handle, nightly, refresh, refreshRegion } = await import(`${pathToFileURL(bundle).href}?t=${Date.now()}`);
     const swFile = path.join(site.outDir, "sw.js");
     const fcDir = path.join(repoRoot, ".build", site.id, "fc");
+    const fcFile = (name: string) => path.join(fcDir, `${path.basename(name)}.json`);
+    // the lock and Open-Meteo count live as long as the dev server
+    const claims = new Map<string, number>();
+    let calls = 0;
     const env = {
-        forecasts: { async put(name: string, body: string) { fs.mkdirSync(fcDir, { recursive: true }); fs.writeFileSync(path.join(fcDir, path.basename(name)), body); } },
+        files: {
+            async get(name: string) {
+                const file = fcFile(name);
+                return fs.existsSync(file) ? { text: fs.readFileSync(file, "utf8"), at: fs.statSync(file).mtimeMs } : null;
+            },
+            async put(name: string, text: string) { fs.mkdirSync(fcDir, { recursive: true }); fs.writeFileSync(fcFile(name), text); },
+        },
+        async claim(name: string, seconds: number) {
+            if ((claims.get(name) ?? 0) > Date.now()) return false;
+            claims.set(name, Date.now() + seconds * 1000);
+            return true;
+        },
+        async release(name: string) { claims.delete(name); },
+        // in this process, after the answer (the Lambda starts a separate run instead)
+        async later(name: string) {
+            setImmediate(() => refresh(env, name, { claimed: true }).catch((e: Error) => console.error(`refresh ${name}: ${e.message}`)));
+        },
+        budget: { spent: async () => calls, async spend(n: number) { calls += n; } },
         store: fileStore(path.join(repoRoot, ".build", site.id, "store")),
         cache: fileStore(path.join(repoRoot, ".build", site.id, "cache")),
         version: "dev",
         readSw: async () => fs.existsSync(swFile) ? fs.readFileSync(swFile, "utf8") : fs.readFileSync(path.join(coreDir, "web", "sw.js"), "utf8"),
     };
     return async (req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> => {
-        if (url.pathname === "/__nightly" && req.method === "POST") {
+        const job = { "/__nightly": () => nightly(env), "/__refresh": () => refreshRegion(env, { force: url.searchParams.has("force") }) }[url.pathname];
+        if (job && req.method === "POST") {
             res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify(await nightly(env), null, 2));
+            res.end(JSON.stringify(await job(), null, 2));
             return true;
         }
-        if (url.pathname === "/__forecasts" && req.method === "POST") {
-            res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify(await forecasts(env), null, 2));
-            return true;
-        }
-        if (url.pathname.startsWith("/fc/")) {
-            sendFile(req, res, staticFile(fcDir, url.pathname.slice(4)));
-            return true;
-        }
-        if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/photo/") || url.pathname === "/sw.js") {
+        if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/fc/") || url.pathname.startsWith("/photo/") || url.pathname === "/sw.js") {
             const r: Response = await handle(new Request(url, { method: req.method === "HEAD" ? "GET" : req.method }), env);
             res.writeHead(r.status, Object.fromEntries(r.headers));
             res.end(req.method === "HEAD" ? undefined : Buffer.from(await r.arrayBuffer()));

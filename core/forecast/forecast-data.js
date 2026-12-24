@@ -98,6 +98,16 @@ const directionAt = (calib, model, sector) => (sector && calib?.direction_multip
 const HOURLY_VARS = ['precipitation', 'temperature_2m', 'temperature_700hPa', 'apparent_temperature', 'relative_humidity_2m',
   'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'cloud_cover', 'freezing_level_height',
   'wind_direction_700hPa', 'wind_speed_700hPa'];
+// What one request counts as against Open-Meteo's free 10,000 calls a day (https://open-meteo.com/en/pricing):
+// variables / 10 (at least 1) × days / 14 (at least 1); the days are the forecast and the day before. How
+// it counts ensemble members isn't stated, so ensembles are counted as if each member were a model (51
+// ECMWF + 31 GEFS), the high end. Read by the server's daily ceiling and by `yarn budget`.
+const OM_DAYS = Math.max(1, (DAYS + 2) / 14);
+export const OM_WEIGHT = {
+  det: Math.max(1, HOURLY_VARS.length * MODELS.length / 10) * OM_DAYS,
+  ens: Math.max(1, 2 * 82 / 10) * OM_DAYS,
+  ensLow: Math.max(1, 2 * ENSEMBLES.length / 10) * OM_DAYS,
+};
 
 
 // ---------- time ----------
@@ -255,16 +265,18 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
   return fetchDirect(r, cacheKey);
 }
 
-// The site's finished forecast for a point (server/index.js forecasts: the scheduled job asks every
-// source once an hour, runs build() and saves the result as <region path>/fc/<id>.json). Used while it's
-// under FILE_MAX_H hours old; it comes with the alerts, discussion and SNOTEL readings the page shows.
-// Twice the schedule's interval and an hour more, so one missed run doesn't send everyone to the sources
-export const FILE_MAX_H = 2 * SITE.schedule.forecastsEveryH + 1;
-// One of the scheduled files (fc/<name>.json), or null when it's missing or older than FILE_MAX_H
+// The site's finished forecast for a point (<region path>/fc/<id>.json, made by the server when asked:
+// core/server/files.js), with the alerts, discussion and SNOTEL readings the page shows. The server serves
+// an expired file for up to freshness.staleH hours while it remakes it, so a file older than that (and an
+// hour's grace) means the server can't get a new one: the page then asks the sources itself.
+export const FILE_MAX_H = SITE.freshness.staleH + 1;
+// One of the data files (fc/<name>.json), or null when it's missing or older than FILE_MAX_H. Waits up to
+// 55 s: a file nobody has asked for lately is made while the first visitor waits (a few seconds; the
+// avalanche files up to a minute, avalanche.org's map layer being slow), and CloudFront gives up at 60.
 export async function siteFile(name) {
   if (!OM_PROXY) return null;
   try {
-    const f = await getJSON(`fc/${name}.json`, 5000);
+    const f = await getJSON(`fc/${name}.json`, 55000);
     return Date.now() - Date.parse(f.at) < FILE_MAX_H * 3600e3 ? f : null;
   } catch { return null; }
 }

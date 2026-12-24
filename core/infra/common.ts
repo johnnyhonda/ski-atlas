@@ -31,5 +31,3 @@ const code = (file: string, tokens: Record<string, string>) =>
 export const viewerRequestCode = (canonical: string, redirects: Record<string, string>, home: string) =>
     code("viewer-request.js", { __CANONICAL_HOST__: canonical, __REDIRECTS__: JSON.stringify(redirects), __HOME__: home });
 
-/** An old address's function: everything redirects (or moves its saved data) to target (core/infra/legacy-redirect.js) */
-export const legacyRedirectCode = (target: string) => code("legacy-redirect.js", { __TARGET__: target });

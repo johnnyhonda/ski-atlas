@@ -8,25 +8,41 @@ export default defineDomain({
   domain: "skieratlas.com",
   name: "Skier Atlas",
   description: "Snowfall forecasts, avalanche conditions and backcountry terrain maps for skiers, region by region.",
-  aliases: ["www.skieratlas.com"],
+  // Other names, each answered with a 301 to the domain under its path (the rest of the address kept):
+  // www, and coloradoskiatlas.com, the Colorado atlas's name until 2026-12-24
+  redirects: {
+    "www.skieratlas.com": "",
+    "coloradoskiatlas.com": "/colorado",
+    "www.coloradoskiatlas.com": "/colorado",
+  },
   repo: "https://github.com/johnnyhonda/ski-atlas",
   atlases: ["colorado"],
-  // Each source is asked once per forecast point on this schedule, however many people visit.
-  // `yarn budget` totals the requests per day for every point on the domain.
-  schedule: {
-    forecastsEveryH: 1,
+  // Data is fetched when someone asks for it, never on a timer: a region's forecast files are remade on
+  // the first request after they expire, once, however many people ask (core/server/files.js). Nobody
+  // looking means no requests to the sources. `yarn budget` shows the most this can ever ask of them.
+  freshness: {
+    // a point's forecast file (models, NWS grid, alerts, discussion): Open-Meteo updates hourly
+    forecastH: 1,
     // Open-Meteo makes its ensembles every 6 hours, so asking more often gets the same runs
-    ensemblesEveryH: 6,
+    ensemblesH: 6,
     // SNOTEL's readings shown are daily
-    snotelEveryH: 3,
-    // the job's requests in flight at once, across every region (about 1 s each: ~4 a second at most)
+    snotelH: 3,
+    // avalanche.json and zones.json: centers publish once a day, sometimes updated
+    avalancheH: 1,
+    // an expired file younger than this is served at once while it's remade; older, the visitor waits
+    // for the new one (a few seconds)
+    staleH: 6,
+    // Open-Meteo's free tier is 10,000 calls a day: past this many, files stay as they are until tomorrow
+    // (UTC), leaving room for the nightly run and the pages' own fallbacks
+    openMeteoPerDay: 8000,
+    // `yarn refresh`: a region's files remade this many at a time
     atOnce: 4,
   },
   aws: {
     profile: "johnnyhonda",
     accountId: "972624194391",
     region: "us-east-1",
-    zones: { "skieratlas.com": "Z10251023D85L9GZ6E86C", "coloradoskiatlas.com": "Z0034574QVE49BWFL3U0", "johnnyhonda.com": "Z3VAJESJZY4D01" },
+    zones: { "skieratlas.com": "Z10251023D85L9GZ6E86C", "coloradoskiatlas.com": "Z0034574QVE49BWFL3U0" },
     // The stack, project and site bucket keep the names they were created with as Colorado's landing
     // page, so the distribution that owns the domain carries on
     project: "colorado-bc-atlas",

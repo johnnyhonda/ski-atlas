@@ -1,7 +1,7 @@
 // CloudFront viewer-request function (cloudfront-js-2.0) for the domain (skieratlas.com): every site's files
 // in one bucket under its path: the home page at /, an atlas at /<atlas>/, a region at /<atlas>/<region>/.
 // (A region's /api, /photo and /fc go to the Lambda or the data bucket without this function.)
-// 1. Other names (REDIRECTS: the domain's aliases, and old names from legacy.config.ts) answer with a
+// 1. Other names (REDIRECTS: domain.config.ts redirects) answer with a
 //    permanent redirect to the same path on the domain, placed under the name's path if it has one
 //    (coloradoskiatlas.com/img/og.jpg -> skieratlas.com/colorado/img/og.jpg), so old links keep working.
 // 2. / is the home page, or with one atlas (HOME) a temporary redirect to it.

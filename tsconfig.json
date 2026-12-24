@@ -24,8 +24,7 @@
     "core/server/*.js",
     "atlases/**/*.ts",
     "test/**/*.ts",
-    "domain.config.ts",
-    "legacy.config.ts"
+    "domain.config.ts"
   ],
   // the region template is copied into atlases/ before it's compiled (yarn new-region)
   "exclude": ["core/templates"]

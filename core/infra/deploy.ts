@@ -1,12 +1,11 @@
-// The AWS side: the domain's one stack (core/infra/domain-site.ts), which serves every site, and the old
-// per-region stacks that only redirect their old names (core/infra/legacy-site.ts, legacy.config.ts).
+// The AWS side: the domain's one stack (core/infra/domain-site.ts), which serves every site.
 //   yarn preview|deploy [<site>|all]   build the site(s) (default all) and the Lambda (every region),
 //                                      upload changed files under each site's path, update the stack
-//   yarn forecasts|nightly [<region>]  run a scheduled job now, for every region or one
+//   yarn refresh [<region> [<file>]] [--force]   remake expired data files now (all regions, one, one file)
+//   yarn nightly [<region>]            run the nightly job now, for every region or one
 //   yarn logs [--follow]               the Lambda's logs
 //   yarn kv-put <region> <bulk.json>   write entries to a region's store
 //   yarn teardown                      take the domain offline (buckets kept)
-//   yarn legacy preview|deploy|teardown <region>   one old per-region stack
 //   yarn pulumi <args>                 the pinned Pulumi CLI
 // Local only (there is no CI): AWS credentials come from the profile in domain.config.ts, Pulumi's token
 // from .env at the repo root.
@@ -17,12 +16,10 @@ import * as readline from "node:readline/promises";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { buildLambda, buildSite } from "../build/build.ts";
-import { type Site, listRegions, listSites, loadAll, loadLegacy, loadSite, sitePath } from "../build/site.ts";
-import { regionUrl } from "../config.ts";
+import { type Site, listRegions, listSites, loadAll, loadSite, sitePath } from "../build/site.ts";
 import { printBudget } from "./budget.ts";
 import { domainProgram } from "./domain-site.ts";
 import { setupEnv } from "./env.ts";
-import { legacyProgram } from "./legacy-site.ts";
 import { runPulumi, selectStack, streamOutput } from "./pulumi.ts";
 import { type SiteFile, type SyncScope, invalidate, listSiteFiles, siteVersion, stampServiceWorker, syncSite } from "./sync.ts";
 
@@ -46,7 +43,7 @@ async function built(site: Site): Promise<SiteFile[]> {
 async function domainStack(enabled = true) {
     const { domain, atlases } = await loadAll();
     const lambdaDir = await buildLambda(await listRegions());
-    const program = domainProgram({ domain, atlases: atlases.map(a => a.atlas), legacy: await loadLegacy(), lambdaDir, enabled });
+    const program = domainProgram({ domain, atlases: atlases.map(a => a.atlas), lambdaDir, enabled });
     return selectStack(domain.aws, domain.aws.region, program);
 }
 
@@ -77,13 +74,16 @@ async function deploy([arg]: string[]) {
     console.log(`Done: https://${domain.domain}/ (distribution ${distributionId})`);
 }
 
-// Run a scheduled job now and print its report: the forecast files (on the domain's schedule) or the
-// nightly run (12:30 UTC), for every region or one
-const invokeJob = (job: "forecasts" | "nightly") => async ([region]: string[]) => {
+// Run a Lambda job now and print its report: remake data files (`refresh [<region> [<file>]] [--force]`) or
+// the nightly run (12:30 UTC), for every region or one
+const invokeJob = (job: "refresh" | "nightly") => async (args: string[]) => {
     const { domain } = await loadAll();
+    const force = args.includes("--force");
+    const [region, name] = args.filter(a => a !== "--force");
     if (region) await loadSite(region);
     const lambda = new LambdaClient({});
-    const r = await lambda.send(new InvokeCommand({ FunctionName: domain.aws.functionName, Payload: JSON.stringify({ job, ...(region ? { region } : {}) }) }));
+    const payload = { job, ...(region ? { region } : {}), ...(name ? { name } : {}), ...(force ? { force } : {}) };
+    const r = await lambda.send(new InvokeCommand({ FunctionName: domain.aws.functionName, Payload: JSON.stringify(payload) }));
     const out = Buffer.from(r.Payload ?? []).toString("utf8");
     if (r.FunctionError) throw new Error(`${job} failed: ${out}`);
     console.log(JSON.stringify(JSON.parse(out), null, 2));
@@ -127,25 +127,8 @@ async function teardown(args: string[]) {
     console.log("Torn down. `yarn deploy` brings it back.");
 }
 
-// yarn legacy preview|deploy|teardown <region>: one old per-region stack
-async function legacy([action, id, ...args]: string[]) {
-    const legacyConfig = await loadLegacy();
-    const old = legacyConfig.regions.find(r => r.site === id);
-    if (!["preview", "deploy", "teardown"].includes(action) || !old) {
-        throw new Error(`usage: yarn legacy preview|deploy|teardown <${legacyConfig.regions.map(r => r.site).join("|") || "no old regions left"}>`);
-    }
-    const site = await loadSite(old.site);
-    if (site.kind !== "region") throw new Error(`${id} is not a region`);
-    const enabled = action !== "teardown";
-    if (!enabled) await confirm(`Take ${old.hosts.join(", ")} offline (buckets kept).`, old.hosts[0], args);
-    const target = regionUrl(site.domain, site.atlas, site.region).slice(0, -1);
-    const stack = await selectStack(old, site.domain.aws.region, legacyProgram(site.domain, old, target, enabled));
-    if (action === "preview") await stack.preview({ ...streamOutput, diff: true });
-    else await stack.up(streamOutput);
-}
-
 const commands: Record<string, (args: string[]) => Promise<void>> = {
-    preview, deploy, forecasts: invokeJob("forecasts"), nightly: invokeJob("nightly"), logs, "kv-put": kvPut, teardown, legacy,
+    preview, deploy, refresh: invokeJob("refresh"), nightly: invokeJob("nightly"), logs, "kv-put": kvPut, teardown,
     budget: () => printBudget(),
     pulumi: args => runPulumi(args),
 };

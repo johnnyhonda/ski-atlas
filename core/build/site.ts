@@ -3,7 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import { type AtlasConfig, type DomainConfig, type LegacyConfig, type RegionConfig, type SiteConfig, regionPath } from "../config.ts";
+import { type AtlasConfig, type DomainConfig, type RegionConfig, type SiteConfig, regionPath } from "../config.ts";
 
 export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 export const atlasesDir = path.join(repoRoot, "atlases");
@@ -43,7 +43,6 @@ export interface LoadedAtlas { atlas: AtlasConfig; atlasDir: string; regions: Re
 const load = async <T>(file: string): Promise<T> => (await import(pathToFileURL(file).href)).default as T;
 
 export const loadDomain = () => load<DomainConfig>(path.join(repoRoot, "domain.config.ts"));
-export const loadLegacy = () => load<LegacyConfig>(path.join(repoRoot, "legacy.config.ts"));
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -132,7 +131,7 @@ export async function loadSite(id: string): Promise<Site> {
     atlas: { ...atlasPublic, domain: domain.domain, repo: domain.repo },
     region: regionPublic,
     path: regionPath(atlas, region),
-    schedule: domain.schedule,
+    freshness: domain.freshness,
     siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),
   };
   return { kind: "region", id, domain, atlas, region, atlasDir, regionDir: path.join(atlasDir, "regions", regionId), config, outDir };
