@@ -87,6 +87,7 @@ async function apiServer(site: RegionSite) {
             setImmediate(() => refresh(env, name, { claimed: true }).catch((e: Error) => console.error(`refresh ${name}: ${e.message}`)));
         },
         budget: { spent: async () => calls, async spend(n: number) { calls += n; } },
+        sources: fileStore(path.join(repoRoot, ".build", "_domain", "sources")),
         store: fileStore(path.join(repoRoot, ".build", site.id, "store")),
         cache: fileStore(path.join(repoRoot, ".build", site.id, "cache")),
         version: "dev",

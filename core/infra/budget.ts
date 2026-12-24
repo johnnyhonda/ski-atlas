@@ -29,18 +29,26 @@ export async function printBudget() {
   const { OM_WEIGHT } = await engine(regions[0]);
   const f = domain.freshness;
   const per = (everyH: number) => 24 / everyH;
-  const points = regions.flatMap(r => JSON.parse(fs.readFileSync(path.join(r.regionDir, "public", "data", "resorts.json"), "utf8")).resorts as { nws: string }[]);
+  const byRegion = regions.map(r => JSON.parse(fs.readFileSync(path.join(r.regionDir, "public", "data", "resorts.json"), "utf8")).resorts as { nws: string; nwsZones?: string[] }[]);
+  const points = byRegion.flat();
   const offices = new Set(points.map(p => p.nws.split("/")[0])).size;
-  const centers = regions.reduce((n, r) => n + r.region.avalancheCenters.length, 0);
+  // alerts: one request per region for points with nwsZones, one per point without (server/index.js alertsFor)
+  const alerts = byRegion.reduce((n, pts) => n + pts.filter(p => !p.nwsZones?.length).length + (pts.some(p => p.nwsZones?.length) ? 1 : 0), 0);
+  const centers = new Set(regions.flatMap(r => r.region.avalancheCenters)).size;
 
-  const det = points.length * per(f.forecastH), ens = points.length * per(f.ensemblesH);
-  const low = Math.round(det * OM_WEIGHT.det + ens * OM_WEIGHT.ensLow), high = Math.round(det * OM_WEIGHT.det + ens * OM_WEIGHT.ens);
+  // Open-Meteo per point (server/index.js forecastFile): NBM with each file, the global models and the
+  // ensembles as often as they change upstream
+  const fast = points.length * per(f.forecastH), global = points.length * per(f.globalModelsH), ens = points.length * per(f.ensemblesH);
+  const models = fast * OM_WEIGHT.fast + global * OM_WEIGHT.global;
+  const low = Math.round(models + ens * OM_WEIGHT.ensLow), high = Math.round(models + ens * OM_WEIGHT.ens);
+  // an avalanche file lasts avalancheH, less when a forecast ends: about two more remakes a day
+  const avyFiles = per(f.avalancheH) + 2;
   const rows: [string, string][] = [
-    ["Open-Meteo requests", `${Math.round(det + ens)} (models every ${f.forecastH} h, ensembles every ${f.ensemblesH} h, per point)`],
+    ["Open-Meteo requests", `${Math.round(fast + global + ens)} (per point: NBM every ${f.forecastH} h, the global models every ${f.globalModelsH} h, ensembles every ${f.ensemblesH} h)`],
     ["Open-Meteo calls, as it counts them", `about ${low.toLocaleString()}–${high.toLocaleString()}; capped at ${f.openMeteoPerDay.toLocaleString()} of its free ${OPEN_METEO_DAILY.toLocaleString()}`],
-    ["NWS (api.weather.gov)", `${Math.round((points.length * 2 + offices * 2) * per(f.forecastH))} (grid and alerts per point, discussion per office)`],
-    ["SNOTEL (USDA)", `${Math.round(points.length * per(f.snotelH))}`],
-    ["avalanche.org", `about ${Math.round(centers * (per(f.avalancheH) * 2 + AVY_HISTORY_DAYS))} (each center's map and forecasts)`],
+    ["NWS (api.weather.gov)", `${Math.round((points.length + alerts + offices) * per(f.forecastH))} (grid per point, alerts per region, discussion per office)`],
+    ["SNOTEL (USDA)", `${Math.round(regions.length * per(f.snotelH))} (all of a region's stations in one request)`],
+    ["avalanche.org", `about ${Math.round(centers * (avyFiles * 2 + AVY_HISTORY_DAYS))} (each center's map and forecasts)`],
   ];
   console.log(`\nMost requests per day, if every file were asked for as soon as it expired: ${regions.length} regions, ${points.length} forecast points, ${offices} NWS offices`);
   for (const [k, v] of rows) console.log(`  ${k.padEnd(36)} ${v}`);

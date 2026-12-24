@@ -24,8 +24,10 @@ const ENSEMBLE_FROM_DAY = 5;
 // much warmer and colder.
 const TEMP_SPREAD_F = 1.8;
 
+// fast: updated every hour upstream, so the server asks for it with every forecast file; the others get new
+// runs every 6–12 hours and are asked for every freshness.globalModelsH (server/index.js forecastFile)
 export const MODELS = [
-  { id: 'ncep_nbm_conus', name: 'NBM', long: 'NOAA National Blend of Models', color: 'var(--s1)' },
+  { id: 'ncep_nbm_conus', name: 'NBM', long: 'NOAA National Blend of Models', color: 'var(--s1)', fast: true },
   { id: 'ecmwf_ifs025', name: 'ECMWF', long: 'European model (IFS 0.25°)', color: 'var(--s2)' },
   { id: 'gfs_global', name: 'GFS', long: 'NOAA Global Forecast System', color: 'var(--s3)' },
   { id: 'gem_seamless', name: 'GEM', long: 'Canadian model (2.5 km HRDPS for the first two days)', color: 'var(--s4)' },
@@ -103,8 +105,12 @@ const HOURLY_VARS = ['precipitation', 'temperature_2m', 'temperature_700hPa', 'a
 // it counts ensemble members isn't stated, so ensembles are counted as if each member were a model (51
 // ECMWF + 31 GEFS), the high end. Read by the server's daily ceiling and by `yarn budget`.
 const OM_DAYS = Math.max(1, (DAYS + 2) / 14);
+const omModels = n => Math.max(1, HOURLY_VARS.length * n / 10) * OM_DAYS;
+const FAST = MODELS.filter(m => m.fast), GLOBAL = MODELS.filter(m => !m.fast);
 export const OM_WEIGHT = {
-  det: Math.max(1, HOURLY_VARS.length * MODELS.length / 10) * OM_DAYS,
+  det: omModels(MODELS.length),        // every model in one request (the page's)
+  fast: omModels(FAST.length),         // the server's two: the hourly models, and the global ones
+  global: omModels(GLOBAL.length),
   ens: Math.max(1, 2 * 82 / 10) * OM_DAYS,
   ensLow: Math.max(1, 2 * ENSEMBLES.length / 10) * OM_DAYS,
 };
@@ -193,11 +199,33 @@ function omQuery(extra, point = POINT) {
   return q.toString();
 }
 
-// The two Open-Meteo queries a point's forecast is made from: the models (det) and their ensembles. The
-// server builds the same ones for its copy (server/index.js openMeteo), so the page only names the point.
+// The Open-Meteo queries a point's forecast is made from: the models (det) and their ensembles. The server
+// asks for the models in two parts, the hourly ones (fast) and the global ones (global), each as often as
+// it changes, and joins them (joinModels) into what det gives.
+const MODELS_OF = { det: MODELS, fast: FAST, global: GLOBAL };
 export const forecastQuery = (kind, pt) => kind === 'ensemble'
   ? omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), past_days: 1 }, pt)
-  : omQuery({ hourly: HOURLY_VARS.join(','), models: MODELS.map(m => m.id).join(','), past_days: 1 }, pt);
+  : omQuery({ hourly: HOURLY_VARS.join(','), models: MODELS_OF[kind].map(m => m.id).join(','), past_days: 1 }, pt);
+
+// Model replies for parts of MODELS joined into one, as if all were asked at once: on the first reply's
+// hours (the parts may have been asked hours apart), each variable named <variable>_<model> as Open-Meteo
+// names them when several models are asked (a reply for one model leaves the model off)
+export function joinModels(parts) {
+  const time = parts[0].reply.hourly.time;
+  /** @type {Record<string, any>} */
+  const hourly = { time };
+  /** @type {Record<string, any>} */
+  const units = { time: parts[0].reply.hourly_units?.time };
+  for (const { reply, kind } of parts) {
+    const one = MODELS_OF[kind].length === 1 && MODELS_OF[kind][0].id;
+    const named = k => one && !k.endsWith(`_${one}`) ? `${k}_${one}` : k;
+    const at = new Map(reply.hourly.time.map((t, i) => [t, i]));
+    const rows = time.map(t => at.get(t));
+    for (const [k, v] of Object.entries(reply.hourly)) if (k !== 'time') hourly[named(k)] = rows.map(i => i == null ? null : v[i] ?? null);
+    for (const [k, v] of Object.entries(reply.hourly_units || {})) if (k !== 'time') units[named(k)] = v;
+  }
+  return { ...parts[0].reply, hourly, hourly_units: units };
+}
 
 // Pages served by the site (not opened from a file) can read its data files (siteFile)
 const ON_SITE = typeof document !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -322,7 +350,10 @@ export function build({ data, errors }) {
   const calib = data.calib;
   const det = data.det?.hourly;
   if (!det) throw new Error(`Model forecast unavailable${errors?.det ? ` (${errors.det})` : ''}`);
-  const M2FT = data.det.hourly_units?.freezing_level_height === 'm' ? 3.28084 : 1;
+  // Freezing levels come in feet when asked in inches and mph (omQuery), as each model's unit says; in
+  // meters otherwise
+  const units = data.det.hourly_units || {};
+  const toFt = m => (units[`freezing_level_height_${m.id}`] ?? units.freezing_level_height) === 'm' ? 3.28084 : 1;
 
   // Open-Meteo answers in the time zone it was asked for, which is the resort's
   const tz = data.det.timezone || TZ;
@@ -383,7 +414,7 @@ export function build({ data, errors }) {
         water: g('precipitation'), tempRaw: g('temperature_2m'), temp700F: g('temperature_700hPa'),
         app: g('apparent_temperature'), rh: g('relative_humidity_2m'), ws: g('wind_speed_10m'),
         wd: g('wind_direction_10m'), wg: g('wind_gusts_10m'), cc: g('cloud_cover'),
-        fz: g('freezing_level_height') == null ? null : g('freezing_level_height') * M2FT,
+        fz: g('freezing_level_height') == null ? null : g('freezing_level_height') * toFt(m),
       };
       x.tempF = x.tempRaw == null ? null : x.tempRaw + bias;
       if (x.app != null) x.app += bias;

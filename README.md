@@ -86,7 +86,7 @@ regions or atlases changes no infrastructure:
 | `/*/photo/*` | a saved aerial tile in the data bucket, else the Lambda, which fetches it once and saves it |
 
 The data bucket holds every region under its path: `kv/` (the region's record: scorecard history,
-corrections), `cache/` (working copies, remake locks, the daily Open-Meteo count) and `public/` (data
+corrections), `cache/` (working copies, remake locks, the shared source copies, the daily Open-Meteo count) and `public/` (data
 files and aerial tiles). CloudFront reads only `public/`.
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
 
@@ -102,9 +102,16 @@ visit.
   request from its copy. Nobody looking at a region means no requests to its sources: nights, summer and
   little-used regions cost nothing.
 - **Expiry is the rate limit.** A file is remade at most once per lifetime, under a lock, however many
-  people ask: `domain.config.ts` `freshness` (forecasts 1 h, ensembles 6 h, SNOTEL 3 h, avalanche 1 h).
-  An expired file up to `staleH` old is served at once while it's remade; older, the visitor waits a
-  few seconds. The worst case, every file asked for as soon as it expires, is a fixed amount per point.
+  people ask: `domain.config.ts` `freshness` (forecasts 1 h; avalanche files 3 h, or sooner when a
+  forecast in them ends). An expired file up to `staleH` old is served at once while it's remade; older,
+  the visitor waits a few seconds. The worst case, every file asked for as soon as it expires, is a
+  fixed amount per point.
+- **Each source is asked as often as it changes, and once for everything that needs it.** What the
+  files' makers ask is kept in one cache for the whole domain (`core/server/sources.js`), keyed by what
+  was asked: NBM, updated hourly, with each forecast file; the global models (ECMWF, GFS, GEM) every
+  `globalModelsH` (3 h); ensembles every 6 h. Per region, SNOTEL for all its stations comes in one request
+  every 3 h, and NWS alerts for all its points' zones (`resorts.json` `nwsZones`) in one request.
+  Discussions are fetched once per NWS office, and avalanche maps once per center and day.
 - **Open-Meteo has a hard daily ceiling** across every region (`freshness.openMeteoPerDay`, under its free
   10,000). Past it, files stay as they are until the next UTC day.
 - **`yarn budget` shows the worst case**, and `yarn preview` prints it before each deploy.
@@ -130,7 +137,8 @@ Config and data only: no infrastructure changes.
    - `avalancheCenters`, most specific first (each must be in the atlas config)
    - `map.areas`, `map.photoBounds`, `bands.ft` (treeline), `terrain.boxes` and `terrain.areas`
    - `landing.bounds`, where the tile sits on the atlas map
-3. Fill `public/data/resorts.json`: each point's location, SNOTEL station and NWS grid. Then for each
+3. Fill `public/data/resorts.json`: each point's location, SNOTEL station and NWS grid. Then
+   `yarn tool <atlas>/<id> nws_zones.mjs` (each point's NWS zones, for its alerts), and for each
    point: `yarn tool <atlas>/<id> calibrate.py <point>`.
 4. Fill `tools/tours.json`, then run `terrain.py`, `resort_relief.py` and `home_topo.py` with `yarn tool`.
 5. Add the home tile photos to `public/logos/` (git-ignored). Strip EXIF first.

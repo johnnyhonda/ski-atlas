@@ -9,9 +9,9 @@
 //   readSw   () => the text of sw.js (local dev only: deploys upload a stamped sw.js with the site)
 //   photos   optional: put(key, bytes, cacheControl) keeps an aerial photo tile for good (the data
 //            bucket's photo/, which CloudFront reads first); absent locally
-//   cache    like store, for working copies a file's maker can always remake (<point>:ens and <point>:snotel,
-//            the last ensemble and SNOTEL replies: { at, data })
-//   files, claim, later, budget   the region's data files, made on request (core/server/files.js)
+//   cache    like store, for answers that can always be remade (a past day's avalanche answers)
+//   files, claim, release, later, budget   the region's data files, made on request (core/server/files.js)
+//   sources  the domain's copies of what the files' makers asked the sources (core/server/sources.js)
 //
 // Store keys:
 //   snap:<date>  forecast made that morning: per-day water/snow (as the page shows it: corrected blend,
@@ -26,9 +26,10 @@
 
 import SITE from 'virtual:site';
 import { calib, calibs, resortsCfg } from 'virtual:region-data';
-import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, TZ, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
-import { cache, shared } from './cache.js';
+import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, TZ, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
+import { cache } from './cache.js';
 import { refreshAll, refreshFile, serveFile } from './files.js';
+import { source } from './sources.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
 // Ridgetop wind stations, saved nightly (region.config.ts windStations, each with its reasons); the first
@@ -65,7 +66,7 @@ export async function handle(request, env) {
   if (url.pathname === '/api/zones') {
     const day = pastDay(url.searchParams.get('day'));
     if (!day) return dataJson(() => fileBody(env, 'zones'));
-    return storedJson(env, `zones-day:${day}`, () => avalancheZones(day));
+    return storedJson(env, `zones-day:${day}`, () => avalancheZones(env, day));
   }
   const fc = url.pathname.match(/^\/fc\/([a-z0-9-]+)\.json$/)?.[1];
   if (fc) return serveFile(env, FILES, fc);
@@ -140,16 +141,31 @@ export async function nightly(env) {
 //   fc/avalanche.json   each point's avalanche rating, 8-day history and ridgetop wind (as /api/avalanche)
 //   fc/zones.json       today's avalanche zones for the map (as /api/zones)
 // Pages read these first (forecast-data.js siteFile, avalanche.js, app.js) and ask a source themselves
-// only when a file can't be had. A new kind of file is one more entry here.
+// only when a file can't be had. A new kind of file is one more entry here. What the makers ask the
+// sources is shared through sources.js, each answer asked as often as it changes upstream.
 const F = SITE.freshness;
-const KEEP_H = 12;          // a kept ensemble or SNOTEL copy stands in for a failed request this long
+const KEEP_H = 12;          // a kept copy of a slow source stands in for a failed request this long
 
-/** A region's files: name -> { hours, openMeteo (its weight, for the daily ceiling), make(env) -> the file's body } */
+/** A region's files: name -> { hours, until?(body) -> when it expires sooner (ms), openMeteo (its most
+ *  Open-Meteo weight, for the daily ceiling), make(env) -> the file's body } */
 export const FILES = new Map([
-  ...resortsCfg.resorts.map(r => [r.id, { hours: F.forecastH, openMeteo: OM_WEIGHT.det, make: env => forecastFile(env, r) }]),
-  ['avalanche', { hours: F.avalancheH, make: env => avalancheFile(env) }],
-  ['zones', { hours: F.avalancheH, make: () => avalancheZones(dateOf(localKey(new Date()))) }],
+  ...resortsCfg.resorts.map(r => [r.id, { hours: F.forecastH, openMeteo: OM_WEIGHT.fast + OM_WEIGHT.global, make: env => forecastFile(env, r) }]),
+  ['avalanche', { hours: F.avalancheH, until: body => avyUntil(body, Object.values(body.points || {}).map(p => p?.zone?.end)), make: env => avalancheFile(env) }],
+  ['zones', { hours: F.avalancheH, until: body => avyUntil(body, (body.features || []).map(f => f.properties?.end)), make: env => avalancheZones(env, dateOf(localKey(new Date()))) }],
 ]);
+
+// An avalanche file expires when the first forecast in it ends, so the next day's shows once it's out. A
+// forecast that had already ended when the file was made (the next one wasn't out yet) is looked for
+// again in half an hour.
+const AVY_RETRY_H = 0.5;
+const utcMs = s => typeof s === 'string' ? Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`) : NaN;   // their times are UTC, unmarked
+function avyUntil(body, ends) {
+  const at = Date.parse(body.at);
+  const times = ends.map(utcMs).filter(Number.isFinite);
+  if (times.some(t => t <= at && t > at - 24 * 3600e3)) return at + AVY_RETRY_H * 3600e3;
+  const next = Math.min(...times.filter(t => t > at));
+  return Number.isFinite(next) ? next : null;
+}
 
 // Each point's avalanche answer, as /api/avalanche gives it, in one file the map and risk sheet read
 async function avalancheFile(env) {
@@ -159,27 +175,26 @@ async function avalancheFile(env) {
 }
 
 async function forecastFile(env, r) {
-  const pt = pointOf(r), today = dateOf(localKey(new Date(), pt.tz));
-  const get = async (url, ms = 20000) => {
-    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
-    if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
-    return res.json();
-  };
-  // Open-Meteo requests count against the domain's daily ceiling (files.js)
-  const om = (url, weight, ms) => get(url, ms).then(async j => { await env.budget.spend(weight); return j; });
+  const pt = pointOf(r), where = `${pt.lat},${pt.lon},${pt.elevM}`;
   const office = r.nws.split('/')[0];
+  // when Open-Meteo's forecast server fails, Previous Runs has the same latest run (forecast-data.js getForecast)
+  const models = kind => upstream(`${OM_UP.forecast}?${forecastQuery(kind, pt)}`)
+    .catch(e => upstream(`https://previous-runs-api.open-meteo.com/v1/forecast?${forecastQuery(kind, pt)}`).catch(() => { throw e; }))
+    .then(reply => ({ reply, kind }));
   const jobs = {
-    // when the forecast server fails, Previous Runs has the same latest run (forecast-data.js getForecast)
-    det: om(`${OM_UP.forecast}?${forecastQuery('det', pt)}`, OM_WEIGHT.det)
-      .catch(e => om(`https://previous-runs-api.open-meteo.com/v1/forecast?${forecastQuery('det', pt)}`, OM_WEIGHT.det).catch(() => { throw e; })),
-    ens: slowSource(env, `${r.id}:ens`, F.ensemblesH, () => om(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, OM_WEIGHT.ens, 30000)),
+    // NBM every time (hourly upstream), the global models every globalModelsH, joined as one reply. An old
+    // copy stands in only as long as an old file would be shown (staleH).
+    det: Promise.all([
+      source(env, `om-fast:${where}`, { hours: F.forecastH, keepH: F.staleH, weight: OM_WEIGHT.fast }, () => models('fast')),
+      source(env, `om-global:${where}`, { hours: F.globalModelsH, keepH: F.staleH, weight: OM_WEIGHT.global }, () => models('global')),
+    ]).then(joinModels),
+    ens: source(env, `om-ens:${where}`, { hours: F.ensemblesH, keepH: KEEP_H, weight: OM_WEIGHT.ens }, () => upstream(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
     nws: nwsCopy('grid', r),
-    alerts: nwsCopy('alerts', r),
+    alerts: alertsFor(env, r),
     // one discussion per NWS office, shared by its points
-    afd: shared(`afd:${office}`, F.forecastH * 3600e3, () => nwsCopy('afd', r)),
+    afd: source(env, `nws-afd:${office}`, { hours: F.forecastH, keepH: KEEP_H }, () => nwsCopy('afd', r)),
     corrections: r.id === PRIMARY ? env.store.get('corrections', 'json').catch(() => null) : Promise.resolve(null),
-    snotel: slowSource(env, `${r.id}:snotel`, F.snotelH, async () => trimSnotel(await get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${r.snotel.triplet}`
-      + `&elements=SNWD,WTEQ,PREC,TOBS&duration=DAILY&beginDate=${addDays(today, -31)}&endDate=${today}`, 30000))),
+    snotel: snotelFor(env, r),
   };
   const names = Object.keys(jobs);
   const settled = await Promise.allSettled(Object.values(jobs));
@@ -194,26 +209,43 @@ async function forecastFile(env, r) {
   return { v: FILE_VERSION, errors, built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel };
 }
 
-// A source asked only every `hours`: the kept copy in between (env.cache: working copies, not the
-// record), and for up to KEEP_H when the source fails
-async function slowSource(env, key, hours, fetchIt) {
-  const kept = await env.cache.get(key, 'json').catch(() => null);
-  const age = kept ? Date.now() - kept.at : Infinity;
-  if (age < hours * 3600e3) return kept.data;
-  try {
-    const data = await fetchIt();
-    await env.cache.put(key, JSON.stringify({ at: Date.now(), data }));
-    return data;
-  } catch (e) {
-    if (age < KEEP_H * 3600e3) return kept.data;
-    throw e;
-  }
+// A source's JSON, for the files' makers
+async function upstream(url, ms = 20000) {
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+  if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+  return res.json();
+}
+
+// SNOTEL: the last month's readings of every station the region's points use, in one request, each
+// point's file taking its own station's
+const SNOTEL_STATIONS = [...new Set(resortsCfg.resorts.map(r => r.snotel.triplet))];
+async function snotelFor(env, r) {
+  const today = dateOf(localKey(new Date()));
+  const all = await source(env, `snotel:${SITE.path}`, { hours: F.snotelH, keepH: KEEP_H }, async () => trimSnotel(await upstream(
+    `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${SNOTEL_STATIONS.join(',')}`
+    + `&elements=SNWD,WTEQ,PREC,TOBS&duration=DAILY&beginDate=${addDays(today, -31)}&endDate=${today}`, 30000)));
+  const mine = all.filter(st => st.stationTriplet === r.snotel.triplet);
+  if (!mine.length) throw new Error(`no readings from SNOTEL ${r.snotel.triplet}`);
+  return mine.map(({ data }) => ({ data }));
 }
 
 // SNOTEL's reply cut to what the pages read (forecast.js renderObserved, avalanche.js snotelDaily)
 const trimSnotel = j => j.map(st => ({
+  stationTriplet: st.stationTriplet,
   data: (st.data || []).map(e => ({ stationElement: { elementCode: e.stationElement.elementCode }, values: (e.values || []).map(v => ({ date: v.date, value: v.value })) })),
 }));
+
+// NWS alerts: the region's, in one request for every zone its points lie in (resorts.json nwsZones, from
+// `yarn tool <region> nws_zones.mjs`), each point's file taking those for its own place: an alert drawn as
+// an area, if the point is inside it, else one issued for the point's forecast zone or county. A point
+// without nwsZones asks for its own (alerts/active?point=).
+const ALERT_ZONES = [...new Set(resortsCfg.resorts.flatMap(r => Array.isArray(r.nwsZones) ? r.nwsZones : []))].sort();
+async function alertsFor(env, r) {
+  if (!Array.isArray(r.nwsZones) || !r.nwsZones.length) return nwsCopy('alerts', r);
+  const all = await source(env, `nws-alerts:${ALERT_ZONES.join(',')}`, { hours: F.forecastH, keepH: 2 * F.forecastH }, () => nwsCopy('zone-alerts'));
+  const pt = [r.point.lon, r.point.lat];
+  return { features: all.filter(a => a.geometry ? inRings(pt, a.geometry) : a.zones.some(z => r.nwsZones.includes(z))).map(({ properties }) => ({ properties })) };
+}
 
 // Today's forecast, kept small: days 1–8 only use the deterministic models, so no ensembles
 async function snapshot(env, today) {
@@ -555,9 +587,9 @@ async function cachedJson(request, path, maxAge, make) {
   return res;
 }
 
-// The NWS's grid, alerts or discussion for a point, for its forecast file: the same JSON, cut to the
-// fields the page uses (the grid: a few kB, not 200)
-async function nwsCopy(what, r) {
+// The NWS's grid, alerts or discussion for a point (or the region's alerts), for its forecast file: the
+// same JSON, cut to the fields the page uses (the grid: a few kB, not 200)
+async function nwsCopy(what, r = null) {
   const get = async url => {
     const res = await fetch(url, { headers: { ...UA, Accept: 'application/geo+json, application/ld+json' }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`${res.status} from api.weather.gov`);
@@ -568,9 +600,15 @@ async function nwsCopy(what, r) {
     const { snowLevel, snowfallAmount, probabilityOfPrecipitation, updateTime } = (await get(`${api}gridpoints/${r.nws}`)).properties;
     return { properties: { snowLevel, snowfallAmount, probabilityOfPrecipitation, updateTime } };
   }
+  const cut = ({ event, description, senderName, ends, expires }) => ({ event, description, senderName, ends, expires });
   if (what === 'alerts') {
     const { features } = await get(`${api}alerts/active?point=${r.point.lat},${r.point.lon}`);
-    return { features: features.map(({ properties: { event, description, senderName, ends, expires } }) => ({ properties: { event, description, senderName, ends, expires } })) };
+    return { features: features.map(f => ({ properties: cut(f.properties) })) };
+  }
+  // the region's (alertsFor): each alert with its area and the zones it was issued for
+  if (what === 'zone-alerts') {
+    const { features } = await get(`${api}alerts/active?zone=${ALERT_ZONES.join(',')}`);
+    return features.map(f => ({ properties: cut(f.properties), geometry: f.geometry || null, zones: f.properties.geocode?.UGC || [] }));
   }
   const list = await get(`${api}products/types/AFD/locations/${r.nws.split('/')[0]}`);
   const { productText, issuanceTime } = await get(list['@graph'][0]['@id']);
@@ -651,28 +689,20 @@ const avyLink = (center, f, lat, lon, day) => center.pointLink
   : httpsOr(f?.properties.link, center.home);
 
 // A day's layer for all the region's centers (the specific centers' features first, each tagged with its
-// center), kept in the response cache: 30 minutes for today, a day for past days
-async function avyLayer(day, today) {
-  const key = new Request(`https://cache.internal/avy-layer/${day}`);
-  const hit = await cache.match(key);
-  if (hit) return hit.json();
+// center), and the centers' forecasts that end on `day` (issued the afternoon before), keyed by every
+// forecast_zone id. Kept as sources (sources.js): today's for half an hour, a past day's for a month
+// (it doesn't change; asked for once that day is over, as today's copy may be from before an update).
+const avyKeep = (day, today) => day === today ? { hours: AVY_RETRY_H, keepH: 3, at: `${day}:today` } : { hours: 24 * 30, keepH: 24 * 30, at: day };
+async function avyLayer(env, day, today) {
+  const { at, ...opts } = avyKeep(day, today);
   // the map layer is slow (about 45 s for CAIC on 2026-12-24), so it gets a minute
-  const layers = await Promise.all(AVY_CENTERS.map(c => shared(AVY_LAYER(c.id, day), 1800e3, () => getJSON(AVY_LAYER(c.id, day), 60000))
+  const layers = await Promise.all(AVY_CENTERS.map(c => source(env, `avy-layer:${c.id}:${at}`, opts, () => getJSON(AVY_LAYER(c.id, day), 60000))
     .then(l => (l?.features || []).map(f => ({ ...f, properties: { ...f.properties, center: c.id } })))));
-  const body = { type: 'FeatureCollection', features: layers.flat() };
-  await cache.put(key, new Response(JSON.stringify(body), { headers: { 'cache-control': `public, max-age=${day === today ? 1800 : 86400}` } }));
-  return body;
+  return { type: 'FeatureCollection', features: layers.flat() };
 }
-// The centers' forecasts that end on `day` (issued the afternoon before), keyed by every forecast_zone id,
-// kept in the response cache like the layer: 30 minutes for today, a day for past days
-async function avyProducts(day) {
-  const key = new Request(`https://cache.internal/avy-products/${day}`);
-  const hit = await cache.match(key);
-  if (hit) return hit.json();
-  const byZone = await fetchAvyProducts(day);
-  const today = dateOf(localKey(new Date()));
-  await cache.put(key, new Response(JSON.stringify(byZone), { headers: { 'cache-control': `public, max-age=${day === today ? 1800 : 86400}` } }));
-  return byZone;
+async function avyProducts(env, day) {
+  const { at, ...opts } = avyKeep(day, dateOf(localKey(new Date())));
+  return source(env, `avy-products:${AVY_CENTERS.map(c => c.id).join(',')}:${at}`, opts, () => fetchAvyProducts(day));
 }
 async function fetchAvyProducts(day) {
   const lists = await Promise.all(AVY_CENTERS.map(c =>
@@ -710,9 +740,9 @@ const httpsOr = (link, other) => typeof link === 'string' && /^https:\/\//.test(
 const bandsOf = p => { const d = p?.danger?.find(x => x.valid_day === 'current') || p?.danger?.[0]; return d ? { below: rating(d.lower), near: rating(d.middle), above: rating(d.upper) } : null; };
 
 // Today's areas for the map: the layer's polygons with each area's name and ratings by band
-async function avalancheZones(day) {
+async function avalancheZones(env, day) {
   const today = dateOf(localKey(new Date()));
-  const [layer, prods] = await Promise.all([avyLayer(day, today), avyProducts(day)]);
+  const [layer, prods] = await Promise.all([avyLayer(env, day, today), avyProducts(env, day)]);
   return {
     type: 'FeatureCollection', day,
     features: (layer?.features || []).map(f => {
@@ -736,7 +766,7 @@ async function avalanche(env, asOf, lat = POINT.lat, lon = POINT.lon) {
   const end = asOf && /^\d{4}-\d{2}-\d{2}$/.test(asOf) && asOf <= today && asOf >= addDays(today, -365) ? asOf : today;
   const days = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(end, i - HISTORY_DAYS + 1));
   const pt = [lon, lat];
-  const [layers, prods] = await Promise.all([Promise.all(days.map(d => avyLayer(d, today).catch(() => null))), avyProducts(end).catch(() => ({}))]);
+  const [layers, prods] = await Promise.all([Promise.all(days.map(d => avyLayer(env, d, today).catch(() => null))), avyProducts(env, end).catch(() => ({}))]);
   const at = layers.map(l => l?.features?.find(f => inRings(pt, f.geometry)) || null);
   const history = days.map((date, i) => ({ date, rating: rating(at[i]?.properties.danger_level) }));
 

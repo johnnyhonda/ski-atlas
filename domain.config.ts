@@ -23,12 +23,16 @@ export default defineDomain({
   freshness: {
     // a point's forecast file (models, NWS grid, alerts, discussion): Open-Meteo updates hourly
     forecastH: 1,
+    // the global models (ECMWF, GFS, GEM) get new runs every 6–12 hours, so a forecast file asks for them
+    // at most this often and for NBM, which updates hourly, every time
+    globalModelsH: 3,
     // Open-Meteo makes its ensembles every 6 hours, so asking more often gets the same runs
     ensemblesH: 6,
     // SNOTEL's readings shown are daily
     snotelH: 3,
-    // avalanche.json and zones.json: centers publish once a day, sometimes updated
-    avalancheH: 1,
+    // avalanche.json and zones.json: centers publish once a day, sometimes updated; a file also expires
+    // when a forecast in it ends, so a new day's forecast shows as soon as it's out
+    avalancheH: 3,
     // an expired file younger than this is served at once while it's remade; older, the visitor waits
     // for the new one (a few seconds)
     staleH: 6,

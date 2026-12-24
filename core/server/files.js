@@ -33,15 +33,23 @@ const send = (text, seconds, status = 200) => new Response(text, {
   status, headers: { 'content-type': 'application/json', 'cache-control': seconds > 0 ? `public, max-age=${Math.round(seconds)}` : 'no-store' },
 });
 const ageOf = f => f ? Date.now() - f.at : Infinity;
+// How long a stored file lasts: its lifetime, or less when its body says it expires sooner (spec.until:
+// an avalanche file when a forecast in it ends)
+function lifeOf(spec, f) {
+  const life = spec.hours * H;
+  if (!f || !spec.until) return life;
+  let until = null;
+  try { until = spec.until(JSON.parse(f.text)); } catch { /* unreadable: its plain lifetime */ }
+  return Number.isFinite(until) ? Math.max(0, Math.min(life, until - f.at)) : life;
+}
 
-/** The answer to GET fc/<name>.json. files: Map of name -> { hours, openMeteo?, make(env) } */
+/** The answer to GET fc/<name>.json. files: Map of name -> { hours, until?(body), openMeteo?, make(env) } */
 export async function serveFile(env, files, name) {
   const spec = files.get(name);
   // the names are fixed by the region's config, so a wrong one can be cached as long as anything
   if (!spec) return send(JSON.stringify({ error: `No file ${name}` }), 3600, 404);
-  const life = spec.hours * H;
   const stored = await env.files.get(name);
-  const age = ageOf(stored);
+  const life = lifeOf(spec, stored), age = ageOf(stored);
   if (age < life) return send(stored.text, (life - age) / 1000);
   if (age < F.staleH * H) {
     if (await env.claim(name, LOCK_S)) await env.later(name).catch(e => console.log(`later ${name}: ${e.message || e}`));
@@ -50,12 +58,12 @@ export async function serveFile(env, files, name) {
   // missing or too old to show: make it now, or wait for whoever is making it
   /** @type {{ text?: string, kB?: number, skipped?: string, failed?: string }} */
   const made = await refreshFile(env, files, name).catch(e => ({ failed: String(e.message || e) }));
-  if (made.text) return send(made.text, life / 1000);
+  if (made.text) return send(made.text, lifeOf(spec, { text: made.text, at: Date.now() }) / 1000);
   if (made.skipped === 'busy') {
     for (const until = Date.now() + WAIT_MS; Date.now() < until;) {
       await new Promise(r => setTimeout(r, 1500));
       const f = await env.files.get(name);
-      if (ageOf(f) < life) return send(f.text, (life - ageOf(f)) / 1000);
+      if (f && ageOf(f) < lifeOf(spec, f)) return send(f.text, (lifeOf(spec, f) - ageOf(f)) / 1000);
     }
   }
   // pages read a file's age and go to the sources themselves when it's too old (forecast-data.js siteFile)
@@ -68,7 +76,10 @@ export async function serveFile(env, files, name) {
 export async function refreshFile(env, files, name, { claimed = false, force = false } = {}) {
   const spec = files.get(name);
   if (!spec) throw new Error(`no file ${name}`);
-  if (!force && !claimed && ageOf(await env.files.get(name)) < spec.hours * H) return { skipped: 'fresh' };
+  if (!force && !claimed) {
+    const f = await env.files.get(name);
+    if (ageOf(f) < lifeOf(spec, f)) return { skipped: 'fresh' };
+  }
   if (!claimed && !(await env.claim(name, LOCK_S))) return { skipped: 'busy' };
   if (spec.openMeteo && (await env.budget.spent()) + spec.openMeteo > F.openMeteoPerDay) return { skipped: 'budget' };
   const text = JSON.stringify({ ...(await spec.make(env)), at: new Date().toISOString() });

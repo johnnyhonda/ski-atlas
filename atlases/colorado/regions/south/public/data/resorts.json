@@ -5,6 +5,7 @@
     "point": "On each resort's OpenStreetMap ski-area outline, at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13, within 40 ft), nearest the outline's centre. Outlines: Wolf Creek way 530503256, Purgatory way 529997955, Telluride way 528965906, Silverton Mountain way 528964433, Crested Butte way 530521512, Monarch way 308152532",
     "snotel": "NRCS AWDB station list (stationTriplets=*:CO:SNTL), nearest active SNOTEL to each point, read 2026-12-23: Wolf Creek Summit, Cascade #2 (Purgatory), Red Mountain Pass (Silverton), Butte (Crested Butte), Porphyry Creek (Monarch). Telluride's nearest, Alta Lakes (1344), only began reporting in September 2025, too late for the calibration (which needs records from March 2024), so Telluride uses Red Mountain Pass, 11 km east across the ridge; its temperatures are the least local",
     "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-23. The San Juans and Crested Butte fall in Grand Junction's grid (GJT), Wolf Creek and Monarch in Pueblo's (PUB)",
+    "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
     "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
     "opening": "2026-27 opening days, read 2026-12-23: Wolf Creek Oct 31 (its snow report archive; closed Nov 1 by the Archuleta County flood evacuation and reopened weekends from Nov 14); Purgatory Nov 20 (scheduled, purgatory.ski event page and resort posts); Crested Butte Nov 25 (scheduled, Vail Resorts' announcement as reported by ColoradoBiz and Denver7); Monarch Nov 28 (skimonarch.com, Opening Day 2026/27); Telluride Dec 11 (OpenSnow's opening-day post and the resort's target date); Silverton Mountain Dec 31 (scheduled, start of the guided-only season, silvertonmountain.com/mountain/schedule)",
     "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials. Crested Butte (a Vail Resorts site) publishes only a 16 px favicon and draws its header logo with an icon font, so it shows initials",
@@ -17,6 +18,7 @@
       "point": { "lat": 37.4619, "lon": -106.7915, "ft": 11063 },
       "snotel": { "triplet": "874:CO:SNTL", "name": "Wolf Creek Summit", "ft": 10930, "lat": 37.47903, "lon": -106.80234, "km": 2.1 },
       "nws": "PUB/15,35",
+      "nwsZones": ["COZ068","COC079"],
       "opening": "2026-10-31",
       "site": "https://wolfcreekski.com", "logo": "logos/wolf-creek.png",
       "cams": {
@@ -35,6 +37,7 @@
       "point": { "lat": 37.6254, "lon": -107.8257, "ft": 9826 },
       "snotel": { "triplet": "387:CO:SNTL", "name": "Cascade #2", "ft": 8990, "lat": 37.65751, "lon": -107.80287, "km": 4.1 },
       "nws": "GJT/114,35",
+      "nwsZones": ["COZ019","COC067"],
       "opening": "2026-11-20",
       "site": "https://www.purgatory.ski", "logo": "logos/purgatory.png",
       "cams": {
@@ -54,6 +57,7 @@
       "point": { "lat": 37.9191, "lon": -107.835, "ft": 10657 },
       "snotel": { "triplet": "713:CO:SNTL", "name": "Red Mountain Pass", "ft": 11060, "lat": 37.89168, "lon": -107.71389, "km": 11.1 },
       "nws": "GJT/115,48",
+      "nwsZones": ["COZ018","COC113"],
       "opening": "2026-12-11",
       "site": "https://tellurideskiresort.com", "logo": "logos/telluride.png",
       "cams": {
@@ -74,6 +78,7 @@
       "point": { "lat": 37.8774, "lon": -107.6589, "ft": 11381 },
       "snotel": { "triplet": "713:CO:SNTL", "name": "Red Mountain Pass", "ft": 11060, "lat": 37.89168, "lon": -107.71389, "km": 5.1 },
       "nws": "GJT/121,46",
+      "nwsZones": ["COZ019","COC111"],
       "opening": "2026-12-31",
       "site": "https://silvertonmountain.com", "logo": "logos/silverton.png",
       "cams": {
@@ -90,6 +95,7 @@
       "point": { "lat": 38.8928, "lon": -106.9458, "ft": 10734 },
       "snotel": { "triplet": "380:CO:SNTL", "name": "Butte", "ft": 10190, "lat": 38.89435, "lon": -106.95327, "km": 0.7 },
       "nws": "GJT/151,89",
+      "nwsZones": ["COZ012","COC051"],
       "opening": "2026-11-25",
       "site": "https://www.skicb.com", "logo": null,
       "cams": {
@@ -110,6 +116,7 @@
       "point": { "lat": 38.5146, "lon": -106.3433, "ft": 11375 },
       "snotel": { "triplet": "701:CO:SNTL", "name": "Porphyry Creek", "ft": 10790, "lat": 38.48864, "lon": -106.33967, "km": 2.9 },
       "nws": "PUB/35,81",
+      "nwsZones": ["COZ060","COC015"],
       "opening": "2026-11-28",
       "site": "https://skimonarch.com", "logo": "logos/monarch.png",
       "cams": {

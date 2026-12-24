@@ -13,6 +13,8 @@
 //   cache/<atlas>/<region>/<key>    working copies its files' makers can remake (old versions kept a day),
 //                                   and lock/<name>, each file's remake lock
 //   cache/_domain/open-meteo/<day>  Open-Meteo calls counted that day (UTC), across every region
+//   cache/_domain/sources/<key>     what the files' makers asked the sources, shared by every region
+//                                   (core/server/sources.js; removed after a month)
 //   public/<atlas>/<region>/fc/     the data files, and photo/ the saved aerial tiles. CloudFront reads
 //                                   saved tiles straight from here (its origin path is /public); data files
 //                                   always come through the server, which decides when they're remade.
@@ -96,6 +98,10 @@ const budget = {
   },
 };
 
+// one for the whole domain: points of different regions ask some of the same things (an NWS office's
+// discussion, an avalanche center's map)
+const sources = prefixStore('cache/_domain/sources/');
+
 const envs = new Map();
 function envFor(region) {
   if (envs.has(region.id)) return envs.get(region.id);
@@ -127,6 +133,7 @@ function envFor(region) {
       Payload: JSON.stringify({ job: 'refresh', region: region.id, name, claimed: true }),
     })),
     budget,
+    sources,
   };
   envs.set(region.id, env);
   return env;

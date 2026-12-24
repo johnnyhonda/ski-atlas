@@ -53,11 +53,14 @@ export interface DomainConfig {
   freshness: {
     /** A point's forecast file: models, NWS grid, alerts and discussion (hours) */
     forecastH: number;
+    /** The global models (ECMWF, GFS, GEM: new runs every 6–12 hours upstream); NBM, hourly, comes with
+     *  each forecast file */
+    globalModelsH: number;
     /** Open-Meteo ensembles (remade every 6 hours upstream) */
     ensemblesH: number;
     /** SNOTEL (daily readings) */
     snotelH: number;
-    /** avalanche.json and zones.json */
+    /** avalanche.json and zones.json, at most: they expire sooner when a forecast in them ends */
     avalancheH: number;
     /** An expired file younger than this is served at once while it's remade; older, the visitor waits */
     staleH: number;

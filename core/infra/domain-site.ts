@@ -4,7 +4,7 @@
 // routes, one Lambda and one data bucket.
 //   site bucket   every site's built files under its path (deploy.ts uploads them): /index.html (home),
 //                 /<atlas>/..., /<atlas>/<region>/...
-//   data bucket   kv/ (each region's record), cache/ (working copies, locks, the Open-Meteo count),
+//   data bucket   kv/ (each region's record), cache/ (working copies, locks, shared source copies, the Open-Meteo count),
 //                 public/ (each region's data files and saved photo tiles). Only public/ is readable by
 //                 CloudFront, through its origin path.
 //   Lambda        every region's API, data files and nightly job (core/infra/lambda-handler.mjs), at most
@@ -51,6 +51,8 @@ export function domainProgram(opts: DomainOptions) {
                 { id: "record-old-versions", status: "Enabled", filter: { prefix: "kv/" }, noncurrentVersionExpiration: { noncurrentDays: 30 } },
                 { id: "cache-old-versions", status: "Enabled", filter: { prefix: "cache/" }, noncurrentVersionExpiration: { noncurrentDays: 1 } },
                 { id: "public-old-versions", status: "Enabled", filter: { prefix: "public/" }, noncurrentVersionExpiration: { noncurrentDays: 1 } },
+                // the shared source copies (a past day's avalanche map is kept 30 days) and daily Open-Meteo counts
+                { id: "domain-cache-expiry", status: "Enabled", filter: { prefix: "cache/_domain/" }, expiration: { days: 31 } },
             ],
         });
         if (!opts.enabled) return { siteBucket: site.id, dataBucket: data.id };

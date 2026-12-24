@@ -28,18 +28,3 @@ export const cache = {
     }
   },
 };
-
-// One answer shared by every region's module in this instance (each region's server is its own bundle, so
-// module-level state isn't shared): `make()` runs once per `key` per `ms`, and callers arriving while it
-// runs wait for the same answer. For requests several regions or points make alike: an avalanche center's
-// map layer, an NWS office's forecast discussion. A failure isn't kept.
-const SHARED = (globalThis.__skiAtlasShared ||= new Map());
-export function shared(key, ms, make) {
-  const hit = SHARED.get(key);
-  if (hit && hit.exp > Date.now()) return hit.value;
-  const value = make();
-  SHARED.set(key, { value, exp: Date.now() + ms });
-  value.catch(() => { if (SHARED.get(key)?.value === value) SHARED.delete(key); });
-  for (const [k, e] of SHARED) if (e.exp < Date.now()) SHARED.delete(k);
-  return value;
-}

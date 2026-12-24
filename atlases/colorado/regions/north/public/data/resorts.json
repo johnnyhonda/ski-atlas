@@ -5,6 +5,7 @@
     "point": "Steamboat: on its OpenStreetMap ski-area outline (way 530998526), at the height halfway between base and peak (8,734 ft; AWS Terrain Tiles, Terrarium z13), nearest the outline's centre. Cameron Pass: the Cameron Pass parking lot, OpenStreetMap node 1623239080. Rabbit Ears Pass: the Walton Creek Trailhead lot on the West Summit, OpenStreetMap way 380292891 (centroid). Winter Park (way 460246666, 10,530 ft) and Eldora (way 427517284, 9,900 ft): as Steamboat. Berthoud Pass: the summit parking lot, OpenStreetMap way 1296218613 (centroid). Pass heights from AWS Terrain Tiles (Terrarium z14)",
     "snotel": "NRCS AWDB station list (stationTriplets=*:CO:SNTL), nearest active SNOTEL to each point, read 2026-12-17 (Winter Park, Eldora, Berthoud Pass: 2026-12-23). Winter Park and Berthoud Pass share Berthoud Summit",
     "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-17 (new points 2026-12-23)",
+    "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
     "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
     "opening": "Steamboat Pilot & Today: opening postponed from Nov 21 (2026-11-18) and opening-day coverage (2026-11-27). Winter Park: Nov 13, 2026 (winterparkresort.com hours of operation; Mary Jane Dec 19). Eldora: Nov 24, 2026 (eldora.com blog, \"Eldora Opens This Tuesday for the 26/27 Winter Season\")",
     "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
@@ -17,6 +18,7 @@
       "point": { "lat": 40.4562, "lon": -106.7657, "ft": 8737 },
       "snotel": { "triplet": "457:CO:SNTL", "name": "Dry Lake", "ft": 8240, "lat": 40.5337, "lon": -106.7814, "km": 8.7 },
       "nws": "GJT/163,159",
+      "nwsZones": ["COZ004","COC107"],
       "opening": "2026-11-27",
       "site": "https://www.steamboat.com", "logo": "logos/steamboat.png",
       "cams": { "page": "https://www.steamboat.com/the-mountain/live-cams", "youtube": [
@@ -35,6 +37,7 @@
       "point": { "lat": 39.8691, "lon": -105.7797, "ft": 10560 },
       "snotel": { "triplet": "335:CO:SNTL", "name": "Berthoud Summit", "ft": 11300, "lat": 39.80364, "lon": -105.77786, "km": 7.3 },
       "nws": "BOU/36,69",
+      "nwsZones": ["COZ034","COC049"],
       "opening": "2026-11-13",
       "site": "https://www.winterparkresort.com", "logo": "logos/winter-park.png",
       "cams": {
@@ -49,6 +52,7 @@
       "point": { "lat": 39.9395, "lon": -105.5924, "ft": 9867 },
       "snotel": { "triplet": "564:CO:SNTL", "name": "Lake Eldora", "ft": 9700, "lat": 39.93659, "lon": -105.59031, "km": 0.4 },
       "nws": "BOU/43,72",
+      "nwsZones": ["COZ034","COC013"],
       "opening": "2026-11-24",
       "site": "https://www.eldora.com", "logo": "logos/eldora.png",
       "cams": { "page": "https://www.eldora.com/the-mountain/current-conditions/webcams/", "youtube": [] }
@@ -59,6 +63,7 @@
       "point": { "lat": 40.5205, "lon": -105.8938, "ft": 10276 },
       "snotel": { "triplet": "551:CO:SNTL", "name": "Joe Wright", "ft": 10140, "lat": 40.53285, "lon": -105.88747, "km": 1.5 },
       "nws": "BOU/34,99",
+      "nwsZones": ["COZ033","COC069"],
       "opening": null,
       "site": "https://avalanche.state.co.us/?lat=40.5205&lng=-105.8938", "logo": "logos/caic.png", "background": "logos/cameron-pass-bg.jpg",
       "cams": { "page": "https://avalanche.state.co.us/?lat=40.5205&lng=-105.8938", "youtube": [] }
@@ -69,6 +74,7 @@
       "point": { "lat": 40.3859, "lon": -106.6807, "ft": 9506 },
       "snotel": { "triplet": "709:CO:SNTL", "name": "Rabbit Ears", "ft": 9390, "lat": 40.36735, "lon": -106.74118, "km": 5.5 },
       "nws": "GJT/166,155",
+      "nwsZones": ["COZ004","COC107"],
       "opening": null,
       "site": "https://avalanche.state.co.us/?lat=40.3859&lng=-106.6807", "logo": "logos/caic.png",
       "cams": { "page": "https://avalanche.state.co.us/?lat=40.3859&lng=-106.6807", "youtube": [] }
@@ -79,6 +85,7 @@
       "point": { "lat": 39.7983, "lon": -105.7765, "ft": 11329 },
       "snotel": { "triplet": "335:CO:SNTL", "name": "Berthoud Summit", "ft": 11300, "lat": 39.80364, "lon": -105.77786, "km": 0.6 },
       "nws": "BOU/36,66",
+      "nwsZones": ["COZ034","COC049"],
       "opening": null,
       "site": "https://avalanche.state.co.us/?lat=39.7983&lng=-105.7765", "logo": "logos/caic.png",
       "cams": { "page": "https://avalanche.state.co.us/?lat=39.7983&lng=-105.7765", "youtube": [] }

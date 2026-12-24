@@ -37,6 +37,27 @@ describe.each(REGIONS)("server, %s", id => {
   const mask = (url: string) => url.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/g, "<t>");
   const loose = new Map(Object.values(fx.upstream).map(e => [`${e.method} ${mask(e.url)}`, e]));
 
+  // Since 2026-12-24 the server asks Open-Meteo for its models in two parts (NBM, and the global models
+  // less often); the recordings hold the one request for all of them, so each part is cut from it, as
+  // Open-Meteo answers (one model's variables without the model's name)
+  const ALL_MODELS = "ncep_nbm_conus,ecmwf_ifs025,gfs_global,gem_seamless";
+  function modelsPart(url: string) {
+    const u = new URL(url);
+    const models = u.searchParams.get("models");
+    if (!/open-meteo\.com$/.test(u.host) || !models || models === ALL_MODELS || !models.split(",").every(m => ALL_MODELS.split(",").includes(m))) return null;
+    u.searchParams.set("models", ALL_MODELS);
+    const whole = fx.upstream[createHash("sha1").update(`GET ${u}`).digest("hex")];
+    if (!whole || whole.status !== 200) return null;
+    const reply = JSON.parse(Buffer.from(whole.body, "base64").toString("utf8"));
+    const want = models.split(",");
+    const cut = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => {
+      if (k === "time") return [[k, v]];
+      const m = want.find(id => k.endsWith(`_${id}`));
+      return m ? [[want.length === 1 ? k.slice(0, -m.length - 1) : k, v]] : [];
+    }));
+    return new Response(JSON.stringify({ ...reply, hourly: cut(reply.hourly), hourly_units: cut(reply.hourly_units || {}) }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+
   async function server() {
     vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
     vi.setSystemTime(fx.clock);
@@ -45,6 +66,8 @@ describe.each(REGIONS)("server, %s", id => {
       const url = String(typeof input === "string" ? input : input.url);
       const method = init.method || (typeof input === "string" ? "GET" : input.method) || "GET";
       const e = fx.upstream[createHash("sha1").update(`${method} ${url}`).digest("hex")] ?? loose.get(`${method} ${mask(url)}`);
+      const part = !e && method === "GET" && modelsPart(url);
+      if (part) return part;
       if (!e) { missing.push(`${method} ${url}`); return new Response("not recorded", { status: 504 }); }
       if (e.error) throw new DOMException(e.error, e.errorName);   // failed when recorded (a timeout)
       const empty = e.status === 204 || e.status === 304;
@@ -61,6 +84,7 @@ describe.each(REGIONS)("server, %s", id => {
       files: { get: async (n: string) => files.get(n) ?? null, put: async (n: string, text: string) => { files.set(n, { text, at: Date.now() }); } },
       claim: async () => true, release: async () => {}, later: async () => {},
       cache: memoryStore(), budget: { spent: async () => calls, spend: async (n: number) => { calls += n; } },
+      sources: memoryStore(),
     };
     return { ...mod, env, store, missing, site };
   }

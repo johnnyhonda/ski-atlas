@@ -5,6 +5,7 @@
     "point": "On each resort's OpenStreetMap ski-area outline, at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13, within 40 ft), nearest the outline's centre. Outlines: Breckenridge way 531005985, Loveland Basin way 184326673, Arapahoe Basin way 461239598, Keystone way 531000583, Copper way 531005986, Vail way 531009607, Beaver Creek way 531009608, Ski Cooper way 531009606, Aspen Mountain way 530531925, Aspen Highlands way 530531926, Buttermilk way 530538581, Snowmass way 1144096092",
     "snotel": "NRCS AWDB station list (stationTriplets=*:CO:SNTL), nearest active SNOTEL to each point, read 2026-12-23. Shared: Breckenridge and Copper use Copper Mountain; Arapahoe Basin and Keystone use Grizzly Peak; Castle Peak (1326), the nearest to Aspen Mountain, Aspen Highlands and Buttermilk, only began reporting in September 2024, too late for the calibration (which needs records from March 2024), so those three use the nearest station with a longer record: Chapman Tunnel for Aspen Mountain and Buttermilk, Upper Taylor (across the divide in Taylor Park) for Aspen Highlands. The Aspen points are 20-22 km from their stations, so their temperatures are the least local",
     "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-23. Summit County and Loveland fall in Boulder's grid (BOU), Vail, Beaver Creek, Leadville and Aspen in Grand Junction's (GJT)",
+    "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
     "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
     "opening": "2026-27 opening days, read 2026-12-23: Arapahoe Basin Oct 28 (Summit Daily); Keystone Oct 30 (Vail Daily); Loveland Nov 7 (Summit Daily / Aspen Times); Copper Nov 8 (Powder, opening-day photos); Breckenridge Nov 11 (Vail Resorts release, delayed from Nov 6); Vail Nov 13 (Vail Resorts release); Beaver Creek Nov 25 (Vail Resorts schedule, Aug 18 release); Aspen Mountain and Snowmass Nov 26, Aspen Highlands and Buttermilk Dec 12 (aspensnowmass.com opening countdowns and mountain announcements); Ski Cooper Dec 9 (skicooper.com)",
     "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials. Vail Resorts' sites (Breckenridge, Keystone, Vail, Beaver Creek) publish their emblem only as a 48 px favicon, so those badges are small; the four Aspen Snowmass mountains share the Aspen Snowmass leaf",
@@ -17,6 +18,7 @@
       "point": { "lat": 39.4728, "lon": -106.0853, "ft": 11265 },
       "snotel": { "triplet": "415:CO:SNTL", "name": "Copper Mountain", "ft": 10500, "lat": 39.48917, "lon": -106.17154, "km": 7.6 },
       "nws": "BOU/24,52",
+      "nwsZones": ["COZ034","COC117"],
       "opening": "2026-11-11",
       "site": "https://www.breckenridge.com", "logo": "logos/breckenridge.png",
       "cams": {
@@ -36,6 +38,7 @@
       "point": { "lat": 39.6787, "lon": -105.9129, "ft": 11868 },
       "snotel": { "triplet": "602:CO:SNTL", "name": "Loveland Basin", "ft": 11410, "lat": 39.67428, "lon": -105.90264, "km": 1.0 },
       "nws": "BOU/31,61",
+      "nwsZones": ["COZ034","COC019"],
       "opening": "2026-11-07",
       "site": "https://skiloveland.com", "logo": "logos/loveland.png",
       "cams": {
@@ -57,6 +60,7 @@
       "point": { "lat": 39.6311, "lon": -105.8794, "ft": 11663 },
       "snotel": { "triplet": "505:CO:SNTL", "name": "Grizzly Peak", "ft": 11110, "lat": 39.64646, "lon": -105.8694, "km": 1.9 },
       "nws": "BOU/32,59",
+      "nwsZones": ["COZ034","COC117"],
       "opening": "2026-10-28",
       "site": "https://www.arapahoebasin.com", "logo": "logos/arapahoe-basin.png",
       "cams": {
@@ -74,6 +78,7 @@
       "point": { "lat": 39.5861, "lon": -105.9345, "ft": 10860 },
       "snotel": { "triplet": "505:CO:SNTL", "name": "Grizzly Peak", "ft": 11110, "lat": 39.64646, "lon": -105.8694, "km": 8.7 },
       "nws": "BOU/30,57",
+      "nwsZones": ["COZ034","COC117"],
       "opening": "2026-10-30",
       "site": "https://www.keystoneresort.com", "logo": "logos/keystone.png",
       "cams": {
@@ -94,6 +99,7 @@
       "point": { "lat": 39.486, "lon": -106.157, "ft": 11042 },
       "snotel": { "triplet": "415:CO:SNTL", "name": "Copper Mountain", "ft": 10500, "lat": 39.48917, "lon": -106.17154, "km": 1.3 },
       "nws": "BOU/22,53",
+      "nwsZones": ["COZ034","COC117"],
       "opening": "2026-11-08",
       "site": "https://www.coppercolorado.com", "logo": "logos/copper.png",
       "cams": {
@@ -111,6 +117,7 @@
       "point": { "lat": 39.6203, "lon": -106.3624, "ft": 9837 },
       "snotel": { "triplet": "842:CO:SNTL", "name": "Vail Mountain", "ft": 10290, "lat": 39.61765, "lon": -106.38019, "km": 1.6 },
       "nws": "GJT/174,120",
+      "nwsZones": ["COZ010","COC037"],
       "opening": "2026-11-13",
       "site": "https://www.vail.com", "logo": "logos/vail.png",
       "cams": {
@@ -131,6 +138,7 @@
       "point": { "lat": 39.5992, "lon": -106.539, "ft": 9737 },
       "snotel": { "triplet": "1040:CO:SNTL", "name": "Mccoy Park", "ft": 9500, "lat": 39.60231, "lon": -106.544, "km": 0.6 },
       "nws": "GJT/168,119",
+      "nwsZones": ["COZ010","COC037"],
       "opening": "2026-11-25",
       "site": "https://www.beavercreek.com", "logo": "logos/beaver-creek.png",
       "cams": {
@@ -151,6 +159,7 @@
       "point": { "lat": 39.3563, "lon": -106.2914, "ft": 11138 },
       "snotel": { "triplet": "485:CO:SNTL", "name": "Fremont Pass", "ft": 11310, "lat": 39.38014, "lon": -106.19784, "km": 8.5 },
       "nws": "GJT/175,108",
+      "nwsZones": ["COZ010","COC037"],
       "opening": "2026-12-09",
       "site": "https://www.skicooper.com", "logo": "logos/ski-cooper.png",
       "cams": { "page": "https://www.skicooper.com/weather-webcams/", "youtube": [] }
@@ -161,6 +170,7 @@
       "point": { "lat": 39.1694, "lon": -106.8216, "ft": 9608 },
       "snotel": { "triplet": "1101:CO:SNTL", "name": "Chapman Tunnel", "ft": 10090, "lat": 39.2621, "lon": -106.62944, "km": 19.5 },
       "nws": "GJT/156,101",
+      "nwsZones": ["COZ010","COC097"],
       "opening": "2026-11-26",
       "site": "https://www.aspensnowmass.com/four-mountains/aspen-mountain", "logo": "logos/aspen-mountain.png",
       "cams": {
@@ -178,6 +188,7 @@
       "point": { "lat": 39.1629, "lon": -106.8607, "ft": 9822 },
       "snotel": { "triplet": "1141:CO:SNTL", "name": "Upper Taylor", "ft": 10710, "lat": 38.99071, "lon": -106.74504, "km": 21.6 },
       "nws": "GJT/155,101",
+      "nwsZones": ["COZ010","COC097"],
       "opening": "2026-12-12",
       "site": "https://www.aspensnowmass.com/four-mountains/aspen-highlands", "logo": "logos/aspen-highlands.png",
       "cams": {
@@ -196,6 +207,7 @@
       "point": { "lat": 39.1925, "lon": -106.8708, "ft": 8917 },
       "snotel": { "triplet": "1101:CO:SNTL", "name": "Chapman Tunnel", "ft": 10090, "lat": 39.2621, "lon": -106.62944, "km": 22.2 },
       "nws": "GJT/154,102",
+      "nwsZones": ["COZ010","COC097"],
       "opening": "2026-12-12",
       "site": "https://www.aspensnowmass.com/four-mountains/buttermilk", "logo": "logos/buttermilk.png",
       "cams": {
@@ -213,6 +225,7 @@
       "point": { "lat": 39.185, "lon": -106.9503, "ft": 10273 },
       "snotel": { "triplet": "669:CO:SNTL", "name": "North Lost Trail", "ft": 9190, "lat": 39.07818, "lon": -107.14388, "km": 20.5 },
       "nws": "GJT/152,102",
+      "nwsZones": ["COZ010","COC097"],
       "opening": "2026-11-26",
       "site": "https://www.aspensnowmass.com/four-mountains/snowmass", "logo": "logos/snowmass.png",
       "cams": {

@@ -57,3 +57,23 @@ describe("on-demand files", () => {
     expect((await files.serveFile(fakeEnv(), specs(), "nope")).status).toBe(404);
   });
 });
+
+describe("a file that says when it expires", () => {
+  let files: typeof import("../../core/server/files.js");
+  beforeEach(async () => { await useRegion("colorado/north"); files = await import("../../core/server/files.js"); });
+  // an avalanche file made 2 h ago whose forecast ended 1 h ago: expired, though its lifetime is 3 h
+  it("expires at the time its body gives, before its lifetime", async () => {
+    const env = fakeEnv();
+    let made = 0;
+    const spec = new Map([["avy", { hours: 3, until: (b: { ends: number }) => b.ends, make: async () => ({ made: ++made, ends: Date.now() + 0.5 * H }) }]]);
+    env.files.put("avy", JSON.stringify({ ends: Date.now() + H }));
+    const fresh = await files.serveFile(env, spec, "avy");
+    expect(made).toBe(0);
+    expect(+fresh.headers.get("cache-control")!.match(/max-age=(\d+)/)![1]).toBeLessThanOrEqual(3600);
+    env.files.put("avy", JSON.stringify({ ends: Date.now() - 1 }));
+    await files.serveFile(env, spec, "avy");
+    expect(env.asked).toEqual(["avy"]);   // expired: remade in the background
+    const r = await files.refreshFile(env, spec, "avy", { claimed: true });
+    expect(JSON.parse(r.text!).made).toBe(1);
+  });
+});

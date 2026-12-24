@@ -13,6 +13,7 @@
    "point": { "lat": 0, "lon": 0, "ft": 0 },
    "snotel": { "triplet": "TODO:XX:SNTL", "name": "TODO", "ft": 0, "lat": 0, "lon": 0, "km": 0 },
    "nws": "TODO office/x,y (api.weather.gov/points/<lat>,<lon> gridId/gridX,gridY)",
+   "nwsZones": "TODO yarn tool <atlas>/<region> nws_zones.mjs (the point's NWS forecast zone and county, for its alerts)",
    "opening": null,
    "site": "TODO",
    "cams": { "page": "TODO", "youtube": [] }
