@@ -668,7 +668,8 @@ async function avyLayer(day, today) {
   const key = new Request(`https://cache.internal/avy-layer/${day}`);
   const hit = await cache.match(key);
   if (hit) return hit.json();
-  const layers = await Promise.all(AVY_CENTERS.map(c => getJSON(AVY_LAYER(c.id, day))
+  // the map layer is slow (about 45 s for CAIC on 2026-12-24), so it gets a minute
+  const layers = await Promise.all(AVY_CENTERS.map(c => getJSON(AVY_LAYER(c.id, day), 60000)
     .then(l => (l?.features || []).map(f => ({ ...f, properties: { ...f.properties, center: c.id } })))));
   const body = { type: 'FeatureCollection', features: layers.flat() };
   await cache.put(key, new Response(JSON.stringify(body), { headers: { 'cache-control': `public, max-age=${day === today ? 1800 : 86400}` } }));
