@@ -59,7 +59,8 @@ export async function serveFile(env, files, name) {
     }
   }
   // pages read a file's age and go to the sources themselves when it's too old (forecast-data.js siteFile)
-  return stored ? send(stored.text, STALE_EDGE_S) : send(JSON.stringify({ error: made.failed || made.skipped }), 0, 503);
+  // kept at the edge 30 s, so a missing file doesn't send every visitor here while it can't be made
+  return stored ? send(stored.text, STALE_EDGE_S) : send(JSON.stringify({ error: made.failed || made.skipped }), 30, 503);
 }
 
 /** Remake one file if it has expired (or `force`). claimed: the caller already holds its lock.

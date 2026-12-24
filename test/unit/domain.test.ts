@@ -22,18 +22,24 @@ describe("viewer-request", () => {
   it("serves any atlas and region by path, with no list of them", () => {
     const h = load("");
     expect(at(h, "skieratlas.com", "/")).toBe("/index.html");
-    expect(at(h, "skieratlas.com", "/utah")).toBe("301 /utah/");
-    expect(at(h, "skieratlas.com", "/utah/wasatch")).toBe("301 /utah/wasatch/");
+    expect(at(h, "skieratlas.com", "/utah")).toBe("301 https://skieratlas.com/utah/");
+    expect(at(h, "skieratlas.com", "/utah/wasatch")).toBe("301 https://skieratlas.com/utah/wasatch/");
     expect(at(h, "skieratlas.com", "/utah/wasatch/")).toBe("/utah/wasatch/index.html");
     expect(at(h, "skieratlas.com", "/utah/wasatch/resorts")).toBe("/utah/wasatch/resorts.html");
     expect(at(h, "skieratlas.com", "/utah/wasatch/data/resorts.json")).toBe("/utah/wasatch/data/resorts.json");
   });
   it("sends / to the only atlas, and other names to the domain", () => {
     const h = load("/colorado");
-    expect(at(h, "skieratlas.com", "/")).toBe("302 /colorado/");
+    expect(at(h, "skieratlas.com", "/")).toBe("302 https://skieratlas.com/colorado/");
     expect(at(h, "www.skieratlas.com", "/colorado/north/")).toBe("301 https://skieratlas.com/colorado/north/");
     expect(at(h, "coloradoskiatlas.com", "/north/resorts")).toBe("301 https://skieratlas.com/colorado/north/resorts");
     expect(at(h, "coloradoskiatlas.com", "/colorado/x")).toBe("301 https://skieratlas.com/colorado/x");
+  });
+  it("never redirects off the site (a path like //example.com)", () => {
+    const h = load("");
+    // with a dot it's a file request (a 404 from the bucket), not a redirect
+    expect(at(h, "skieratlas.com", "//example.com")).toBe("//example.com");
+    expect(at(h, "skieratlas.com", "//example%2Ecom")).toBe("301 https://skieratlas.com//example%2Ecom/");
   });
 });
 

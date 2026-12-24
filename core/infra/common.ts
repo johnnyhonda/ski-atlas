@@ -8,7 +8,6 @@ import * as aws from "@pulumi/aws";
 export const MANAGED = {
     cachingOptimized: "658327ea-f89d-4fab-a63d-7e88639e58f6",
     securityHeaders: "67f7725c-6f97-4210-82d7-5512b31e9d03",       // HSTS etc.
-    allViewerExceptHost: "b689b0a8-53d0-40ab-baf2-68738e2966ac",   // required for a Lambda function URL origin
 };
 
 /** A bucket nobody reads directly: CloudFront reads what a bucket policy allows, through origin access control */

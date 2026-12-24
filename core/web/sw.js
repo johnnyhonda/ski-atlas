@@ -16,7 +16,7 @@ const TILE_MAX = 12000;          // entries kept; the oldest go first past this
 const SHELL = __SHELL__;
 // The region's own path (/colorado/north/, where this file lives): the atlas's other sites share the domain
 const BASE = new URL('./', location.href).pathname;
-const isTile = u => u.hostname === 'basemap.nationalmap.gov' || u.hostname === 'demotiles.maplibre.org'
+const isTile = u => u.hostname === 'basemap.nationalmap.gov'
   || (u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'))
   || (u.origin === location.origin && u.pathname.startsWith(`${BASE}photo/`));   // the aerial photo (server/index.js)
 const isTerrain = u => u.origin === location.origin && u.pathname.startsWith(`${BASE}tiles/`);

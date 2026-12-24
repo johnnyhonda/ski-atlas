@@ -10,3 +10,6 @@ been ported since.
 Data shown by the sites comes from its publishers, credited on each page: NOAA/NWS, Open-Meteo,
 USDA NRCS SNOTEL, avalanche.org and the avalanche centers (CAIC, CBAC), USGS 3DEP and NHD, USFS/NLCD
 tree canopy, OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024).
+
+Map labels use the Open Sans font (Steve Matteson; SIL Open Font License 1.1), served from
+core/web/public/fonts as the glyph files MapLibre's demo tiles publish (https://github.com/maplibre/demotiles).

@@ -199,48 +199,31 @@ export const forecastQuery = (kind, pt) => kind === 'ensemble'
   ? omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), past_days: 1 }, pt)
   : omQuery({ hourly: HOURLY_VARS.join(','), models: MODELS.map(m => m.id).join(','), past_days: 1 }, pt);
 
-// Open-Meteo through this site's server (server/index.js /api/om/?r=<point id>, kept 15 min in its cache and CloudFront's),
-// for when Open-Meteo doesn't answer the phone itself: its free service limits each internet address,
-// and a phone network or a busy home connection shares one address among many people. Pages only;
-// the server's own nightly run asks Open-Meteo directly.
-const OM_PROXY = typeof document !== 'undefined' && /^https?:$/.test(location.protocol) ? 'api/om/' : null;
-const viaSite = (kind, id) => OM_PROXY && id ? getJSON(`${OM_PROXY}${kind}?r=${encodeURIComponent(id)}`, 20000) : Promise.reject(new Error('no site copy'));
+// Pages served by the site (not opened from a file) can read its data files (siteFile)
+const ON_SITE = typeof document !== 'undefined' && /^https?:$/.test(location.protocol);
 
-// Model forecasts from Open-Meteo. When its forecast server doesn't answer (it hung for hours on
-// 2026-11-13, and it turns away an address that's used up its share), ask this site's copy and its
-// Previous Runs server at once and take the first answer; Previous Runs' plain variables are the same
-// latest run, lacking only some models' freezing level, which the blend then takes from the models
-// that have it. If all fail, the first reason is the one reported.
-// `id` names the point for the site's copy (none on the server, which has no copy of its own to ask).
-async function getForecast(query, id) {
+// The sources asked from the page itself, only when the site's file can't be had (fetchDirect). Each
+// visitor asks from their own internet address, so nothing here goes through the site's server or
+// counts against its Open-Meteo ceiling (the site's proxies for these were removed on 2026-12-24).
+// Model forecasts: when Open-Meteo's forecast server doesn't answer (it hung for hours on 2026-11-13,
+// and it turns away an address that's used up its share), its Previous Runs server, whose plain
+// variables are the same latest run, lacking only some models' freezing level, which the blend then
+// takes from the models that have it. If both fail, the first reason is the one reported.
+async function getForecast(query) {
   try { return await getJSON('https://api.open-meteo.com/v1/forecast?' + query, 6000); }
-  catch (e) {
-    return Promise.any([viaSite('forecast', id), getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + query)]).catch(() => { throw e; });
-  }
+  catch (e) { return getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + query).catch(() => { throw e; }); }
 }
-async function getEnsemble(query, id) {
-  try { return await getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?' + query); }
-  catch (e) { return viaSite('ensemble', id).catch(() => { throw e; }); }
-}
+const getEnsemble = query => getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?' + query);
 
-// The three things the page takes from the NWS: the point's grid cell (a 200 kB file), its alerts and
-// the office's forecast discussion. api.weather.gov at times doesn't answer a phone (12 s with no answer,
-// seen upstream on 2026-12-21 and 12-22), so with no answer in 2.5 s this site's copy (server/index.js
-// nwsCopy: only the fields used, a few kB) is asked too and the first answer wins.
+// The three things the page takes from the NWS: the point's grid cell, its alerts and the office's
+// forecast discussion
 const NWS_API = 'https://api.weather.gov/';
 const NWS = {
   grid: r => getJSON(`${NWS_API}gridpoints/${r.nws}`),
   alerts: r => getJSON(`${NWS_API}alerts/active?point=${r.point.lat},${r.point.lon}`),
   afd: r => getJSON(`${NWS_API}products/types/AFD/locations/${r.nws.split('/')[0]}`).then(l => getJSON(l['@graph'][0]['@id'])),
 };
-function getNws(what, r) {
-  let done = false;
-  const direct = NWS[what](r).then(j => { done = true; return j; });
-  if (!OM_PROXY) return direct;
-  const wait = new Promise(go => { setTimeout(go, 2500); direct.catch(go); });
-  const site = wait.then(() => done ? direct : getJSON(`api/nws/${what}?r=${r.id}`)).then(j => { if (j.error) throw new Error(j.error); return j; });
-  return Promise.any([direct, site]).catch(() => direct);
-}
+const getNws = (what, r) => NWS[what](r);
 
 // onSaved(forecast): called first with the last saved forecast when it's too old to use as is but
 // under SAVED_MAX_H, so the page can draw it at once (marked saved: true): on one bar of signal the
@@ -274,7 +257,7 @@ export const FILE_MAX_H = SITE.freshness.staleH + 1;
 // 55 s: a file nobody has asked for lately is made while the first visitor waits (a few seconds; the
 // avalanche files up to a minute, avalanche.org's map layer being slow), and CloudFront gives up at 60.
 export async function siteFile(name) {
-  if (!OM_PROXY) return null;
+  if (!ON_SITE) return null;
   try {
     const f = await getJSON(`fc/${name}.json`, 55000);
     return Date.now() - Date.parse(f.at) < FILE_MAX_H * 3600e3 ? f : null;
@@ -296,8 +279,8 @@ async function fetchDirect(r, cacheKey) {
     // resort only (absent when running locally)
     ...(r.id === PRIMARY ? { corrections: getJSON('api/corrections') } : {}),
     // From yesterday, so today's ski day has its evening before (6 pm to midnight) too
-    det: getForecast(forecastQuery('det', pt), r.id),
-    ens: getEnsemble(forecastQuery('ensemble', pt), r.id),
+    det: getForecast(forecastQuery('det', pt)),
+    ens: getEnsemble(forecastQuery('ensemble', pt)),
     nws: getNws('grid', r),
     alerts: getNws('alerts', r),
     // Forecast discussion from the point's NWS office (the office comes with the gridpoint lookup)

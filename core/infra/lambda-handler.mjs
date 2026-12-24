@@ -2,8 +2,8 @@
 // region with its config and data: core/build/build.ts buildLambda) sits beside this file as its own module,
 // listed in regions.json and loaded only when something for that region arrives:
 //   - CloudFront sends <region path>/api/*, /fc/* (the data files, made on request: core/server/files.js)
-//     and /photo/* tiles not saved yet, through the function URL. The region is found from the path,
-//     which comes off before the server sees it.
+//     and /photo/* tiles not saved yet, through the function URL (GET and HEAD only). The region is found
+//     from the path, which comes off before the server sees it; a path that isn't canonical is refused.
 //   - { job: "refresh", region, name, claimed } remakes one data file: sent by this Lambda to itself
 //     (asynchronously) when a visitor got an expired copy; `yarn refresh [<region> [<file>]]` sends it too
 //     (no name: every expired file of the region or of all regions).
@@ -68,14 +68,14 @@ const getObject = async key => {
 };
 const putObject = (key, body, extra = {}) => s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: 'application/json', ...extra }));
 
-// A lock: the one caller whose write creates the key goes ahead; a lapsed one is taken over by the one
-// caller whose write still finds it unchanged. Each write is unique, so two callers can't share an ETag.
+// A lock: looked at first (a read, so a held lock costs no write), then taken by the one caller whose
+// write creates it, or, once it has lapsed, still finds it unchanged. Each write is unique, so two callers
+// can't share an ETag.
 async function claim(key, seconds) {
-  const body = `${Date.now()} ${Math.random()}`;
-  try { await putObject(key, body, { IfNoneMatch: '*' }); return true; } catch (e) { if (!conflict(e)) throw e; }
-  const held = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
-  if (Date.now() - held.LastModified.getTime() < seconds * 1000) return false;
-  try { await putObject(key, body, { IfMatch: held.ETag }); return true; } catch (e) { if (conflict(e)) return false; throw e; }
+  let held = null;
+  try { held = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key })); } catch (e) { if (e.name !== 'NotFound' && e.$metadata?.httpStatusCode !== 404) throw e; }
+  if (held && Date.now() - held.LastModified.getTime() < seconds * 1000) return false;
+  try { await putObject(key, `${Date.now()} ${Math.random()}`, held ? { IfMatch: held.ETag } : { IfNoneMatch: '*' }); return true; } catch (e) { if (conflict(e)) return false; throw e; }
 }
 
 // Open-Meteo calls counted per UTC day across every region: the domain's daily ceiling (files.js). An
@@ -168,7 +168,12 @@ const nightlyJob = (regions, context) =>
 const JOBS = { refresh: refreshJob, nightly: (event, regions, context) => nightlyJob(regions, context) };
 
 const TEXT = /^(text\/|application\/(json|javascript|geo\+json|xml))/;
-const notFound = { statusCode: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'Not found' };
+// kept by CloudFront an hour, so a made-up address reaches the Lambda once
+const notFound = { statusCode: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'public, max-age=3600' }, body: 'Not found' };
+// Canonical paths only: no percent-encoding and no empty or dot segments. URL parsing resolves those, so
+// /api/%2e%2e/photo/... would otherwise reach a different route than the CloudFront route it came
+// through, past that route's cache and the saved photo tiles.
+const CANONICAL_PATH = /^(\/[A-Za-z0-9_.-]+)+$/;
 
 export const handler = async (event, context) => {
   if (event.job) {
@@ -180,13 +185,15 @@ export const handler = async (event, context) => {
 
   // Function URL request (payload 2.0), forwarded by CloudFront (GET, HEAD and OPTIONS only)
   const raw = event.rawPath || '/';
+  if (!CANONICAL_PATH.test(raw) || /\/\.{1,2}(\/|$)/.test(raw)) return notFound;
   const region = REGIONS.find(r => raw.startsWith(`${r.path}/`));
   const at = region ? raw.slice(region.path.length) : '';
   if (!region || !/^\/(api|fc|photo)\//.test(at)) return notFound;
-  const method = event.requestContext?.http?.method || 'GET';
   const url = `https://${HOST}${at}${event.rawQueryString ? `?${event.rawQueryString}` : ''}`;
+  if (new URL(url).pathname !== at) return notFound;
   const { handle } = await serverOf(region);
-  const res = await handle(new Request(url, { method: method === 'HEAD' ? 'GET' : method }), envFor(region));
+  // read-only: CloudFront forwards only GET and HEAD
+  const res = await handle(new Request(url), envFor(region));
   const buf = Buffer.from(await res.arrayBuffer());
   const text = TEXT.test(res.headers.get('content-type') || '');
   return {

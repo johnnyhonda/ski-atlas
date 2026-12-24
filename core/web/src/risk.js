@@ -126,11 +126,11 @@ function renderRisk() {
   // the center's three ratings, highest band first
   if (z?.bands) h += `<div class="avy-bands">${['above', 'near', 'below'].map(k => {
     const v = z.bands[k], gb = DANGER[v];
-    return `<div><i style="${chipStyle(v)}">${v ?? '–'}</i><span>${BAND_LABEL[k]}</span><b>${gb ? gb.name : '–'}</b></div>`;
+    return `<div><i style="${chipStyle(v)}">${Number.isInteger(v) ? v : '–'}</i><span>${BAND_LABEL[k]}</span><b>${gb ? gb.name : '–'}</b></div>`;
   }).join('')}</div>`;
 
   const hist = (risk.avy?.history || []).slice(-7);
-  if (hist.length) h += `<div class="avy-week">${hist.map((d, i) => `<div class="${i === hist.length - 1 ? 'today' : ''}"><i style="${chipStyle(d.rating)}">${d.rating ?? '–'}</i><span>${dow(d.date).slice(0, 2)}</span></div>`).join('')}</div>`;
+  if (hist.length) h += `<div class="avy-week">${hist.map((d, i) => `<div class="${i === hist.length - 1 ? 'today' : ''}"><i style="${chipStyle(d.rating)}">${Number.isInteger(d.rating) ? d.rating : '–'}</i><span>${dow(d.date).slice(0, 2)}</span></div>`).join('')}</div>`;
 
   // four numbers, orange when they cross the red-flag line
   const tile = (hot, v, label) => `<div class="avy-stat${hot ? ' hot' : ''}"><b>${v}</b><span>${label}</span></div>`;

@@ -165,7 +165,9 @@ try { map = globalThis.atlasMap = new maplibregl.Map({   // atlasMap: a handle f
   attributionControl: { compact: true },
   style: {
     version: 8,
-    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    // label fonts served with the site (fonts/: Open Sans Semibold, the Latin ranges labels use); MapLibre
+    // needs an absolute address, with its {fontstack} and {range} left as they are
+    glyphs: `${new URL('.', location.href).href}fonts/{fontstack}/{range}.pbf`,
     sources: {
       base: { type: 'raster', tiles: [BASEMAP], tileSize: 256, maxzoom: 16, attribution: '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank">USGS The National Map</a>' },
       imagery: { type: 'raster', tiles: [IMAGERY], tileSize: 128, maxzoom: 16 },

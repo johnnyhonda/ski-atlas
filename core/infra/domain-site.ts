@@ -126,6 +126,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         environment: { variables: { DATA_BUCKET: data.bucket, SITE_HOST: canonical } },
         loggingConfig: { logFormat: "Text", logGroup: logGroup.name },
     });
+    // Background runs (a data file's remake, the nightly job) aren't retried: a remake that failed is tried
+    // again by the next request once its lock lapses, and a retry would skip the lock and ask the source again
+    new aws.lambda.FunctionEventInvokeConfig("api-async", { functionName: fn.name, maximumRetryAttempts: 0, maximumEventAgeInSeconds: 900 });
     // Only CloudFront can call the URL: AWS_IAM auth, signed by the distribution's origin access control
     const fnUrl = new aws.lambda.FunctionUrl("api-url", { functionName: fn.name, authorizationType: "AWS_IAM" });
     // the one timer: the scorecard's daily snapshot, observations and corrections
@@ -196,9 +199,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         // Lambda, which fetches it from USGS once and saves it
         originGroups: [{ originId: "photo", failoverCriteria: { statusCodes: [403, 404] }, members: [{ originId: "data" }, { originId: "lambda" }] }],
         orderedCacheBehaviors: [
-            route("/*/api/*", "lambda", apiCache.id, true),
-            route("/*/photo/*", "photo", photoCache.id, false),
-            route("/*/fc/*", "lambda", fcCache.id, false),
+            route("/*/api/*", "lambda", apiCache.id),
+            route("/*/photo/*", "photo", photoCache.id),
+            route("/*/fc/*", "lambda", fcCache.id),
         ],
         defaultCacheBehavior: {
             targetOriginId: "s3",
@@ -253,18 +256,18 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
     return { distributionId: distribution.id, functionName: fn.name };
 }
 
-// A region route. The API gets the viewer's headers (never Host: a function URL answers only to its own);
-// the others send none: data files need none, and photos go to S3 first, which signs each request (OAC)
-function route(pathPattern: string, targetOriginId: string, cachePolicyId: pulumi.Input<string>, api: boolean) {
+// A region route: GET and HEAD only (read-only, same-origin pages need no preflight, and every request
+// allowed is a cached one). Only what the cache key holds goes on to the origin (the query parameters
+// the API reads; no viewer headers or cookies), so nothing outside the key can change an answer.
+function route(pathPattern: string, targetOriginId: string, cachePolicyId: pulumi.Input<string>) {
     return {
         pathPattern,
         targetOriginId,
         viewerProtocolPolicy: "redirect-to-https",
-        allowedMethods: ["GET", "HEAD", "OPTIONS"], // read-only: nothing on the API changes state
+        allowedMethods: ["GET", "HEAD"],
         cachedMethods: ["GET", "HEAD"],
         compress: true,
         cachePolicyId,
-        ...(api ? { originRequestPolicyId: MANAGED.allViewerExceptHost } : {}),
         responseHeadersPolicyId: MANAGED.securityHeaders,
     };
 }

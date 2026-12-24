@@ -53,7 +53,15 @@ describe.each(REGIONS)("server, %s", id => {
     const site = await useRegion(id);
     const mod = await import("../../core/server/index.js");
     const store = memoryStore();
-    const env = { store, version: "test1234", readSw: async () => "const CACHE = 'x-atlas-shell-v1';\n" };
+    // data files kept in memory, as files.js expects them (the widget is made from them)
+    const files = new Map<string, { text: string; at: number }>();
+    let calls = 0;
+    const env = {
+      store, version: "test1234", readSw: async () => "const CACHE = 'x-atlas-shell-v1';\n",
+      files: { get: async (n: string) => files.get(n) ?? null, put: async (n: string, text: string) => { files.set(n, { text, at: Date.now() }); } },
+      claim: async () => true, release: async () => {}, later: async () => {},
+      cache: memoryStore(), budget: { spent: async () => calls, spend: async (n: number) => { calls += n; } },
+    };
     return { ...mod, env, store, missing, site };
   }
 
@@ -65,12 +73,41 @@ describe.each(REGIONS)("server, %s", id => {
     for (const k of Object.keys(fx.store)) expect([k, parse(store.data[k])]).toEqual([k, parse(fx.store[k])]);
   });
 
+  // What changed on 2026-12-24, closing ways a client could make the Lambda ask the sources or run again:
+  // errors and made-up addresses are kept by CloudFront; today's avalanche answers come from the data
+  // files; the old /api/caic-zones name is gone; cam times are kept 5 minutes
+  const CHANGED: [RegExp, { status?: number; cacheControl: string }][] = [
+    [/^\/api\/caic-zones$/, { status: 404, cacheControl: "public, max-age=3600" }],
+    [/^\/api\/camtimes\?/, { cacheControl: "public, max-age=300" }],
+    [/^\/api\/video\?/, { cacheControl: "public, max-age=3600" }],
+    [/^\/api\/avalanche\?lat=45&/, { cacheControl: "public, max-age=86400" }],
+    [/^\/photo\//, { cacheControl: "public, max-age=3600" }],
+    [/^\/api\/nope$/, { cacheControl: "public, max-age=3600" }],
+  ];
+  const fromFile = (route: string) => route.startsWith("/api/avalanche?") && !route.includes("lat=45");
+
   it("answers every route as before", async () => {
     const { nightly, handle, env, missing, site } = await server();
     await nightly(env);
     const general = site.config.region.avalancheCenters.at(-1);
     for (const [route, want] of Object.entries(fx.answers)) {
+      const before = missing.length;
       const res: Response = await handle(new Request(`https://example.test${route}`), env);
+      // Removed 2026-12-24: the site's copies of Open-Meteo and the NWS for pages (pages now ask those
+      // themselves when the site's data file can't be had), so they're no way to spend the site's calls
+      if (/^\/api\/(om|nws)\//.test(route)) { expect([route, res.status]).toEqual([route, 404]); continue; }
+      // Since 2026-12-24 the widget is made from the primary point's data file and avalanche.json, not
+      // its own requests: the same shape, from the file's forecast
+      if (route === "/api/widget") {
+        const w = JSON.parse(Buffer.from(await res.arrayBuffer()).toString("utf8"));
+        expect(w.error).toBeUndefined();
+        expect(w.days.length).toBeGreaterThan(5);
+        expect(Object.keys(w).sort()).toEqual(Object.keys(JSON.parse(want.body)).sort());
+        // making those files asks sources the recording doesn't hold (the file's discussion and SNOTEL
+        // range); the files themselves are tested in domain.test.ts and files.test.ts
+        missing.splice(before);
+        continue;
+      }
       const ct = res.headers.get("content-type") || "";
       const buf = Buffer.from(await res.arrayBuffer());
       let got: unknown = /json|text|javascript/.test(ct) ? parse(buf.toString("utf8")) : `<${buf.length} bytes>`;
@@ -85,8 +122,13 @@ describe.each(REGIONS)("server, %s", id => {
       // Since 2026-12-24 only the region's forecast points are looked up (the originals refused only
       // points outside the state), so made-up coordinates can't each run a lookup
       if (route.includes("lat=45")) { got = (got as { error: string }).error; expected = "Not one of this region's forecast points"; }
-      expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, want.status, want.cacheControl]);
+      const changed = CHANGED.find(([re]) => re.test(route))?.[1];
+      if (changed?.status) { expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, changed.status, changed.cacheControl]); continue; }
+      const cacheControl = changed?.cacheControl ?? (fromFile(route) ? "public, max-age=300" : want.cacheControl);
+      expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, want.status, cacheControl]);
       expect([route, got]).toEqual([route, expected]);
+      // today's avalanche answers come from avalanche.json, made with the sources the recording holds
+      if (fromFile(route)) missing.splice(before);
     }
     expect(missing).toEqual([]);
   });

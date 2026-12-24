@@ -34,13 +34,14 @@ function handler(event) {
     return redirect(301, 'https://' + CANONICAL + under + query(request));
   }
   if (uri === '/') {
-    if (HOME) return redirect(302, HOME + '/' + query(request));
+    if (HOME) return redirect(302, 'https://' + CANONICAL + HOME + '/' + query(request));
     request.uri = '/index.html';
     return request;
   }
   var last = uri.lastIndexOf('/');
   var noExtension = uri.lastIndexOf('.') <= last;
-  if (noExtension && uri.charAt(uri.length - 1) !== '/' && uri.split('/').length <= 3) return redirect(301, uri + '/' + query(request));
+  // always to this host: a relative Location built from the path (//example.com) would leave the site
+  if (noExtension && uri.charAt(uri.length - 1) !== '/' && uri.split('/').length <= 3) return redirect(301, 'https://' + CANONICAL + uri + '/' + query(request));
   if (uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
   else if (noExtension) request.uri = uri + '.html';
   return request;
