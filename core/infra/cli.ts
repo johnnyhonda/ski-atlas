@@ -35,7 +35,8 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     async serve([id, ...args]) { await serve(await loadSite(id), portOf(args), { built: true }); },
     async tool([id, script, ...args]) {
         if (!script) throw new Error("usage: yarn tool <site> <script> [args]");
-        await runTool(await loadSite(id), script, args);
+        // a region still being set up can run its tools (calibrate.py makes what `yarn check` asks for)
+        await runTool(await loadSite(id, false), script, args);
     },
     async build([id]) {
         for (const s of !id || id === "all" ? await listSites() : [id]) {

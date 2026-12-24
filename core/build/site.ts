@@ -8,6 +8,8 @@ import { type AtlasConfig, type DomainConfig, type RegionConfig, type SiteConfig
 export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 export const atlasesDir = path.join(repoRoot, "atlases");
 export const coreDir = path.join(repoRoot, "core");
+/** The domain's home page's own files (home/public: its map and link-preview image) */
+export const homeDir = path.join(repoRoot, "home");
 
 /** The home page's site id; no atlas may take it */
 export const HOME = "home";
@@ -70,8 +72,10 @@ function todos(v: unknown, at: string): string[] {
   return [];
 }
 
-/** Every atlas on the domain, checked as a whole: what one site's config can't check alone */
-export async function loadAll(): Promise<{ domain: DomainConfig; atlases: LoadedAtlas[] }> {
+/** Every atlas on the domain, checked as a whole: what one site's config can't check alone. `finished`
+ *  false skips the checks a region in the making can't pass yet (a TODO left, a calibration not made), so
+ *  `yarn tool` can run while it's being set up. */
+export async function loadAll(finished = true): Promise<{ domain: DomainConfig; atlases: LoadedAtlas[] }> {
   const domain = await loadDomain();
   const atlases = await Promise.all(domain.atlases.map(loadAtlas));
   const prefixes = new Map<string, string>();
@@ -84,7 +88,7 @@ export async function loadAll(): Promise<{ domain: DomainConfig; atlases: Loaded
       const resortsText = fs.readFileSync(path.join(data, "resorts.json"), "utf8");
       // a region started from the template (yarn new-region) isn't done while any TODO is left
       const todo = [...todos(region, "region.config.ts"), ...todos(JSON.parse(resortsText), "data/resorts.json")];
-      if (todo.length) throw new Error(`${id} isn't finished: ${todo.slice(0, 8).join(", ")}${todo.length > 8 ? ` and ${todo.length - 8} more` : ""}`);
+      if (finished && todo.length) throw new Error(`${id} isn't finished: ${todo.slice(0, 8).join(", ")}${todo.length > 8 ? ` and ${todo.length - 8} more` : ""}`);
       // every site shares the domain's origin, so browser caches and storage need their own names
       const other = prefixes.get(region.cachePrefix);
       if (other) throw new Error(`${id}: cachePrefix "${region.cachePrefix}" is already ${other}'s`);
@@ -97,7 +101,7 @@ export async function loadAll(): Promise<{ domain: DomainConfig; atlases: Loaded
       if (!resorts.some(r => r.id === region.forecast.primary)) throw new Error(`${id}: forecast.primary "${region.forecast.primary}" is not in data/resorts.json`);
       for (const r of resorts) {
         if (!SLUG.test(r.id)) throw new Error(`${id}: point id "${r.id}" must be a lowercase slug (it names its forecast file)`);
-        if (!fs.existsSync(path.join(data, `${r.id}_calibration.json`))) throw new Error(`${id}: data/${r.id}_calibration.json is missing (yarn tool ${id} calibrate.py ${r.id})`);
+        if (finished && !fs.existsSync(path.join(data, `${r.id}_calibration.json`))) throw new Error(`${id}: data/${r.id}_calibration.json is missing (yarn tool ${id} calibrate.py ${r.id})`);
       }
     }
   }
@@ -116,8 +120,8 @@ export async function listRegions(): Promise<RegionSite[]> {
   return Promise.all(sites.filter(s => s.includes("/")).map(s => loadSite(s) as Promise<RegionSite>));
 }
 
-export async function loadSite(id: string): Promise<Site> {
-  const { domain, atlases } = await loadAll();
+export async function loadSite(id: string, finished = true): Promise<Site> {
+  const { domain, atlases } = await loadAll(finished);
   const outDir = path.join(repoRoot, ".build", id, "dist");
   if (id === HOME) return { kind: "home", id, domain, atlases, outDir };
   const [atlasId, regionId, extra] = (id || "").split("/");

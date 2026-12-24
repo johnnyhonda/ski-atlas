@@ -68,7 +68,9 @@ def get(url, tries=5):
 def snotel(element, duration, start, end):
     d = get(f'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets={STATION}'
             f'&elements={element}&duration={duration}&beginDate={start}&endDate={end}')
-    return [(v['date'], v.get('value')) for v in d[0]['data'][0]['values']]
+    # nothing for a span before the station began (a station newer than the archive) comes back empty
+    series = d[0]['data'] if d else []
+    return [(v['date'], v.get('value')) for v in series[0]['values']] if series else []
 
 
 def observed_water(start, end):
