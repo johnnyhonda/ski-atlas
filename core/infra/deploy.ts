@@ -8,26 +8,33 @@ import * as readline from "node:readline/promises";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { buildSite, lambdaDir } from "../build/build.ts";
-import { type Site, loadSite } from "../build/site.ts";
+import { type LandingSite, type Site, loadSite } from "../build/site.ts";
 import { setupEnv } from "./env.ts";
 import { landingProgram } from "./landing-site.ts";
 import { runPulumi, selectStack, streamOutput } from "./pulumi.ts";
 import { regionProgram } from "./region-site.ts";
-import { invalidate, listSiteFiles, siteVersion, stampServiceWorker, syncSite } from "./sync.ts";
+import { type SyncScope, invalidate, listSiteFiles, siteVersion, stampServiceWorker, syncSite } from "./sync.ts";
+import { regionPath } from "../config.ts";
 
 const target = (site: Site) => site.kind === "region" ? site.region.aws : site.atlas.aws;
-const urlOf = (site: Site) => site.kind === "region" ? `https://${site.region.domain}/` : `https://${site.atlas.domain}/${site.atlas.path}/`;
-const domainOf = (site: Site) => site.kind === "region" ? site.region.domain : site.atlas.domain;
+// Where the site is served: its path on the atlas's domain, and that path as a key prefix in the landing bucket
+const pathOf = (site: Site) => site.kind === "region" ? regionPath(site.atlas, site.region) : `/${site.atlas.path}`;
+const urlOf = (site: Site) => `https://${site.atlas.domain}${pathOf(site)}/`;
+// What a teardown asks to have typed: the region's project name, the landing page's domain
+const domainOf = (site: Site) => site.kind === "region" ? site.region.aws.project : site.atlas.domain;
+const scopeOf = (site: Site): SyncScope => site.kind === "region"
+    ? { prefix: `${pathOf(site).slice(1)}/`, exclude: [] }
+    : { prefix: `${site.atlas.path}/`, exclude: site.atlas.regions.map(r => `${site.atlas.path}/${r}/`) };
 
 // Build the site, then the stack's program with its files' version. A region's sw.js gets the version
 // on the end of its cache name (so phones swap in the new files as one set) and goes up with the site,
-// served by CloudFront from S3 like a page. A landing page's files go under its path (colorado/).
+// served by CloudFront from S3 like a page. Every file goes under the site's path (colorado/north/).
 async function stackFor(site: Site, enabled = true) {
     await buildSite(site);
     let files = listSiteFiles(site.outDir);
     const version = siteVersion(files);
     if (site.kind === "region") files.push(stampServiceWorker(site.outDir, version));
-    else files = files.map(f => ({ ...f, key: `${site.atlas.path}/${f.key}` }));
+    files = files.map(f => ({ ...f, key: `${pathOf(site).slice(1)}/${f.key}` }));
     const program = site.kind === "region"
         ? regionProgram(site, { enabled, siteVersion: version, lambdaDir: lambdaDir(site) })
         : landingProgram(site, enabled);
@@ -39,17 +46,26 @@ async function preview(site: Site, args: string[]) {
     await stack.preview({ ...streamOutput, diff: true });
 }
 
-// Stand up or update everything, upload changed site files, then clear the CDN cache if any changed.
+// Upload changed site files to the landing bucket, stand up or update the stack, then clear the atlas
+// domain's CDN cache for the site's path if any file changed. A region's files go up first, so its old
+// addresses never redirect to a path that isn't there yet.
 async function deploy(site: Site) {
     const { stack, files } = await stackFor(site);
+    const changed = await syncSite(site.atlas.aws.siteBucket, files, scopeOf(site));
     const result = await stack.up(streamOutput);
-    const changed = await syncSite(target(site).siteBucket, files);
-    const distributionId = result.outputs.distributionId?.value;
+    const distributionId = site.kind === "landing" ? result.outputs.distributionId?.value : await atlasDistribution(site);
     if (changed && distributionId) {
         console.log("Site files changed: invalidating CloudFront cache");
-        await invalidate(distributionId);
+        await invalidate(distributionId, [`${pathOf(site)}/*`]);
     }
     console.log(`Done: ${urlOf(site)} (distribution ${distributionId})`);
+}
+
+// The atlas domain's distribution: the landing stack's output
+async function atlasDistribution(site: Site): Promise<string | undefined> {
+    const landing = await loadSite(site.atlas.id);
+    const stack = await selectStack(target(landing), site.atlas.aws.region, landingProgram(landing as LandingSite, true));
+    return (await stack.outputs()).distributionId?.value;
 }
 
 const regionOnly = (site: Site) => {

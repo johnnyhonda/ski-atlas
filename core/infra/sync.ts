@@ -1,4 +1,5 @@
-// Site files: a site's built folder (.build/<site>/dist), uploaded to its bucket by content hash.
+// Site files: a site's built folder (.build/<site>/dist), uploaded by content hash to the landing bucket
+// under the site's path (colorado/ for the landing page, colorado/<region>/ for a region).
 // Files are read from this machine, so git-ignored local files such as logos/ (trademarks and
 // supplied photos) are published too.
 import { createHash } from "node:crypto";
@@ -63,16 +64,24 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
     await Promise.all(Array.from({ length: size }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
-// Upload new and changed files, delete ones no longer in the site. Returns how many keys changed.
-export async function syncSite(bucket: string, files: SiteFile[]): Promise<number> {
+// Which part of a shared bucket a site owns: keys under prefix, minus those under any of exclude (the
+// landing page owns colorado/ but not the regions' colorado/<region>/)
+export interface SyncScope { prefix: string; exclude: string[] }
+
+// Upload new and changed files, delete ones of this site's scope no longer in it. Returns how many keys changed.
+export async function syncSite(bucket: string, files: SiteFile[], scope: SyncScope): Promise<number> {
     const s3 = new S3Client({});
     const remote = new Map<string, string>();
     let token: string | undefined;
     do {
-        const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }));
-        for (const o of page.Contents ?? []) remote.set(o.Key!, (o.ETag ?? "").replaceAll('"', ""));
+        const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: scope.prefix, ContinuationToken: token }));
+        for (const o of page.Contents ?? []) {
+            if (!scope.exclude.some(x => o.Key!.startsWith(x))) remote.set(o.Key!, (o.ETag ?? "").replaceAll('"', ""));
+        }
         token = page.NextContinuationToken;
     } while (token);
+    const outside = files.filter(f => !f.key.startsWith(scope.prefix) || scope.exclude.some(x => f.key.startsWith(x)));
+    if (outside.length) throw new Error(`${outside[0].key} is outside ${scope.prefix}`);
 
     const changed = files.filter(f => remote.get(f.key) !== f.md5);
     const local = new Set(files.map(f => f.key));
@@ -93,10 +102,10 @@ export async function syncSite(bucket: string, files: SiteFile[]): Promise<numbe
     return changed.length + stale.length;
 }
 
-export async function invalidate(distributionId: string) {
+export async function invalidate(distributionId: string, paths: string[]) {
     const cf = new CloudFrontClient({});
     await cf.send(new CreateInvalidationCommand({
         DistributionId: distributionId,
-        InvalidationBatch: { CallerReference: `deploy-${Date.now()}`, Paths: { Quantity: 1, Items: ["/*"] } },
+        InvalidationBatch: { CallerReference: `deploy-${Date.now()}`, Paths: { Quantity: paths.length, Items: paths } },
     }));
 }

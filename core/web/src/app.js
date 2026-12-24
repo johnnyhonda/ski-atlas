@@ -11,9 +11,13 @@ import { avyCenters } from './site.js';
 const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services';
 
 /* ---------- storage (best effort) ---------- */
+// Keys carry the region's cache prefix ("nco.trips"): every region shares the atlas's domain, and with
+// it one browser storage. (Until 2026-12-24 each region had its own host and the keys were "wbca.<name>";
+// theme.js brings those over from the old address.)
+const NS = `${SITE.region.cachePrefix}.`;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('wbca.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('wbca.' + k, JSON.stringify(v)); } catch { /* ignore */ } },
+  get(k, d) { try { const v = localStorage.getItem(NS + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch { /* ignore */ } },
 };
 
 /* ---------- when the map can't draw, say why instead of leaving a dark screen ---------- */
@@ -133,7 +137,7 @@ export const state = {
 // the server's /photo/ route, which keeps each drawn tile (server/index.js).
 const BASEMAP = `${USGS}/USGSTopo/MapServer/tile/{z}/{y}/{x}`;
 const IMAGERY = `${USGS}/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}`;
-const PHOTO = `${location.origin}/photo/{z}/{x}/{y}.jpg`, PHOTO_MIN_Z = 15, PHOTO_MAX_Z = 17;   // 1024 px images (server/index.js)
+const PHOTO = `${location.origin}${new URL('./', location.href).pathname}photo/{z}/{x}/{y}.jpg`, PHOTO_MIN_Z = 15, PHOTO_MAX_Z = 17;   // 1024 px images (server/index.js)
 const BASE_LAYERS = { topo: ['base'], photo: ['imagery', 'photo'] };
 const PHOTO_BOUNDS = SITE.region.map.photoBounds;   // the region's terrain areas (the server's /photo proxy uses the same box)
 // The backcountry areas: where the map opens (the first), and where picking an area in Tours flies to

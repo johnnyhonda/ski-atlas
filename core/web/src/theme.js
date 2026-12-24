@@ -1,19 +1,18 @@
 // Shared by every page, loaded in <head> before the CSS paints (a classic script, not a module, so it
 // runs before first paint; the build fills in __COOKIE_DOMAIN__ and __CACHE_PREFIX__ from the config):
 // 1. the theme: light "paper", the landing page's map-sheet colours and the default, or dark; one
-//    setting per device, shared by the atlas's regions (subdomains of one domain) and handed to and
-//    from the landing page, which lives on another domain
+//    setting per device, shared by the landing page and every region (one domain)
+// 1b. data brought over from the region's old address (#import=, see core/infra/legacy-redirect.js)
 // 2. stroke icons as inline SVG, so nothing depends on emoji or a remote icon font (the app runs offline)
 // 3. the tab bar (Snowfall, Backcountry, Accuracy) on every page with <body data-sec="...">
 // 4. a "No signal" bar when the phone goes offline
 // The app shows numbers, not explanations: how each one is made, and its source, lives in the code
 // and the README.
 (function () {
-  // One setting for every region: a cookie on the domain the regions share (north.coloradoskiatlas.com
-  // and its siblings: coloradoskiatlas.com), which every region's site reads (localStorage is per site).
-  // Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for a cookie that's
-  // blocked, and holds older choices. The landing page has a cookie on its own domain, so links between
-  // them (marked data-look) carry the setting as ?look=dark|paper, which the arriving page saves.
+  // One setting for every site of the atlas: a cookie on its domain (skieratlas.com), read by the landing
+  // page and every region. Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for
+  // a cookie that's blocked, and holds older choices. ?look=dark|paper (from a region's old address, whose
+  // cookie this domain can't read) sets it.
   const KEY = 'nca.look';
   const SHARED = '__COOKIE_DOMAIN__';
   const DOMAIN = location.hostname === SHARED || location.hostname.endsWith(`.${SHARED}`) ? SHARED : '';
@@ -33,15 +32,28 @@
     const rest = location.search.slice(1).split('&').filter(p => !p.startsWith('look=')).join('&');
     try { history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash); } catch { /* keep the address */ }
   }
-  const carry = e => {
-    const a = e.target.closest?.('a[data-look]');
-    if (!a) return;
-    const u = new URL(a.href);
-    u.searchParams.set('look', shown || get());
-    a.href = u.href;
-  };
-  document.addEventListener('click', carry, true);
-  document.addEventListener('auxclick', carry, true);
+  // Saved tours, recordings, favourites and map settings from the region's old address (its own browser
+  // storage, which this domain can't read): its moving page sends them as #import=<gz|js>.<base64url JSON>.
+  // Each "wbca.<name>" key is kept as "__CACHE_PREFIX__.<name>", the region's own name for it now that
+  // the regions share one domain; a key already set here wins. Then the page loads again without it.
+  const imp = /^#import=(gz|js)\.([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (imp) {
+    (async () => {
+      try {
+        const bin = Uint8Array.from(atob(imp[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        const text = imp[1] === 'gz'
+          ? await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+          : new TextDecoder().decode(bin);
+        const { items } = JSON.parse(text);
+        for (const [k, v] of Object.entries(items || {})) {
+          if (!k.startsWith('wbca.') || typeof v !== 'string') continue;
+          const to = `__CACHE_PREFIX__.${k.slice(5)}`;
+          if (localStorage.getItem(to) == null) localStorage.setItem(to, v);
+        }
+      } catch { /* unreadable or storage full: carry on without it */ }
+      location.replace(location.pathname + location.search);
+    })();
+  }
   const apply = t => {
     shown = t;
     const root = document.documentElement;

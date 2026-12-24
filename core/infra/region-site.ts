@@ -1,13 +1,15 @@
-// A region's site: the static files in a private S3 bucket and the API (core/server) as a Lambda, both
-// behind one CloudFront distribution, plus the nightly EventBridge schedule. Every name, bucket and
-// address comes from the region's config; the resource names are the ones each region's stack was
-// created with, so its existing resources carry on.
-// Site files are not Pulumi resources (there are ~800, mostly terrain tiles): sync.ts uploads them.
+// A region's stack: the API (core/server) as a Lambda with its function URL, the private data bucket (the
+// scorecard store, saved photo tiles), the nightly EventBridge schedule, and a CloudFront distribution that
+// keeps the region's old addresses only to redirect them. The region itself is served at its path on the
+// atlas's domain by the landing stack's distribution (core/infra/landing-site.ts), from the landing bucket,
+// where deploy.ts uploads its files. The resource names are the ones each region's stack was created with,
+// so its existing resources carry on. (The site bucket is no longer read; it's kept, as buckets are.)
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { RegionSite } from "../build/site.ts";
+import { regionPath, regionUrl } from "../config.ts";
 import { zoneFor } from "./env.ts";
 
 export interface SiteOptions {
@@ -24,10 +26,15 @@ const NIGHTLY_CRON = "cron(30 12 * * ? *)";
 // Lambdas running at once, per region (the busiest week before the photo tiles were saved peaked at 85)
 const LAMBDA_MAX_CONCURRENT = 50;
 
-// basePath: a landing page's path ("/colorado"), empty for a region
-export const viewerRequestCode = (domain: string, basePath = "") =>
+// The atlas domain's function: basePath is the landing page's path ("/colorado"), roots every site's
+// root path (the landing page's and each region's)
+export const viewerRequestCode = (domain: string, basePath: string, roots: string[]) =>
     fs.readFileSync(path.join(import.meta.dirname, "viewer-request.js"), "utf8")
-        .replaceAll("__CANONICAL_HOST__", domain).replaceAll("__BASE_PATH__", basePath);
+        .replaceAll("__CANONICAL_HOST__", domain).replaceAll("__BASE_PATH__", basePath)
+        .replaceAll("__ROOTS__", JSON.stringify(roots));
+// A region's old addresses: everything redirects (or moves its saved data) to target, its new address
+export const legacyRedirectCode = (target: string) =>
+    fs.readFileSync(path.join(import.meta.dirname, "legacy-redirect.js"), "utf8").replaceAll("__TARGET__", target);
 
 export const MANAGED = {
     cachingOptimized: "658327ea-f89d-4fab-a63d-7e88639e58f6",
@@ -66,26 +73,23 @@ export function regionProgram(region: RegionSite, { enabled, siteVersion, lambda
 }
 
 function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket, siteVersion: string, lambdaDir: string) {
-    const { domain, legacyDomains: legacy, aws: target } = region.region;
-    const hosts = [domain, ...legacy];
+    const { aws: target } = region.region;
     const name = target.project;
-    const zone = (host: string) => zoneFor(region.atlas, host);
-    // records first created without a host in their name, before the site had more than one address
-    const aliased = (host: string, old: string) => host === target.legacyAliasHost ? { aliases: [{ name: old }] } : {};
+    const base = regionPath(region.atlas, region.region);   // "/colorado/north"
     // ---------- Lambda (the API and the nightly run) ----------
     const role = new aws.iam.Role("lambda-role", {
         name: `${name}-lambda`,
         assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: "lambda.amazonaws.com" }),
     });
     new aws.iam.RolePolicyAttachment("lambda-logs", { role: role.name, policyArn: aws.iam.ManagedPolicy.AWSLambdaBasicExecutionRole });
-    // Only the kv/ objects of the data bucket, and saving photo tiles under photo/
+    // Only the kv/ objects of the data bucket, and saving files under the region's path (photo tiles)
     new aws.iam.RolePolicy("lambda-data", {
         role: role.id,
         policy: pulumi.jsonStringify({
             Version: "2012-10-17",
             Statement: [
                 { Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject"], Resource: pulumi.interpolate`${data.arn}/kv/*` },
-                { Effect: "Allow", Action: "s3:PutObject", Resource: pulumi.interpolate`${data.arn}/photo/*` },
+                { Effect: "Allow", Action: "s3:PutObject", Resource: pulumi.interpolate`${data.arn}${base}/*` },
                 { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*"] } } },
             ],
         }),
@@ -106,11 +110,12 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         // account's 1,000 stays free for other sites. Past it CloudFront gets an error, and the pages fall
         // back (the map to the USGS imagery under the photo, the forecasts to the sources themselves).
         reservedConcurrentExecutions: LAMBDA_MAX_CONCURRENT,
-        environment: { variables: { DATA_BUCKET: data.bucket, SITE_HOST: domain, SITE_VERSION: siteVersion } },
+        environment: { variables: { DATA_BUCKET: data.bucket, SITE_HOST: region.atlas.domain, SITE_BASE: base, SITE_VERSION: siteVersion } },
         loggingConfig: { logFormat: "Text", logGroup: logGroup.name },
     }, { aliases: [{ name: "worker" }] });
 
-    // Only CloudFront can call the URL: AWS_IAM auth, signed by the distribution's origin access control
+    // Only CloudFront can call the URL: AWS_IAM auth, signed by the atlas domain's distribution's origin
+    // access control (core/infra/landing-site.ts grants it)
     const fnUrl = new aws.lambda.FunctionUrl("api-url", { functionName: fn.name, authorizationType: "AWS_IAM" },
         { aliases: [{ name: "worker-url" }] });
 
@@ -121,8 +126,22 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         function: fn.name, action: "lambda:InvokeFunction", principal: "events.amazonaws.com", sourceArn: rule.arn,
     });
 
+    // The region's old addresses, if it had any (regions added since 2026-12-24 have none)
+    const distributionId = region.region.domain ? oldAddresses(region, site, name) : undefined;
+    return { distributionId, functionName: fn.name, functionUrl: fnUrl.functionUrl };
+}
+
+// A region's old names: a certificate, DNS, and a distribution whose function redirects them all to the
+// region's path on the atlas's domain (core/infra/legacy-redirect.js)
+function oldAddresses(region: RegionSite, site: aws.s3.Bucket, name: string) {
+    const { domain, legacyDomains: legacy = [], aws: target } = region.region;
+    if (!domain) throw new Error(`${region.id}: no old address`);
+    const hosts = [domain, ...legacy];
+    const zone = (host: string) => zoneFor(region.atlas, host);
+    // records first created without a host in their name, before the site had more than one address
+    const aliased = (host: string, old: string) => host === target.legacyAliasHost ? { aliases: [{ name: old }] } : {};
     // ---------- certificate ----------
-    // The site's name and its old one (redirected by the viewer-request function)
+    // The region's old names (all redirected)
     const certificate = new aws.acm.Certificate("certificate", { domainName: domain, subjectAlternativeNames: [...legacy], validationMethod: "DNS" });
     const validationRecords = hosts.map(host => {
         const option = certificate.domainValidationOptions.apply(o => o.find(v => v.domainName === host)!);
@@ -144,82 +163,31 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         validationRecordFqdns: validationRecords.map(r => r.fqdn),
     });
 
-    // ---------- CloudFront ----------
+    // ---------- CloudFront: the old addresses ----------
+    // The region lives at its path on the atlas's domain (core/infra/landing-site.ts serves it); this
+    // distribution keeps the region's old names (and their certificate and DNS) only to send visitors on,
+    // with their saved data (core/infra/legacy-redirect.js). Its function answers every request, so the
+    // bucket behind it is never read.
     const s3Oac = new aws.cloudfront.OriginAccessControl("s3-oac", {
         name: `${name}-s3`, originAccessControlOriginType: "s3", signingBehavior: "always", signingProtocol: "sigv4",
     });
-    const lambdaOac = new aws.cloudfront.OriginAccessControl("lambda-oac", {
-        name: `${name}-lambda`, originAccessControlOriginType: "lambda", signingBehavior: "always", signingProtocol: "sigv4",
-    });
-
-    // /resorts -> /resorts.html, / -> /index.html
     const viewerRequest = new aws.cloudfront.Function("viewer-request", {
         name: `${name}-viewer-request`,
         runtime: "cloudfront-js-2.0",
-        comment: "Old address -> redirect; extensionless page URLs -> .html",
+        comment: `Old address -> ${regionUrl(region.atlas, region.region)}`,
         publish: true,
-        code: viewerRequestCode(domain),
-    });
-
-    // /api answers set their own Cache-Control (e.g. 30 min for avalanche data); CloudFront follows it,
-    // keyed on (and passing on) only the query parameters the API reads, so ?anything=else can't skip the
-    // cache and run the Lambda: lat, lon, asOf (/api/avalanche), day (/api/caic-zones), r (a point)
-    const apiCache = new aws.cloudfront.CachePolicy("api-cache", {
-        name: `${name}-api`,
-        minTtl: 0, defaultTtl: 0, maxTtl: 31536000,
-        parametersInCacheKeyAndForwardedToOrigin: {
-            enableAcceptEncodingGzip: true, enableAcceptEncodingBrotli: true,
-            queryStringsConfig: { queryStringBehavior: "whitelist", queryStrings: { items: ["lat", "lon", "asOf", "day", "r"] } },
-            headersConfig: { headerBehavior: "none" },
-            cookiesConfig: { cookieBehavior: "none" },
-        },
-    });
-    // Photo tiles: the address alone (a query never changes a tile)
-    const photoCache = new aws.cloudfront.CachePolicy("photo-cache", {
-        name: `${name}-photo`,
-        minTtl: 0, defaultTtl: 86400, maxTtl: 31536000,
-        parametersInCacheKeyAndForwardedToOrigin: {
-            enableAcceptEncodingGzip: false, enableAcceptEncodingBrotli: false,
-            queryStringsConfig: { queryStringBehavior: "none" },
-            headersConfig: { headerBehavior: "none" },
-            cookiesConfig: { cookieBehavior: "none" },
-        },
-    });
-
-    const lambdaBehavior = (pathPattern: string, targetOriginId = "lambda", cachePolicyId: pulumi.Input<string> = apiCache.id) => ({
-        pathPattern,
-        targetOriginId,
-        viewerProtocolPolicy: "redirect-to-https",
-        allowedMethods: ["GET", "HEAD", "OPTIONS"], // read-only: nothing on the API changes state
-        cachedMethods: ["GET", "HEAD"],
-        compress: true,
-        cachePolicyId,
-        // The API gets the viewer's headers (never Host: a function URL answers only to its own); the photo
-        // group sends none, since its first stop is S3, which signs each request itself (OAC)
-        ...(targetOriginId === "lambda" ? { originRequestPolicyId: MANAGED.allViewerExceptHost } : {}),
-        responseHeadersPolicyId: MANAGED.securityHeaders,
+        code: legacyRedirectCode(regionUrl(region.atlas, region.region).slice(0, -1)),
     });
 
     const distribution = new aws.cloudfront.Distribution("distribution", {
         enabled: true,
-        comment: domain,
+        comment: `${domain} (moved to ${regionUrl(region.atlas, region.region)})`,
         aliases: hosts,
         httpVersion: "http2and3",
         isIpv6Enabled: true,
         priceClass: "PriceClass_100",
-        defaultRootObject: "index.html",
         viewerCertificate: { acmCertificateArn: validation.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
-        origins: [
-            { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
-            // saved photo tiles: photo/<z>/<x>/<y>.jpg in the data bucket (CloudFront may read only those)
-            { originId: "photos", domainName: data.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
-            {
-                originId: "lambda",
-                domainName: fnUrl.functionUrl.apply(u => new URL(u).host),
-                originAccessControlId: lambdaOac.id,
-                customOriginConfig: { httpPort: 80, httpsPort: 443, originProtocolPolicy: "https-only", originSslProtocols: ["TLSv1.2"], originReadTimeout: 30 },
-            },
-        ],
+        origins: [{ originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id }],
         defaultCacheBehavior: {
             targetOriginId: "s3",
             viewerProtocolPolicy: "redirect-to-https",
@@ -230,53 +198,7 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
             responseHeadersPolicyId: MANAGED.securityHeaders,
             functionAssociations: [{ eventType: "viewer-request", functionArn: viewerRequest.arn }],
         },
-        // A photo tile comes from its saved copy; one not saved yet (S3 answers 403 under OAC) from the
-        // Lambda, which fetches it from USGS once and saves it
-        originGroups: [{
-            originId: "photo-group",
-            failoverCriteria: { statusCodes: [403, 404] },
-            members: [{ originId: "photos" }, { originId: "lambda" }],
-        }],
-        orderedCacheBehaviors: [lambdaBehavior("/api/*"), lambdaBehavior("/photo/*", "photo-group", photoCache.id)],
-        // S3 answers 403 for a missing key under OAC
-        customErrorResponses: [{ errorCode: 403, responseCode: 404, responsePagePath: "/index.html", errorCachingMinTtl: 60 }],
         restrictions: { geoRestriction: { restrictionType: "none" } },
-    });
-
-    // Lambda accepts the URL call only from this distribution (both permissions are required for OAC)
-    new aws.lambda.Permission("cloudfront-invoke-url", {
-        function: fn.name, action: "lambda:InvokeFunctionUrl", principal: "cloudfront.amazonaws.com",
-        sourceArn: distribution.arn, functionUrlAuthType: "AWS_IAM",
-    });
-    new aws.lambda.Permission("cloudfront-invoke", {
-        function: fn.name, action: "lambda:InvokeFunction", principal: "cloudfront.amazonaws.com",
-        sourceArn: distribution.arn, invokedViaFunctionUrl: true,
-    });
-
-    new aws.s3.BucketPolicy("data-bucket-policy", {
-        bucket: data.id,
-        policy: aws.iam.getPolicyDocumentOutput({
-            statements: [{
-                sid: "AllowCloudFrontReadPhotos",
-                principals: [{ type: "Service", identifiers: ["cloudfront.amazonaws.com"] }],
-                actions: ["s3:GetObject"],
-                resources: [pulumi.interpolate`${data.arn}/photo/*`],
-                conditions: [{ test: "StringEquals", variable: "AWS:SourceArn", values: [distribution.arn] }],
-            }],
-        }).json,
-    });
-
-    new aws.s3.BucketPolicy("site-bucket-policy", {
-        bucket: site.id,
-        policy: aws.iam.getPolicyDocumentOutput({
-            statements: [{
-                sid: "AllowCloudFrontRead",
-                principals: [{ type: "Service", identifiers: ["cloudfront.amazonaws.com"] }],
-                actions: ["s3:GetObject"],
-                resources: [pulumi.interpolate`${site.arn}/*`],
-                conditions: [{ test: "StringEquals", variable: "AWS:SourceArn", values: [distribution.arn] }],
-            }],
-        }).json,
     });
 
     for (const host of hosts) {
@@ -291,5 +213,6 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
         }
     }
 
-    return { distributionId: distribution.id, functionName: fn.name };
+    return distribution.id;
+
 }

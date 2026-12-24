@@ -4,8 +4,9 @@ Snowfall forecasts, avalanche conditions and backcountry terrain maps for ski re
 built from one shared core, and each region supplies only its own config and data.
 
 Live: [skieratlas.com/colorado](https://skieratlas.com/colorado/), with
-[north](https://north.coloradoskiatlas.com), [central](https://central.coloradoskiatlas.com) and
-[south](https://south.coloradoskiatlas.com). coloradoskiatlas.com redirects to skieratlas.com/colorado/.
+[north](https://skieratlas.com/colorado/north/), [central](https://skieratlas.com/colorado/central/) and
+[south](https://skieratlas.com/colorado/south/). The earlier addresses (coloradoskiatlas.com and
+north/central/south.coloradoskiatlas.com) redirect there.
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).
 See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
@@ -27,7 +28,7 @@ atlases/<atlas>/           one state or other area, with a landing page at skier
   landing/public/          the landing page's map and link-preview image
   data/                    tool inputs that aren't served
   regions/<region>/
-    region.config.ts       domain, forecast point, stations, map areas, treeline bands, terrain boxes
+    region.config.ts       forecast point, stations, map areas, treeline bands, terrain boxes
     public/                data/ (resorts, calibration, terrain), img/, tiles/, logos/
     tools/                 tool inputs (tours.json, home_topo.json)
 ```
@@ -69,6 +70,25 @@ publish.
 
 Run `yarn preview <site>` before each deploy. It should show updates only, with no replacements.
 
+## How it's served
+
+Everything is on one domain, one CloudFront distribution (the landing stack's):
+
+| Path | From |
+|---|---|
+| `/colorado/` | the landing page: `colorado/` in the landing bucket |
+| `/colorado/<region>/…` | the region's pages and files: `colorado/<region>/` in the landing bucket |
+| `/colorado/<region>/api/*` | the region's Lambda (its own stack), through its function URL |
+| `/colorado/<region>/photo/*` | saved photo tiles in the region's data bucket, else its Lambda |
+
+Each region's stack holds its Lambda, data bucket and nightly schedule. A region that had its own
+address before 2026-12-24 also keeps a distribution for those old names. It redirects everything to the
+region's path. A browser opening a page first gets a moving page, which carries the region's saved tours,
+recordings, favourites and map settings across (browser storage belongs to one address). An installed app
+gets a last `sw.js` that clears its old offline copy. See `core/infra/legacy-redirect.js`.
+
+Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since the regions share one domain.
+
 ## Requests and cost
 
 The sites are built to stay inside AWS's free tiers and to keep calls to the public data sources
@@ -79,8 +99,8 @@ The sites are built to stay inside AWS's free tiers and to keep calls to the pub
   `day`, `r`), so adding other parameters can't skip its cache. The Lambda also keeps answers in memory.
 - `/api/om/*`, the Open-Meteo fallback, takes only a point id (`?r=`). The server builds the query, so
   it can't be used to ask Open-Meteo anything else.
-- Aerial photo tiles (`/photo/*`) are fetched from USGS once, ever. The first view saves the tile to
-  `photo/` in the data bucket, and CloudFront reads that copy first.
+- Aerial photo tiles (`photo/*`) are fetched from USGS once, ever. The first view saves the tile under
+  the region's path in its data bucket, and CloudFront reads that copy first.
 - Avalanche lookups accept past dates up to a year back.
 - Each region's Lambda runs at most 50 at once, a ceiling on cost.
 
@@ -89,7 +109,9 @@ The sites are built to stay inside AWS's free tiers and to keep calls to the pub
 1. Copy `atlases/colorado/regions/north` to `regions/<id>` and list `<id>` in `atlas.config.ts` `regions`.
 2. Edit `region.config.ts`. Every value needs a source; the comments in the Colorado configs show the
    sources used.
-   - `domain`, AWS bucket names, `cachePrefix` (a short unique id for the browser cache)
+   - AWS project and bucket names, `cachePrefix` (a short unique id for the browser cache and storage).
+     The region's address is `skieratlas.com/<atlas>/<id>/`. Leave out `domain` and `legacyDomains`:
+     they're for regions that had their own address before.
    - `forecast`: the primary resort's point and SNOTEL station, and ridgetop wind stations
    - `avalancheCenters`, most specific first (each must be in the atlas config)
    - `map.areas`, `map.photoBounds`, `bands.ft` (treeline), `terrain.boxes` and `terrain.areas`
@@ -98,7 +120,9 @@ The sites are built to stay inside AWS's free tiers and to keep calls to the pub
    `yarn tool colorado/<id> calibrate.py <resort>`.
 4. `tools/tours.json`, then `yarn tool colorado/<id> terrain.py`, `resort_relief.py` and `home_topo.py`.
 5. Add the home tile photos to `public/logos/` (git-ignored). Strip EXIF first.
-6. `yarn build colorado/<id> && yarn serve colorado/<id>` and check every page. Then `yarn preview`, `yarn deploy`.
+6. `yarn build colorado/<id> && yarn serve colorado/<id>` and check every page.
+7. `yarn preview` and `yarn deploy colorado/<id>` (its Lambda and files), then `yarn deploy colorado`,
+   which adds the region's routes to the distribution.
 
 ## Adding an atlas (another state or area)
 

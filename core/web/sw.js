@@ -14,10 +14,12 @@ const TILES = '__CACHE_PREFIX__-atlas-tiles-v1';
 const TERRAIN = '__CACHE_PREFIX__-atlas-terrain-v1';
 const TILE_MAX = 12000;          // entries kept; the oldest go first past this
 const SHELL = __SHELL__;
+// The region's own path (/colorado/north/, where this file lives): the atlas's other sites share the domain
+const BASE = new URL('./', location.href).pathname;
 const isTile = u => u.hostname === 'basemap.nationalmap.gov' || u.hostname === 'demotiles.maplibre.org'
   || (u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'))
-  || (u.origin === location.origin && u.pathname.startsWith('/photo/'));   // the aerial photo (server/index.js)
-const isTerrain = u => u.origin === location.origin && u.pathname.startsWith('/tiles/');
+  || (u.origin === location.origin && u.pathname.startsWith(`${BASE}photo/`));   // the aerial photo (server/index.js)
+const isTerrain = u => u.origin === location.origin && u.pathname.startsWith(`${BASE}tiles/`);
 
 // The site answers a page's .html address with a redirect to its short one (/resorts.html -> /resorts),
 // and Safari won't show a page a service worker hands it with a redirect inside ("Response served by
@@ -52,7 +54,7 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  if (u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || u.pathname.startsWith(`${BASE}api/`)) return;
   // A page's address can carry ?r=<resort id>, so pages match their cached copy without it; a page is
   // handed over as a fresh response so the address bar keeps the address asked for
   const nav = e.request.mode === 'navigate';

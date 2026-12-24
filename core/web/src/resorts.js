@@ -8,12 +8,14 @@ import { fitStrips, next15, pastDays, resortBadge, snowLegend } from './snowbars
 // in as full addresses
 const abs = p => new URL(p, document.baseURI).href;
 import { CACHE_MIN, POWDER_IN, build, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
+import SITE from 'virtual:site';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ft = v => Math.round(v).toLocaleString('en-US');
 
-const FAV_KEY = 'wbca.favResorts';
+// per region ("nco.favResorts"): the regions share one domain's storage; theme.js brings over the old "wbca." key
+const FAV_KEY = `${SITE.region.cachePrefix}.favResorts`;
 const favs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; } };
 const setFavs = f => { try { localStorage.setItem(FAV_KEY, JSON.stringify(f)); } catch { /* private mode: stars just don't stick */ } };
 

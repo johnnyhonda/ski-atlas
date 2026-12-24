@@ -82,8 +82,11 @@ export interface RegionConfig {
   /** Short label on the landing page: "North" */
   label: string;
   description: string;
-  domain: string;
-  legacyDomains: string[];
+  /** The region's own host before 2026-12-24 (north.coloradoskiatlas.com); it and legacyDomains now only
+   * redirect to the region's path on the atlas's domain (skieratlas.com/colorado/north/). The region's
+   * id is that path's last part. A region added since has neither. */
+  domain?: string;
+  legacyDomains?: string[];
   aws: AwsTarget;
   /** Prefix for this site's browser caches; keep it once published or phones re-download everything */
   cachePrefix: string;
@@ -118,10 +121,16 @@ export interface RegionConfig {
 export const defineAtlas = (c: AtlasConfig) => c;
 export const defineRegion = (c: RegionConfig) => c;
 
+/** A region's path on the atlas's domain, no trailing slash: "/colorado/north" */
+export const regionPath = (atlas: Pick<AtlasConfig, "path">, region: Pick<RegionConfig, "id">) => `/${atlas.path}/${region.id}`;
+/** A region's address: "https://skieratlas.com/colorado/north/" */
+export const regionUrl = (atlas: Pick<AtlasConfig, "domain" | "path">, region: Pick<RegionConfig, "id">) =>
+  `https://${atlas.domain}${regionPath(atlas, region)}/`;
+
 /** What a region's build, server and tests see: the atlas and the region together */
 export interface SiteConfig {
   atlas: Omit<AtlasConfig, "aws" | "landing" | "regions"> & { aws?: never };
   region: Omit<RegionConfig, "aws" | "terrain">;
   /** The other regions of the atlas, for cross-links */
-  siblings: { id: string; label: string; name: string; domain: string }[];
+  siblings: { id: string; label: string; name: string; path: string }[];
 }

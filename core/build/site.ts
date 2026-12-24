@@ -3,7 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { AtlasConfig, RegionConfig, SiteConfig } from "../config.ts";
+import { type AtlasConfig, type RegionConfig, type SiteConfig, regionPath } from "../config.ts";
 
 export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 export const atlasesDir = path.join(repoRoot, "atlases");
@@ -75,7 +75,7 @@ export async function loadSite(id: string): Promise<Site> {
   const config: SiteConfig = {
     atlas: atlasPublic,
     region: regionPublic,
-    siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, domain: r.domain })),
+    siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),
   };
   return { kind: "region", id, atlas, region, atlasDir, regionDir: path.join(atlasDir, "regions", regionId), config, outDir };
 }

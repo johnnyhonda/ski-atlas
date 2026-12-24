@@ -46,7 +46,7 @@ export function landingHtml(site: LandingSite): string {
     const style = `${fullWidth ? "" : `left:${r(left, 3)}%;width:${r(right - left, 3)}%;`}top:${r(top, 3)}%;height:${r(bottom - top, 3)}%`;
     // classes: edges with no border, and short tiles whose phone cartouche keeps one line of places
     const cls = ["tile", region.id, ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : [])].join(" ");
-    return `      <a class="${cls}" href="https://${region.domain}/" data-look style="${style}">
+    return `      <a class="${cls}" href="${region.id}/" style="${style}">
         <span class="cartouche">
           <span class="region">${esc(region.label)}</span>
           <span class="places">${esc(region.landing.resorts)}</span>
