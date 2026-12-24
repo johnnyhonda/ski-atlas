@@ -26,7 +26,8 @@ export default defineRegion({
     point: { name: "TODO", lat: 0, lon: 0, elevM: 0, ft: 0 },
     // the SNOTEL station where the temperature correction is measured and the scorecard checks
     station: { name: "TODO SNOTEL", triplet: "TODO:XX:SNTL", lat: 0, lon: 0, elevM: 0, ft: 0 },
-    // ridgetop wind stations, saved nightly; feed "nws" for any station api.weather.gov lists
+    // ridgetop wind stations, saved nightly; feed "nws" for any station api.weather.gov lists, or the name
+    // of a station network in the atlas config's windFeeds
     windStations: [{ id: "TODO", name: "TODO", feed: "nws", lat: 0, lon: 0 }],
   },
   // avalanche.org center ids from the atlas config, most specific first

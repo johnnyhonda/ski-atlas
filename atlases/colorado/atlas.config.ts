@@ -10,6 +10,16 @@ export default defineAtlas({
   timeZone: "America/Denver",
   // Colorado's boundary box
   bounds: [-109.06, 37.0, -102.04, 41.0],
+  // CAIC's weather-station API, for stations whose NWS listing has no observations (region configs'
+  // windStations with feed "caic"): the readings in imperial units, mph
+  windFeeds: {
+    caic: {
+      url: "https://api.avalanche.state.co.us/api/v2/weather_stations/{id}/measurements?measured_after={from}&measured_before={to}&units=imperial",
+      days: 3,
+      fields: { time: "measured_at", speed: "wind_speed_avg.value", gust: "wind_speed_gust.value", direction: "wind_dir_avg.value" },
+      speedUnit: "mph",
+    },
+  },
   avalancheCenters: {
     CAIC: {
       id: "CAIC",

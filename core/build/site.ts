@@ -90,6 +90,9 @@ export async function loadAll(): Promise<{ domain: DomainConfig; atlases: Loaded
       if (other) throw new Error(`${id}: cachePrefix "${region.cachePrefix}" is already ${other}'s`);
       prefixes.set(region.cachePrefix, id);
       for (const c of region.avalancheCenters) if (!atlas.avalancheCenters[c]) throw new Error(`${id}: avalanche center ${c} is not in atlas.config.ts`);
+      for (const st of region.forecast.windStations) {
+        if (st.feed !== "nws" && !atlas.windFeeds?.[st.feed]) throw new Error(`${id}: wind station ${st.id} reads feed "${st.feed}", which is neither "nws" nor in atlas.config.ts windFeeds`);
+      }
       const resorts: { id: string }[] = JSON.parse(resortsText).resorts;
       if (!resorts.some(r => r.id === region.forecast.primary)) throw new Error(`${id}: forecast.primary "${region.forecast.primary}" is not in data/resorts.json`);
       for (const r of resorts) {

@@ -297,7 +297,7 @@ async function fetchSiteFile(r) {
   return { at: Date.parse(f.at), site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
 }
 
-// Each source asked from this page (the way every page worked before the scheduled job)
+// Each source asked from this page (the way every page worked before the data files)
 async function fetchDirect(r, cacheKey) {
   const today = localKey(new Date(), r.tz).slice(0, 10);
   const pt = r.point;

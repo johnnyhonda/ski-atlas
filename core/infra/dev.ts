@@ -132,6 +132,9 @@ export async function serve(site: Site, port: number, { built = false } = {}) {
             // short page addresses (/resorts) -> the page template, as CloudFront does
             const page = staticFile(pages, url.pathname);
             if (page && page.startsWith(pages)) req.url = `/${path.relative(pages, page)}${url.search}`;
+            // the pages link ../css/ and ../src/ (beside core/web/pages), which from a page's address are
+            // /css/ and /src/: Vite, rooted at the pages, serves those from core/web through /@fs/
+            else if (/^\/(css|src)\//.test(url.pathname)) req.url = `/@fs${encodeURI(path.join(coreDir, "web"))}${req.url}`;
             vite.middlewares(req, res, () => { res.writeHead(404, { "content-type": "text/plain" }); res.end("Not found"); });
         } catch (error) {
             console.error(error);

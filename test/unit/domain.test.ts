@@ -1,5 +1,5 @@
 // The pieces that let any number of regions run on one domain: the viewer-request function's routing
-// (which lists no regions), the scheduled forecast file's round trip (compact, then rebase on the page),
+// (which lists no regions), the forecast data file's round trip (compact, then rebase on the page),
 // and the checks every atlas and region must pass together.
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -43,7 +43,7 @@ describe("viewer-request", () => {
   });
 });
 
-describe.each(REGIONS)("scheduled forecast file, %s", id => {
+describe.each(REGIONS)("forecast data file, %s", id => {
   const dir = path.join(fixtures, "forecast", id.split("/")[1]);
   const points = fs.readdirSync(dir).filter(f => f.endsWith(".input.json.gz")).map(f => f.replace(".input.json.gz", ""));
   it.each(points)("%s: what the page rebuilds from the file matches build()", async point => {

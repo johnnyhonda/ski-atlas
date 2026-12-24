@@ -158,5 +158,6 @@ Config and data only: no infrastructure changes.
 4. Add its regions as above, then `yarn deploy`.
 
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
-avalanche.org. Ridgetop wind reads NWS stations (`feed: "nws"`), or CAIC's for Colorado; another state's
-own station network would need a feed in `core/server/index.js` (`windObs`).
+avalanche.org. Ridgetop wind reads NWS stations (`feed: "nws"`), or any station network that answers
+with JSON readings: describe it once in `atlas.config.ts` `windFeeds` (its address, where each reading's
+time, speed, gust and direction are, and the speed unit), as Colorado does for CAIC's stations.

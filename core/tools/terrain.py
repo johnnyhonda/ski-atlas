@@ -40,6 +40,7 @@ import urllib.parse
 import urllib.request
 
 import numpy as np
+import oxipng
 from numba import njit
 from PIL import Image, ImageDraw
 from skimage.graph import MCP_Geometric
@@ -290,9 +291,18 @@ def write_tiles(cls, x0, y0):
                     continue
                 d = os.path.join(out, str(z), str(gx0 + tx))
                 os.makedirs(d, exist_ok=True)
-                Image.fromarray(t.astype(np.uint8)).save(os.path.join(d, f'{gy0 + ty}.png'), optimize=True)
+                tile = os.path.join(d, f'{gy0 + ty}.png')
+                Image.fromarray(t.astype(np.uint8)).save(tile, optimize=True)
+                shrink_tile(tile)
                 count += 1
     return count
+
+
+def shrink_tile(path):
+    """Recompress a tile losslessly (oxipng; about a fifth smaller than Pillow's best), keeping it 8-bit
+    grayscale so every class byte reaches the page exactly as written"""
+    oxipng.optimize(path, level=6, strip=oxipng.StripChunks.safe(), bit_depth_reduction=False,
+                    color_type_reduction=False, palette_reduction=False, grayscale_reduction=False)
 
 
 def write_meta():

@@ -26,7 +26,7 @@
 
 import SITE from 'virtual:site';
 import { calib, calibs, resortsCfg } from 'virtual:region-data';
-import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, TZ, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
+import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias } from '../forecast/forecast-data.js';
 import { cache } from './cache.js';
 import { refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
@@ -327,7 +327,7 @@ async function observed(env, today) {
 async function windObs(env) {
   const out = {};
   for (const st of WIND_STATIONS) {
-    try { out[st.id] = await (st.feed === 'nws' ? nwsWind(env, st) : caicWind(env, st)); }
+    try { out[st.id] = await (st.feed === 'nws' ? nwsWind(env, st) : listWind(env, st, SITE.atlas.windFeeds[st.feed])); }
     catch (e) { out[st.id] = `failed: ${e.message || e}`; }
   }
   return out;
@@ -364,12 +364,20 @@ async function nwsWind(env, st) {
     return { t: new Date(p.timestamp), ws: k(p.windSpeed?.value), wg: k(p.windGust?.value), wd: p.windDirection?.value ?? null };
   }));
 }
-async function caicWind(env, st) {
-  const to = new Date(), from = new Date(+to - 3 * 864e5);
-  const d = await getJSON(`https://api.avalanche.state.co.us/api/v2/weather_stations/${st.id}/measurements?measured_after=${from.toISOString().slice(0, 19)}Z&measured_before=${to.toISOString().slice(0, 19)}Z&units=imperial`);
-  return saveWind(env, st, (Array.isArray(d) ? d : []).map(m => ({
-    t: new Date(m.measured_at), ws: m.wind_speed_avg?.value ?? null, wg: m.wind_speed_gust?.value ?? null, wd: m.wind_dir_avg?.value ?? null,
-  })));
+// Any other station network, as the atlas's windFeeds describe it (core/config.ts WindFeed)
+const TO_MPH = { mph: 1, 'km/h': KMH_TO_MPH, 'm/s': 2.236936, kt: 1.150779 };
+const at = (o, dotted) => dotted ? dotted.split('.').reduce((v, k) => v?.[k], o) : o;
+async function listWind(env, st, feed) {
+  const to = new Date(), from = new Date(+to - feed.days * 864e5);
+  const utc = d => `${d.toISOString().slice(0, 19)}Z`;
+  const d = await getJSON(feed.url.replace('{id}', encodeURIComponent(st.id)).replace('{from}', utc(from)).replace('{to}', utc(to)));
+  const list = at(d, feed.list), k = TO_MPH[feed.speedUnit];
+  const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
+  const f = feed.fields;
+  return saveWind(env, st, (Array.isArray(list) ? list : []).map(m => {
+    const ws = num(at(m, f.speed)), wg = f.gust ? num(at(m, f.gust)) : null;
+    return { t: new Date(at(m, f.time)), ws: ws == null ? null : ws * k, wg: wg == null ? null : wg * k, wd: f.direction ? num(at(m, f.direction)) : null };
+  }).filter(o => Number.isFinite(+o.t)));
 }
 
 // Rolling 14-day temperature bias at the primary SNOTEL: each model's forecasts 1–7 days ahead vs the sensor

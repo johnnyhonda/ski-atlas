@@ -1,5 +1,5 @@
 // Avalanche data for the backcountry map: the avalanche center's danger at a forecast point (today's from
-// the scheduled fc/avalanche.json, a past day's or a missing one from the server's /api/avalanche, both
+// the data file fc/avalanche.json, a past day's or a missing one from the server's /api/avalanche, both
 // read from avalanche.org's public API) and the weather red flags.
 import { siteFile } from '../../forecast/forecast-data.js';
 

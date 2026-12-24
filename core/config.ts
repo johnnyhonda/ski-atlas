@@ -18,8 +18,24 @@ export type LngLat = [number, number];
 export interface ForecastPoint { name: string; lat: number; lon: number; elevM: number; ft: number; /** IANA zone, if not the atlas's */ tz?: string }
 export interface Station extends ForecastPoint { triplet: string }
 
-/** A ridgetop wind station saved nightly. `feed` names the feed the nightly job reads it from (core/server/index.js). */
-export interface WindStation { id: string; name: string; feed: "nws" | "caic"; lat: number; lon: number }
+/** A ridgetop wind station saved nightly. `feed`: "nws" (any station api.weather.gov lists) or the name of
+ *  one of the atlas's windFeeds. */
+export interface WindStation { id: string; name: string; feed: string; lat: number; lon: number }
+
+/** A station network's readings as JSON, read by the nightly job (core/server/index.js listWind): one GET
+ *  per station for the last `days`, answered with a list of readings (or an object holding it at `list`) */
+export interface WindFeed {
+  /** The readings' address: {id} the station id, {from} and {to} the time span (UTC, 2026-12-24T06:00:00Z) */
+  url: string;
+  /** Days of readings asked for each night (a few, so a missed night is filled in) */
+  days: number;
+  /** Where the list is in the reply, as a dotted path; omitted when the reply is the list */
+  list?: string;
+  /** Each reading's fields, as dotted paths: its time (ISO 8601), mean wind speed, gust and direction (degrees) */
+  fields: { time: string; speed: string; gust?: string; direction?: string };
+  /** The unit the speeds come in */
+  speedUnit: "mph" | "km/h" | "m/s" | "kt";
+}
 
 /** An avalanche center that publishes through avalanche.org's public API */
 export interface AvalancheCenter {
@@ -83,7 +99,7 @@ export interface DomainConfig {
     siteBucket: string;
     /** Every region's private store and published files (core/infra/domain-site.ts lays it out) */
     dataBucket: string;
-    /** The one Lambda: every region's API, unsaved photo tiles and scheduled jobs */
+    /** The one Lambda: every region's API and data files, unsaved photo tiles and the nightly job */
     functionName: string;
     /** Lambdas running at once: the ceiling on its cost however many requests arrive */
     maxConcurrency: number;
@@ -105,6 +121,8 @@ export interface AtlasConfig {
   bounds: BBox;
   /** Source abbreviations used in tour notes, added to core's list */
   sources?: Record<string, string>;
+  /** Station networks other than the NWS that regions' windStations can read, by name */
+  windFeeds?: Record<string, WindFeed>;
   /** Regions in landing-page order: folder names under regions/ */
   regions: string[];
   landing: LandingConfig;
