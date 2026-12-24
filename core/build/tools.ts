@@ -7,11 +7,25 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as esbuild from "esbuild";
 import { serverVirtuals } from "./build.ts";
-import { type Site, coreDir, repoRoot } from "./site.ts";
+import { type Site, coreDir, homeDir, repoRoot } from "./site.ts";
 
 export function siteJson(site: Site): string {
   const file = path.join(repoRoot, ".build", site.id, "site.json");
-  if (site.kind === "home") throw new Error("tools run for an atlas or a region");
+  // the home page's map tools (landing_relief.py, og_image.py) see it as an atlas whose landing page is the
+  // home page: domain.config.ts home, the atlases' places, files in home/public
+  if (site.kind === "home") {
+    if (!site.domain.home) throw new Error("domain.config.ts has no home map: tools run for an atlas or a region");
+    const json = {
+      id: site.id, kind: site.kind,
+      atlas: { id: site.id, name: site.domain.name, place: site.atlases.map(a => a.atlas.place).join(", "), landing: site.domain.home, bounds: site.domain.home.relief.bounds },
+      region: null, regions: null,
+      paths: { repo: repoRoot, public: path.join(homeDir, "public"), tools: path.join(homeDir, "tools"), atlasData: path.join(homeDir, "data"), atlasDir: homeDir, regionsDir: null, cache: path.join(repoRoot, ".build", "cache") },
+      userAgent: `${new URL(site.domain.repo).pathname.split("/").pop()} (${site.domain.repo})`,
+    };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(json, null, 1));
+    return file;
+  }
   const region = site.kind === "region" ? site.regionDir : null;
   const json = {
     id: site.id,

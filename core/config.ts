@@ -63,6 +63,10 @@ export interface DomainConfig {
   repo: string;
   /** Atlases in home-page order: folder names under atlases/ */
   atlases: string[];
+  /** The home page's map (shown at / once there's more than one atlas): a relief of every atlas's place,
+   * rendered by core/tools/landing_relief.py into home/public, with a tile per atlas placed from its bounds.
+   * Without it the home page is a plain list. */
+  home?: HomeConfig;
   /** How long fetched data stays fresh. Data files are made when someone asks for one after it expires
    * (core/server/files.js), so these set the most each source is asked per point, and nobody looking
    * means no requests at all. */
@@ -126,6 +130,15 @@ export interface AtlasConfig {
   /** Regions in landing-page order: folder names under regions/ */
   regions: string[];
   landing: LandingConfig;
+}
+
+export interface HomeConfig {
+  /** The relief image (in home/public) and the bounds it covers */
+  relief: LandingConfig["relief"];
+  /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
+  phoneFocusX: number;
+  /** The line under the title: "Choose a state." */
+  choose: string;
 }
 
 export interface LandingConfig {

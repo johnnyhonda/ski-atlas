@@ -201,14 +201,21 @@
   /* switching theme: a plain cross-fade of the whole page */
   :root.theme-fade::view-transition-old(root), :root.theme-fade::view-transition-new(root) { animation: .28s ease both vt-fade; }
   :root.theme-fade::view-transition-new(root) { animation-direction: reverse; }
-  @keyframes vt-fade { to { opacity: 0; } }
+  @keyframes vt-fade { to { opacity: 0; } }<!--if:SIDE_TILES-->
+  /* tiles side by side (a patchwork, or the home page's atlases): a rule between them, and on phones, where
+     the map is cropped, each cartouche sits on the side of its tile nearest the part kept in view */
+  .tile.side { border-left: 1px solid var(--tile-line); }
+  @media (max-width: 640px) {
+    .tile.toward-e { justify-content: flex-end; }
+    .tile.toward-w { justify-content: flex-start; }
+  }<!--/if:SIDE_TILES-->
 </style>
 </head>
 <body>
   <header>
     <button class="look" aria-label="Dark mode"></button>
     <h1>{{ATLAS_NAME}}</h1>
-    <p class="sub">Snowfall forecasts, avalanche conditions &amp; backcountry terrain. Choose a region.</p>
+    <p class="sub">Snowfall forecasts, avalanche conditions &amp; backcountry terrain. {{CHOOSE}}</p>
     <span class="scale" aria-hidden="true"></span>
   </header>
   <main class="frame">
