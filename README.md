@@ -59,7 +59,7 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn upstream` | upstream commits since the one UPSTREAM.md records |
 | `yarn preview <site\|all>` | Pulumi preview (read-only) |
 | `yarn deploy <site\|all>` | deploy: infrastructure, Lambda, files, CloudFront invalidation |
-| `yarn nightly\|logs\|kv-put\|teardown\|pulumi <site>` | run the nightly job now, tail logs, write KV, remove, raw Pulumi |
+| `yarn nightly\|forecasts\|logs\|kv-put\|teardown\|pulumi <site>` | run the nightly job or the forecast files now, tail logs, write KV, remove, raw Pulumi |
 
 ## Deploying
 
@@ -95,6 +95,13 @@ The sites are built to stay inside AWS's free tiers and to keep calls to the pub
 (Open-Meteo, NWS, SNOTEL, avalanche.org, USGS) bounded as traffic grows:
 
 - Pages, scripts, data and `sw.js` come from S3 through CloudFront and never run the Lambda.
+- Forecasts come from a scheduled job, not from each visitor. Every hour each region's Lambda asks
+  Open-Meteo, the NWS and SNOTEL once per point (ensembles every 6 hours, SNOTEL every 3), runs the
+  same forecast maths the pages run, and saves the finished result as `<region path>/fc/<point>.json`
+  (about 14 kB compressed). Pages read that file through CloudFront, so the sources see the same few
+  requests an hour however many people look. A page asks the sources itself only when its file is
+  missing or more than 3 hours old. `yarn forecasts colorado/<id>` runs the job now;
+  `curl -X POST localhost:8787/__forecasts` does it for `yarn serve`.
 - CloudFront keys `/api/*` answers on only the query parameters the API reads (`lat`, `lon`, `asOf`,
   `day`, `r`), so adding other parameters can't skip its cache. The Lambda also keeps answers in memory.
 - `/api/om/*`, the Open-Meteo fallback, takes only a point id (`?r=`). The server builds the query, so
@@ -122,7 +129,8 @@ The sites are built to stay inside AWS's free tiers and to keep calls to the pub
 5. Add the home tile photos to `public/logos/` (git-ignored). Strip EXIF first.
 6. `yarn build colorado/<id> && yarn serve colorado/<id>` and check every page.
 7. `yarn preview` and `yarn deploy colorado/<id>` (its Lambda and files), then `yarn deploy colorado`,
-   which adds the region's routes to the distribution.
+   which adds the region's routes to the distribution. `yarn forecasts colorado/<id>` makes its first
+   forecast files without waiting for the hour.
 
 ## Adding an atlas (another state or area)
 

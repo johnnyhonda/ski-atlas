@@ -1,4 +1,4 @@
-// yarn preview | deploy | nightly | logs | kv-put | teardown | pulumi <site>: the AWS side of a site.
+// yarn preview | deploy | nightly | forecasts | logs | kv-put | teardown | pulumi <site>: the AWS side of a site.
 // Local only (there is no CI): AWS credentials come from the profile in the atlas's config, Pulumi's
 // token from .env at the repo root.
 import { spawnSync } from "node:child_process";
@@ -73,14 +73,15 @@ const regionOnly = (site: Site) => {
     return site;
 };
 
-// Run the nightly job now (what EventBridge does at 12:30 UTC) and print its report
-async function nightly(site: Site) {
+// Run a scheduled job now and print its report: the nightly run (what EventBridge does at 12:30 UTC) or
+// the forecast files (hourly at :10)
+const invokeJob = (job: "nightly" | "forecasts") => async (site: Site) => {
     const lambda = new LambdaClient({});
-    const r = await lambda.send(new InvokeCommand({ FunctionName: regionOnly(site).region.aws.project, Payload: JSON.stringify({ nightly: true }) }));
+    const r = await lambda.send(new InvokeCommand({ FunctionName: regionOnly(site).region.aws.project, Payload: JSON.stringify({ [job]: true }) }));
     const out = Buffer.from(r.Payload ?? []).toString("utf8");
-    if (r.FunctionError) throw new Error(`nightly failed: ${out}`);
+    if (r.FunctionError) throw new Error(`${job} failed: ${out}`);
     console.log(JSON.stringify(JSON.parse(out), null, 2));
-}
+};
 
 // yarn logs <site> [--follow] [--since 2h]: the Lambda's CloudWatch logs
 async function logs(site: Site, args: string[]) {
@@ -118,7 +119,7 @@ async function teardown(site: Site, args: string[]) {
 }
 
 const commands: Record<string, (site: Site, args: string[]) => Promise<void>> = {
-    preview, deploy, nightly, logs, "kv-put": kvPut, teardown, pulumi: (_s, args) => runPulumi(args),
+    preview, deploy, nightly: invokeJob("nightly"), forecasts: invokeJob("forecasts"), logs, "kv-put": kvPut, teardown, pulumi: (_s, args) => runPulumi(args),
 };
 const multi = new Set(["preview", "deploy"]);
 

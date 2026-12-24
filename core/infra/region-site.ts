@@ -23,6 +23,8 @@ export interface SiteOptions {
 
 // 12:30 UTC, after the overnight model runs and SNOTEL's midnight reading
 const NIGHTLY_CRON = "cron(30 12 * * ? *)";
+// The forecast files (server/index.js forecasts), every hour at :10: most model runs are out by then
+const FORECAST_CRON = "cron(10 * * * ? *)";
 // Lambdas running at once, per region (the busiest week before the photo tiles were saved peaked at 85)
 const LAMBDA_MAX_CONCURRENT = 50;
 
@@ -98,7 +100,7 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
 
     const fn = new aws.lambda.Function("api", {
         name,
-        description: `${name}: /api, unsaved /photo tiles and the nightly scorecard run`,
+        description: `${name}: /api, unsaved /photo tiles, the hourly forecast files and the nightly scorecard run`,
         runtime: aws.lambda.Runtime.NodeJS22dX,
         architectures: ["arm64"],
         handler: "index.handler",
@@ -124,6 +126,13 @@ function createSite(region: RegionSite, site: aws.s3.Bucket, data: aws.s3.Bucket
     new aws.cloudwatch.EventTarget("nightly-target", { rule: rule.name, arn: fn.arn });
     new aws.lambda.Permission("nightly-invoke", {
         function: fn.name, action: "lambda:InvokeFunction", principal: "events.amazonaws.com", sourceArn: rule.arn,
+    });
+
+    // The forecast files, hourly; the input tells the handler which job this is
+    const fcRule = new aws.cloudwatch.EventRule("forecasts", { name: `${name}-forecasts`, scheduleExpression: FORECAST_CRON });
+    new aws.cloudwatch.EventTarget("forecasts-target", { rule: fcRule.name, arn: fn.arn, input: JSON.stringify({ forecasts: true }) });
+    new aws.lambda.Permission("forecasts-invoke", {
+        function: fn.name, action: "lambda:InvokeFunction", principal: "events.amazonaws.com", sourceArn: fcRule.arn,
     });
 
     // The region's old addresses, if it had any (regions added since 2026-12-24 have none)

@@ -95,6 +95,18 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
             cookiesConfig: { cookieBehavior: "none" },
         },
     });
+    // Forecast files (server/index.js forecasts): remade hourly with Cache-Control max-age=300, which this
+    // follows (5 minutes when absent, an hour at most); the address alone, compressed for the viewer
+    const fcCache = new aws.cloudfront.CachePolicy("fc-cache", {
+        name: `${name}-fc`,
+        minTtl: 0, defaultTtl: 300, maxTtl: 3600,
+        parametersInCacheKeyAndForwardedToOrigin: {
+            enableAcceptEncodingGzip: true, enableAcceptEncodingBrotli: true,
+            queryStringsConfig: { queryStringBehavior: "none" },
+            headersConfig: { headerBehavior: "none" },
+            cookiesConfig: { cookieBehavior: "none" },
+        },
+    });
     const perRegion = regions.map(({ region, path }) => {
         const id = region.id;
         const dataBucket = region.aws.dataBucket!;
@@ -102,7 +114,8 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
         return {
             id, path, dataBucket, functionName: region.aws.project,
             origins: [
-                // saved photo tiles: colorado/<region>/photo/<z>/<x>/<y>.jpg in the region's data bucket
+                // saved photo tiles (colorado/<region>/photo/<z>/<x>/<y>.jpg) and forecast files
+                // (colorado/<region>/fc/<id>.json) in the region's data bucket
                 { originId: `${id}-data`, domainName: `${dataBucket}.s3.${landing.atlas.aws.region}.amazonaws.com`, originAccessControlId: s3Oac.id },
                 {
                     originId: `${id}-lambda`,
@@ -117,6 +130,7 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
             behaviors: [
                 apiBehavior(`${path}/api/*`, `${id}-lambda`, apiCache.id, true),
                 apiBehavior(`${path}/photo/*`, `${id}-photo`, photoCache.id, false),
+                apiBehavior(`${path}/fc/*`, `${id}-data`, fcCache.id, false),
             ],
         };
     });
@@ -199,8 +213,8 @@ function createSite(landing: LandingSite, site: aws.s3.Bucket) {
     return { distributionId: distribution.id };
 }
 
-// A region's /api or /photo behavior. The API gets the viewer's headers (never Host: a function URL answers
-// only to its own); the photo group sends none, since its first stop is S3, which signs each request (OAC)
+// A region's /api, /photo or /fc behavior. The API gets the viewer's headers (never Host: a function URL answers
+// only to its own); the others send none, since they go to S3 first, which signs each request (OAC)
 function apiBehavior(pathPattern: string, targetOriginId: string, cachePolicyId: pulumi.Input<string>, api: boolean) {
     return {
         pathPattern,

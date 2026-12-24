@@ -15,6 +15,7 @@
     "preview": "tsx core/infra/cli.ts preview",
     "deploy": "tsx core/infra/cli.ts deploy",
     "nightly": "tsx core/infra/cli.ts nightly",
+    "forecasts": "tsx core/infra/cli.ts forecasts",
     "logs": "tsx core/infra/cli.ts logs",
     "kv-put": "tsx core/infra/cli.ts kv-put",
     "teardown": "tsx core/infra/cli.ts teardown",

@@ -4,7 +4,7 @@
 //   yarn serve <site> [--port N]   the built files, no AWS
 //   yarn build <site|all>
 //   yarn tool <site> <script> [args]   one of core/tools, for that site
-//   yarn preview|deploy <site|all>, yarn nightly|logs|kv-put|teardown|pulumi <site>
+//   yarn preview|deploy <site|all>, yarn nightly|forecasts|logs|kv-put|teardown|pulumi <site>
 // Deploys are local only (there is no CI): AWS credentials come from the profile in the atlas's
 // config, Pulumi's token from the git-ignored .env at the repo root.
 import { buildSite } from "../build/build.ts";
@@ -41,7 +41,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 
 async function main() {
     const [name, ...args] = process.argv.slice(2);
-    const infra = ["preview", "deploy", "nightly", "logs", "kv-put", "teardown", "pulumi"];
+    const infra = ["preview", "deploy", "nightly", "forecasts", "logs", "kv-put", "teardown", "pulumi"];
     if (infra.includes(name)) {
         const { runInfra } = await import("./deploy.ts");
         return runInfra(name, args, sitesFrom);

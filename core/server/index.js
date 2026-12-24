@@ -9,6 +9,8 @@
 //   readSw   () => the text of sw.js (local dev only: deploys upload a stamped sw.js with the site)
 //   photos   optional: put(key, bytes, cacheControl) keeps an aerial photo tile for good (the data
 //            bucket's photo/, which CloudFront reads first); absent locally
+//   forecasts  optional: put(name, json) publishes a finished forecast file (the data bucket's
+//            <region path>/fc/<name>, which CloudFront serves as the region's fc/); absent locally
 //
 // Store keys:
 //   snap:<date>  forecast made that morning: per-day water/snow (as the page shows it: corrected blend,
@@ -18,12 +20,14 @@
 //                on-the-hour sampling as the forecast; SNOTEL's own daily TMAX runs ~1°F higher)
 //   wind:<station>:<date>  ridgetop hourly wind and gust (mph) per WIND_STATIONS, kept because NWS only holds about a week
 //   (wind entries are [mean speed, max gust, mean direction°]; direction added 2026-10-26)
+//   fcraw:<id>:ens|snotel  the scheduled forecast job's last copy of a point's ensembles and SNOTEL
+//                readings ({ at, data }), which it asks for only every few hours (FC_EVERY_H)
 //   corrections  { temperature: rolling 14-day bias at the primary SNOTEL, wind: factors learned from snap + wind },
 //                read by the forecast page and by tomorrow's snapshot
 
 import SITE from 'virtual:site';
-import { calib, resortsCfg } from 'virtual:region-data';
-import { ENSEMBLES, HOURLY_VARS, MODELS, POINT, PRIMARY, STATION, TZ, addDays, build, dateOf, forecastQuery, getForecast, getJSON, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
+import { calib, calibs, resortsCfg } from 'virtual:region-data';
+import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, POINT, PRIMARY, STATION, TZ, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, localKey, omQuery, pointOf, rollingTempBias, skiDay } from '../forecast/forecast-data.js';
 import { cache } from './cache.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -95,6 +99,92 @@ export async function nightly(env) {
   await settle('corrections', learnWind(env));
   return report;
 }
+
+// ---------- scheduled forecasts ----------
+// Every hour (core/infra/region-site.ts FORECAST_CRON) each point's sources are asked once, its forecast
+// is built just as its page would build it, and the result is published as fc/<id>.json (forecast-data.js
+// compact). Pages read that file (forecast-data.js fetchSiteFile), so the sources see the same few
+// requests an hour however many people are looking; a page asks them itself only when the file is
+// missing or over 3 hours old.
+//   Open-Meteo models and the NWS grid, alerts and discussion: every run. The models update hourly (NBM)
+//   to 6-hourly; alerts can come at any time.
+//   Open-Meteo ensembles: every 6 hours, as often as they're remade. SNOTEL: every 3 hours (its readings
+//   are daily). The copy in between comes from the store.
+// A point whose models don't answer keeps its last file, which pages use for up to 3 hours.
+const FC_EVERY_H = { ens: 6, snotel: 3 };
+const FC_KEEP_H = 12;          // a stored ensemble or SNOTEL copy stands in for a failed request this long
+const FC_AT_ONCE = 3;          // points fetched at the same time
+export async function forecasts(env) {
+  if (!env.forecasts) throw new Error('no forecasts store');
+  const corrections = await env.store.get('corrections', 'json').catch(() => null);
+  const offices = new Map();   // one forecast discussion per NWS office per run
+  const afdOf = r => { const o = r.nws.split('/')[0]; if (!offices.has(o)) offices.set(o, nwsCopy('afd', r)); return offices.get(o); };
+  const report = {};
+  const queue = [...resortsCfg.resorts];
+  await Promise.all(Array.from({ length: FC_AT_ONCE }, async () => {
+    for (let r; (r = queue.shift());) {
+      try { report[r.id] = await forecastFile(env, r, r.id === PRIMARY ? corrections : null, afdOf); }
+      catch (e) { report[r.id] = `failed: ${e.message || e}`; }
+    }
+  }));
+  return report;
+}
+
+async function forecastFile(env, r, corrections, afdOf) {
+  const pt = pointOf(r), today = dateOf(localKey(new Date(), pt.tz));
+  const get = async (url, ms = 20000) => {
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+    if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+    return res.json();
+  };
+  const jobs = {
+    // when the forecast server fails, Previous Runs has the same latest run (forecast-data.js getForecast)
+    det: get(`${OM_UP.forecast}?${forecastQuery('det', pt)}`)
+      .catch(e => get(`https://previous-runs-api.open-meteo.com/v1/forecast?${forecastQuery('det', pt)}`).catch(() => { throw e; })),
+    ens: slowSource(env, `fcraw:${r.id}:ens`, FC_EVERY_H.ens, () => get(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
+    nws: nwsCopy('grid', r),
+    alerts: nwsCopy('alerts', r),
+    afd: afdOf(r),
+    snotel: slowSource(env, `fcraw:${r.id}:snotel`, FC_EVERY_H.snotel, async () => trimSnotel(await get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${r.snotel.triplet}`
+      + `&elements=SNWD,WTEQ,PREC,TOBS&duration=DAILY&beginDate=${addDays(today, -31)}&endDate=${today}`, 30000))),
+  };
+  const names = Object.keys(jobs);
+  const settled = await Promise.allSettled(Object.values(jobs));
+  /** @type {Record<string, any>} */
+  const data = { calib: calibs[r.id] || null, ...(corrections ? { corrections } : {}) };
+  /** @type {Record<string, string>} */
+  const errors = {};
+  settled.forEach((x, i) => x.status === 'fulfilled' ? (data[names[i]] = x.value) : (errors[names[i]] = String(x.reason?.message || x.reason)));
+  if (!data.calib) errors.calib = 'no calibration';
+  const b = build({ data, errors });   // throws when the models are missing: the last file stays
+  const body = JSON.stringify({
+    v: FILE_VERSION, at: new Date().toISOString(), errors,
+    built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel,
+  });
+  await env.forecasts.put(`${r.id}.json`, body);
+  return { kB: Math.round(body.length / 102.4) / 10, ...(Object.keys(errors).length ? { errors: Object.keys(errors) } : {}) };
+}
+
+// A source asked only every `hours`: the store's copy in between, and for up to FC_KEEP_H when the
+// source fails
+async function slowSource(env, key, hours, fetchIt) {
+  const kept = await env.store.get(key, 'json').catch(() => null);
+  const age = kept ? Date.now() - kept.at : Infinity;
+  if (age < hours * 3600e3) return kept.data;
+  try {
+    const data = await fetchIt();
+    await env.store.put(key, JSON.stringify({ at: Date.now(), data }));
+    return data;
+  } catch (e) {
+    if (age < FC_KEEP_H * 3600e3) return kept.data;
+    throw e;
+  }
+}
+
+// SNOTEL's reply cut to what the pages read (forecast.js renderObserved, avalanche.js snotelDaily)
+const trimSnotel = j => j.map(st => ({
+  data: (st.data || []).map(e => ({ stationElement: { elementCode: e.stationElement.elementCode }, values: (e.values || []).map(v => ({ date: v.date, value: v.value })) })),
+}));
 
 // Today's forecast, kept small: days 1–8 only use the deterministic models, so no ensembles
 async function snapshot(env, today) {

@@ -1,13 +1,13 @@
 // The Lambda: CloudFront sends the region's /api/* here, and /photo/* tiles it hasn't saved yet (through the
 // function URL), under the region's path on the atlas's domain (/colorado/north/api/...), and EventBridge
-// calls it at 12:30 UTC for the nightly run. The API itself is server/index.js, which answers at the root
+// calls it at 12:30 UTC for the nightly run and every hour for the forecast files. The API itself is server/index.js, which answers at the root
 // (/api/...), so the path comes off first. This file gives it its store (objects under kv/ in the private
 // data bucket), the photo tiles' home (<path>/photo/ in the same bucket, which CloudFront reads directly)
 // and the deploy's version, and converts between Lambda events and web Requests/Responses.
 // There is no manual-run route: `yarn nightly` invokes this function with AWS credentials.
 import { readFile } from 'node:fs/promises';
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { handle, nightly } from '../server/index.js';
+import { forecasts, handle, nightly } from '../server/index.js';
 
 const s3 = new S3Client({});
 const BUCKET = process.env.DATA_BUCKET;
@@ -48,11 +48,23 @@ const photos = {
   },
 };
 
+// The scheduled job's finished forecasts, under the region's path (colorado/north/fc/<id>.json), which
+// CloudFront serves as the region's fc/ (core/infra/landing-site.ts). Kept at the edge 5 minutes, so a new
+// file is seen within 5 minutes of the hourly run.
+const FC_CC = 'public, max-age=300';
+const forecastFiles = {
+  async put(name, body) {
+    if (!/^[a-z0-9-]+\.json$/.test(name)) throw new Error(`not a forecast file: ${name}`);
+    await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: `${BASE.slice(1)}/fc/${name}`, Body: body, ContentType: 'application/json', CacheControl: FC_CC }));
+  },
+};
+
 // sw.js is copied next to the bundle at build time (core/build/build.ts); deploys upload a stamped copy
 // with the site, so only a local run serves it from here
 const env = {
   store,
   photos,
+  forecasts: forecastFiles,
   version: process.env.SITE_VERSION || 'aws',
   readSw: () => readFile(new URL('./assets/sw.js', import.meta.url), 'utf8'),
 };
@@ -60,6 +72,12 @@ const env = {
 const TEXT = /^(text\/|application\/(json|javascript|geo\+json|xml))/;
 
 export const handler = async event => {
+  // Forecast files: the hourly schedule's input, or `yarn forecasts` ({ forecasts: true })
+  if (event.forecasts) {
+    const report = await forecasts(env);
+    console.log('forecasts', JSON.stringify(report));
+    return report;
+  }
   // Nightly run: EventBridge's schedule, or `yarn nightly` ({ nightly: true })
   if (event.source === 'aws.events' || event.nightly) {
     const report = await nightly(env);

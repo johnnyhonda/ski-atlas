@@ -2,7 +2,7 @@
 // straight from it, so the app opens at once, even with one bar, instead of asking the network first.
 // server/index.js adds the deploy's version to CACHE when it serves this file, so a deploy installs
 // the new files as one set, and the next page (or a page opened seconds before) switches to it.
-// /api (live forecasts and avalanche data) is never cached here; the pages keep their own last copy.
+// /api and /fc (live forecasts and avalanche data) are never cached here; the pages keep their own last copy.
 // Map tiles and map fonts go in a second cache, cache-first, so a tour viewed (or saved with "Save
 // this tour's map") at home still draws with no signal on the skin track. The app's own terrain-class
 // tiles (/tiles/) go in a third, kept across deploys too (in the shell cache a deploy wiped them):
@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || u.pathname.startsWith(`${BASE}api/`)) return;
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || u.pathname.startsWith(`${BASE}api/`) || u.pathname.startsWith(`${BASE}fc/`)) return;
   // A page's address can carry ?r=<resort id>, so pages match their cached copy without it; a page is
   // handed over as a fresh response so the address bar keeps the address asked for
   const nav = e.request.mode === 'navigate';

@@ -245,6 +245,32 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
     if (c?.data && Date.now() - c.at < CACHE_MIN * 60e3) return { ...c, resort: r };
     if (c?.data && onSaved && Date.now() - c.at < SAVED_MAX_H * 3600e3) onSaved({ ...c, resort: r, saved: true });
   }
+  // The site's own copy first (fetchSiteFile): one small file for everyone, made hourly. Only when it's
+  // missing or old does this page ask the sources itself.
+  const file = await fetchSiteFile(r);
+  if (file) {
+    try { localStorage.setItem(cacheKey, JSON.stringify(file)); } catch { /* quota or private mode */ }
+    return { ...file, resort: r };
+  }
+  return fetchDirect(r, cacheKey);
+}
+
+// The site's finished forecast for a point (server/index.js forecasts: the scheduled job asks every
+// source once an hour, runs build() and saves the result as <region path>/fc/<id>.json). Used while it's
+// under FILE_MAX_H old; it comes with the alerts, discussion and SNOTEL readings the page shows.
+const FILE_MAX_H = 3;
+async function fetchSiteFile(r) {
+  if (!OM_PROXY) return null;
+  try {
+    const f = await getJSON(`fc/${encodeURIComponent(r.id)}.json`, 5000);
+    const at = Date.parse(f.at);
+    if (f.v !== FILE_VERSION || !f.built || !(Date.now() - at < FILE_MAX_H * 3600e3)) return null;
+    return { at, site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
+  } catch { return null; }
+}
+
+// Each source asked from this page (the way every page worked before the scheduled job)
+async function fetchDirect(r, cacheKey) {
   const today = localKey(new Date(), r.tz).slice(0, 10);
   const pt = r.point;
   const jobs = {
@@ -292,6 +318,7 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
 // ---------- model maths ----------
 /** @param {{ data: any, errors?: Record<string, string> }} input */
 export function build({ data, errors }) {
+  if (data.built) return rebase(data.built);
   const calib = data.calib;
   const det = data.det?.hourly;
   if (!det) throw new Error(`Model forecast unavailable${errors?.det ? ` (${errors.det})` : ''}`);
@@ -535,5 +562,37 @@ export function build({ data, errors }) {
   };
 }
 
+// ---------- the site's finished forecast (server/index.js forecasts) ----------
+// build()'s result cut to what the pages draw, numbers rounded: about a tenth of the sources' size,
+// since the ensemble runs (most of it) arrive only as their spread. Pages bring it to the current hour
+// with rebase().
+export const FILE_VERSION = 1;
+const HOUR_FIELDS = ['t', 'snow', 'water', 'frac', 'snowWarm', 'snowCold', 'slr', 'measured', 'tempF', 'app', 'rh', 'ws', 'wd', 'wg', 'cc', 'fz', 'snowLevel', 'nwsSnow', 'chance'];
+// Decimals kept per field (3 for any other): finer than any page shows, and than the sources measure
+const PLACES = { tempF: 1, app: 1, slr: 1, ws: 1, wg: 1, frac: 2, nwsSnow: 2, rh: 0, wd: 0, cc: 0, fz: 0, snowLevel: 0, chance: 0, pPowder: 0, pInch: 0 };
+const roundAll = (v, d = 3) => typeof v === 'number' ? Math.round(v * 10 ** d) / 10 ** d
+  : Array.isArray(v) ? v.map(x => roundAll(x, d))
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, roundAll(x, PLACES[k] ?? d)])) : v;
+// Hours go as one list per field ({ t: [...], snow: [...] }): most of the file, and a field's name once
+export function compact(b, tz) {
+  return roundAll({
+    tz, at: b.nowKey, memberCount: b.memberCount, windFactor: b.windFactor,
+    hours: Object.fromEntries(HOUR_FIELDS.map(k => [k, b.allHours.map(h => h[k])])),
+    days: b.days, periods: b.periods,
+  });
+}
+const hoursOf = cols => cols.t.map((_, i) => Object.fromEntries(HOUR_FIELDS.map(k => [k, cols[k]?.[i] ?? null])));
+// The file was made up to an hour ago: today, the hour and the period under way are re-read from the
+// clock, and what's over is dropped, as build() would have. The ensemble's running totals (days[].cum)
+// keep counting from the day the file was made until the next file (at most an hour past midnight).
+function rebase(c) {
+  const nowKey = localKey(new Date(), c.tz), endKey = localKey(new Date(Date.now() + 3600e3), c.tz);
+  const today = dateOf(nowKey), firstPer = periodOf(endKey), allHours = hoursOf(c.hours);
+  return {
+    hours: allHours.filter(h => dateOf(h.t) >= today && dateOf(h.t) < addDays(today, DAYS)), allHours,
+    days: c.days.filter(d => d.date >= today), periods: c.periods.filter(p => p.key >= firstPer),
+    nowKey, today, skiToday: skiDay(endKey), calib: null, windFactor: c.windFactor, memberCount: c.memberCount,
+  };
+}
 
 export { POINT, STATION, TZ, DAYS, ENSEMBLE_FROM_DAY, TEMP_SPREAD_F, ENSEMBLES, HOURLY_VARS, leadOf, tempBiasAt, rollingTempBias, mstOf, flowSector, omQuery, getForecast };
