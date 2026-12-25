@@ -50,7 +50,7 @@ async function load(force) {
   render();
   // A saved forecast too old to reuse is drawn at once and replaced when the fresh one arrives; if
   // that fails, the saved one stays
-  await Promise.all(resorts.map(r => fetchAll(force, r.id, s => { got[r.id] = { raw: s, b: build(s) }; render(); $('status').textContent = 'Saved forecasts · updating…'; })
+  await Promise.all(resorts.map(r => fetchAll(force, r.id, s => { got[r.id] = { raw: s, b: build(s) }; render(); $('status').textContent = 'Saved forecasts · updating…'; }, { region: true })
     .then(raw => { got[r.id] = { raw, b: build(raw) }; })
     .catch(e => { if (!got[r.id]?.raw) got[r.id] = { error: e.message }; })
     .finally(render)));

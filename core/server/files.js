@@ -71,6 +71,25 @@ export async function serveFile(env, files, name) {
   return stored ? send(stored.text, STALE_EDGE_S) : send(JSON.stringify({ error: made.failed || made.skipped }), 30, 503);
 }
 
+/** A file's text, made first if it has expired (waiting for whoever is making it), else the stored copy
+ * if there is one: for a file built from other files (points.json) */
+export async function freshText(env, files, name) {
+  const spec = files.get(name);
+  const stored = await env.files.get(name);
+  if (ageOf(stored) < lifeOf(spec, stored)) return stored.text;
+  /** @type {{ text?: string, skipped?: string }} */
+  const made = await refreshFile(env, files, name).catch(e => { console.log(`${name}: ${e.message || e}`); return {}; });
+  if (made.text) return made.text;
+  if (made.skipped === 'busy') {
+    for (const until = Date.now() + WAIT_MS; Date.now() < until;) {
+      await new Promise(r => setTimeout(r, 1500));
+      const f = await env.files.get(name);
+      if (f && ageOf(f) < lifeOf(spec, f)) return f.text;
+    }
+  }
+  return stored?.text ?? null;
+}
+
 /** Remake one file if it has expired (or `force`). claimed: the caller already holds its lock.
  * Returns { text, kB } when made, else { skipped: 'fresh' | 'busy' | 'budget' } */
 export async function refreshFile(env, files, name, { claimed = false, force = false } = {}) {

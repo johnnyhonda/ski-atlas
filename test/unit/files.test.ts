@@ -77,3 +77,24 @@ describe("a file that says when it expires", () => {
     expect(JSON.parse(r.text!).made).toBe(1);
   });
 });
+
+// points.json is built from the points' own files (freshText): fresh ones as stored, expired ones made first
+describe("a file built from other files", () => {
+  let files: typeof import("../../core/server/files.js");
+  beforeEach(async () => { await useRegion("colorado/north"); files = await import("../../core/server/files.js"); });
+  it("takes a fresh file as stored and makes an expired or missing one", async () => {
+    const env = fakeEnv(); env.set("a", 0.5); env.set("b", 2);
+    let made = 0;
+    const spec = { hours: 1, make: async () => ({ made: ++made }) };
+    const specs = new Map([["a", spec], ["b", spec], ["c", spec]]);
+    expect(JSON.parse((await files.freshText(env, specs, "a"))!).ageH).toBe(0.5);
+    expect(JSON.parse((await files.freshText(env, specs, "b"))!).made).toBe(1);
+    expect(JSON.parse((await files.freshText(env, specs, "c"))!).made).toBe(2);
+  });
+  it("falls back to the stored copy when one can't be made", async () => {
+    const env = fakeEnv(); env.set("a", 2);
+    const specs = new Map([["a", { hours: 1, make: async () => { throw new Error("down"); } }]]);
+    expect(JSON.parse((await files.freshText(env, specs, "a"))!).ageH).toBe(2);
+    expect(await files.freshText(fakeEnv(), specs, "a")).toBeNull();
+  });
+});

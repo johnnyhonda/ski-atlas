@@ -28,7 +28,7 @@ import SITE from 'virtual:site';
 import { calib, calibs, resortsCfg } from 'virtual:region-data';
 import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias } from '../forecast/forecast-data.js';
 import { cache } from './cache.js';
-import { refreshAll, refreshFile, serveFile } from './files.js';
+import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -150,6 +150,7 @@ export async function nightly(env) {
 // asked at most once per file per lifetime, and never for a file nobody looks at):
 //   fc/<point>.json     the point's forecast, built just as its page builds it (forecast-data.js compact),
 //                       with its alerts, discussion and SNOTEL readings
+//   fc/points.json      every point's forecast file in one, for the Snowfall page: one request, not one a point
 //   fc/avalanche.json   each point's avalanche rating, 8-day history and ridgetop wind (as /api/avalanche)
 //   fc/zones.json       today's avalanche zones for the map (as /api/zones)
 //   fc/scorecard.json   the primary resort's forecast accuracy, from the region's record (no source asked):
@@ -158,12 +159,23 @@ export async function nightly(env) {
 // only when a file can't be had. A new kind of file is one more entry here. What the makers ask the
 // sources is shared through sources.js, each answer asked as often as it changes upstream.
 const F = SITE.freshness;
+const H = 3600e3;
+// Forecasts expire together, on the hour (every freshness.forecastH, counted from midnight UTC), as do
+// the hourly things they're made from (NBM, alerts, the discussion): a region's points then all expire at
+// once, so points.json is remade once an hour with every point fresh, rather than each time one point's
+// own hour runs out. Nothing is asked more often than before: at most once per slot.
+const SLOT = F.forecastH * H;
+const slotEnd = at => (Math.floor(at / SLOT) + 1) * SLOT;
+// a source's answer counts if it was asked since the slot began (at least the last minute's, so a request
+// a moment before the slot turned isn't asked twice)
+const sinceSlotH = () => Math.max((Date.now() % SLOT) / H, 1 / 60);
 const KEEP_H = 12;          // a kept copy of a slow source stands in for a failed request this long
 
 /** A region's files: name -> { hours, until?(body) -> when it expires sooner (ms), openMeteo (its most
  *  Open-Meteo weight, for the daily ceiling), make(env) -> the file's body } */
 export const FILES = new Map([
-  ...resortsCfg.resorts.map(r => [r.id, { hours: F.forecastH, openMeteo: OM_WEIGHT.fast + OM_WEIGHT.global, make: env => forecastFile(env, r) }]),
+  ...resortsCfg.resorts.map(r => [r.id, { hours: F.forecastH, until: body => slotEnd(Date.parse(body.at)), openMeteo: OM_WEIGHT.fast + OM_WEIGHT.global, make: env => forecastFile(env, r) }]),
+  ['points', { hours: F.forecastH, until: body => slotEnd(Date.parse(body.at)), make: env => pointsFile(env) }],
   ['avalanche', { hours: F.avalancheH, until: body => avyUntil(body, Object.values(body.points || {}).map(p => p?.zone?.end)), make: env => avalancheFile(env) }],
   ['zones', { hours: F.avalancheH, until: body => avyUntil(body, (body.features || []).map(f => f.properties?.end)), make: env => avalancheZones(env, dateOf(localKey(new Date()))) }],
   ['scorecard', { hours: 25, until: body => afterNightly(Date.parse(body.at)), make: env => scorecard(env) }],
@@ -192,6 +204,18 @@ function avyUntil(body, ends) {
   return Number.isFinite(next) ? next : null;
 }
 
+// Every point's forecast file, each made first if it has expired (its own lock, so a point being made for
+// its forecast page isn't made twice). A point that can't be had now is left out, and the page asks for
+// its own file instead (forecast-data.js).
+async function pointsFile(env) {
+  const points = {};
+  await Promise.all(resortsCfg.resorts.map(async r => {
+    const text = await freshText(env, FILES, r.id).catch(e => { console.log(`points: ${r.id}: ${e.message || e}`); return null; });
+    if (text) points[r.id] = JSON.parse(text);
+  }));
+  return { v: 1, points };
+}
+
 // Each point's avalanche answer, as /api/avalanche gives it, in one file the map and risk sheet read
 async function avalancheFile(env) {
   const points = {};
@@ -210,14 +234,14 @@ async function forecastFile(env, r) {
     // NBM every time (hourly upstream), the global models every globalModelsH, joined as one reply. An old
     // copy stands in only as long as an old file would be shown (staleH).
     det: Promise.all([
-      source(env, `om-fast:${where}`, { hours: F.forecastH, keepH: F.staleH, weight: OM_WEIGHT.fast }, () => models('fast')),
+      source(env, `om-fast:${where}`, { hours: sinceSlotH(), keepH: F.staleH, weight: OM_WEIGHT.fast }, () => models('fast')),
       source(env, `om-global:${where}`, { hours: F.globalModelsH, keepH: F.staleH, weight: OM_WEIGHT.global }, () => models('global')),
     ]).then(joinModels),
     ens: source(env, `om-ens:${where}`, { hours: F.ensemblesH, keepH: KEEP_H, weight: OM_WEIGHT.ens }, () => upstream(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
     nws: nwsCopy('grid', r),
     alerts: alertsFor(env, r),
     // one discussion per NWS office, shared by its points
-    afd: source(env, `nws-afd:${office}`, { hours: F.forecastH, keepH: KEEP_H }, () => nwsCopy('afd', r)),
+    afd: source(env, `nws-afd:${office}`, { hours: sinceSlotH(), keepH: KEEP_H }, () => nwsCopy('afd', r)),
     corrections: r.id === PRIMARY ? env.store.get('corrections', 'json').catch(() => null) : Promise.resolve(null),
     snotel: snotelFor(env, r),
   };
@@ -267,7 +291,7 @@ const trimSnotel = j => j.map(st => ({
 const ALERT_ZONES = [...new Set(resortsCfg.resorts.flatMap(r => Array.isArray(r.nwsZones) ? r.nwsZones : []))].sort();
 async function alertsFor(env, r) {
   if (!Array.isArray(r.nwsZones) || !r.nwsZones.length) return nwsCopy('alerts', r);
-  const all = await source(env, `nws-alerts:${ALERT_ZONES.join(',')}`, { hours: F.forecastH, keepH: 2 * F.forecastH }, () => nwsCopy('zone-alerts'));
+  const all = await source(env, `nws-alerts:${ALERT_ZONES.join(',')}`, { hours: sinceSlotH(), keepH: 2 * F.forecastH }, () => nwsCopy('zone-alerts'));
   const pt = [r.point.lon, r.point.lat];
   return { features: all.filter(a => a.geometry ? inRings(pt, a.geometry) : a.zones.some(z => r.nwsZones.includes(z))).map(({ properties }) => ({ properties })) };
 }

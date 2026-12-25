@@ -267,7 +267,9 @@ const getNws = (what, r) => NWS[what](r);
 // onSaved(forecast): called first with the last saved forecast when it's too old to use as is but
 // under SAVED_MAX_H, so the page can draw it at once (marked saved: true): on one bar of signal the
 // fresh fetch can take 20 s or fail.
-export async function fetchAll(force, resortId = PRIMARY, onSaved) {
+// region: take the point from the region's file of every point (fc/points.json), for a page that shows
+// them all: one request instead of one a point.
+export async function fetchAll(force, resortId = PRIMARY, onSaved, { region = false } = {}) {
   const r = await resortById(resortId);
   // A saved copy carries its calibration, so a new version makes old copies go
   const cacheKey = `${r.id}-forecast-co1`;
@@ -279,7 +281,7 @@ export async function fetchAll(force, resortId = PRIMARY, onSaved) {
   }
   // The site's own copy first (fetchSiteFile): one small file for everyone, made hourly. Only when it's
   // missing or old does this page ask the sources itself.
-  const file = await fetchSiteFile(r);
+  const file = (region && await fromPointsFile(r, force)) || await fetchSiteFile(r);
   if (file) {
     try { localStorage.setItem(cacheKey, JSON.stringify(file)); } catch { /* quota or private mode */ }
     return { ...file, resort: r };
@@ -303,7 +305,22 @@ export async function siteFile(name) {
   } catch { return null; }
 }
 async function fetchSiteFile(r) {
-  const f = await siteFile(encodeURIComponent(r.id));
+  return usable(await siteFile(encodeURIComponent(r.id)));
+}
+// The region's file, asked once for all the points a page draws at once (kept a minute, so a page left
+// open asks again on its next refresh)
+let points = null;
+function pointsFile() {
+  if (!points || Date.now() - points.at > 60e3) points = { at: Date.now(), file: siteFile('points') };
+  return points.file;
+}
+// A point from the region's file, or null (missing, or too old), when the page asks for the point's own
+async function fromPointsFile(r, force) {
+  if (force && points && Date.now() - points.at > 5e3) points = null;
+  const f = (await pointsFile())?.points?.[r.id];
+  return f && Date.now() - Date.parse(f.at) < FILE_MAX_H * 3600e3 ? usable(f) : null;
+}
+function usable(f) {
   if (f?.v !== FILE_VERSION || !f.built) return null;
   return { at: Date.parse(f.at), site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
 }

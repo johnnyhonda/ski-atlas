@@ -50,7 +50,9 @@ export async function mount(el, { onChange = () => {} } = {}) {
   });
   render();
   const list = shown();
-  await Promise.all(list.map(r => fetchAll(false, r.id, s => { got[r.id] = { raw: s, b: build(s) }; render(); })
+  // three or more of a region's points: its file of every point is fewer bytes than asking each
+  const region = list.length >= 3;
+  await Promise.all(list.map(r => fetchAll(false, r.id, s => { got[r.id] = { raw: s, b: build(s) }; render(); }, { region })
     .then(raw => { got[r.id] = { raw, b: build(raw) }; })
     .catch(e => { if (!got[r.id]?.raw) got[r.id] = { error: e.message }; })
     .finally(render)));

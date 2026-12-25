@@ -152,6 +152,12 @@ visit.
   forecast in them ends). An expired file up to `staleH` old is served at once while it's remade; older,
   the visitor waits a few seconds. The worst case, every file asked for as soon as it expires, is a
   fixed amount per point.
+- **Forecasts expire on the hour, all together.** A point's file lasts until the next `forecastH` slot
+  (counted from midnight UTC), and so do the hourly things it's made from (NBM, alerts, discussions), so
+  `fc/points.json`, every point's file in one, is remade once a slot with every point current, at no extra
+  cost upstream. The Snowfall page reads it (one request instead of one per point), and so does Favorites
+  for a region with three or more stars; the forecast page reads its point's own file. A point missing
+  from it, or too old, is asked for on its own.
 - **Each source is asked as often as it changes, and once for everything that needs it.** What the
   files' makers ask is kept in one cache for the whole domain (`core/server/sources.js`), keyed by what
   was asked: NBM, updated hourly, with each forecast file; the global models (ECMWF, GFS, GEM) every
