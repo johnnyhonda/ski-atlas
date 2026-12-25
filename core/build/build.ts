@@ -43,7 +43,13 @@ export function viteConfig(site: RegionSite, { dev = false } = {}): InlineConfig
       // sits beside it, which takes the blur off the tab bar in Chrome
       cssMinify: "esbuild",
       // The map library, the pages' module scripts and the worker each get their own hashed file
-      rollupOptions: { input: Object.fromEntries(pages.map(p => [p.slice(0, -5), path.join(pagesDir, p)])) },
+      // plus cards.js, at a fixed address: the region's Snowfall cards for the Favorites page (entries/cards.js)
+      rollupOptions: {
+        input: { ...Object.fromEntries(pages.map(p => [p.slice(0, -5), path.join(pagesDir, p)])), cards: path.join(coreDir, "web", "src", "entries", "cards.js") },
+        output: { entryFileNames: c => c.name === "cards" ? "cards.js" : "assets/[name]-[hash].js" },
+        // keep cards.js's export (mount): nothing in the region's own pages imports it
+        preserveEntrySignatures: "exports-only",
+      },
       reportCompressedSize: false,
     },
   };

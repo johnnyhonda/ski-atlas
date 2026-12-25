@@ -169,10 +169,16 @@ function expandNws(series, { spread = false, scale = 1, tz = TZ } = {}) {
 // ---------- NWS winter storm alerts (kept off the alert banner) ----------
 export const SNOW_ALERT = /winter storm|winter weather|blizzard|heavy snow|snow squall|lake effect/i;
 
+// Where the region's own files (data/, fc/, api/) come from: beside the page on the region's own pages, or the
+// region's address when its cards are drawn on another page (/favorites/: entries/cards.js sets it)
+let BASE = null;
+export const setBase = b => { BASE = b; };
+const own = p => BASE ? new URL(p, BASE).href : p;
+
 // ---------- resorts ----------
 let resortsP = null;
 export async function loadResorts() {
-  resortsP ||= getJSON('data/resorts.json').then(c => c.resorts.map(r => ({ ...r, tz: r.tz || TZ, point: pointOf(r) })))
+  resortsP ||= getJSON(own('data/resorts.json')).then(c => c.resorts.map(r => ({ ...r, tz: r.tz || TZ, point: pointOf(r) })))
     .catch(e => { resortsP = null; throw e; });
   return resortsP;
 }
@@ -292,7 +298,7 @@ export const FILE_MAX_H = SITE.freshness.staleH + 1;
 export async function siteFile(name) {
   if (!ON_SITE) return null;
   try {
-    const f = await getJSON(`fc/${name}.json`, 55000);
+    const f = await getJSON(own(`fc/${name}.json`), 55000);
     return Date.now() - Date.parse(f.at) < FILE_MAX_H * 3600e3 ? f : null;
   } catch { return null; }
 }
@@ -307,10 +313,10 @@ async function fetchDirect(r, cacheKey) {
   const today = localKey(new Date(), r.tz).slice(0, 10);
   const pt = r.point;
   const jobs = {
-    calib: calibrated(r.id) ? getJSON(`data/${r.id}_calibration.json`) : Promise.resolve(null),
+    calib: calibrated(r.id) ? getJSON(own(`data/${r.id}_calibration.json`)) : Promise.resolve(null),
     // Temperature and wind corrections re-learned nightly by the nightly scorecard run, for the primary
     // resort only (absent when running locally)
-    ...(r.id === PRIMARY ? { corrections: getJSON('api/corrections') } : {}),
+    ...(r.id === PRIMARY ? { corrections: getJSON(own('api/corrections')) } : {}),
     // From yesterday, so today's ski day has its evening before (6 pm to midnight) too
     det: getForecast(forecastQuery('det', pt)),
     ens: getEnsemble(forecastQuery('ensemble', pt)),

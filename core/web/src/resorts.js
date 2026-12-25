@@ -3,16 +3,15 @@
 // relief behind (img/relief, and img/relief-paper in light mode: tools/resort_relief.py). A card with a 6"+ day in the next 5 glows orange
 // and its 6"+ days snow. Starred resorts sort to the top; each card opens that resort's full forecast
 // (forecast?r=<id>). Data and maths come from forecast-data.js.
-import { fitStrips, next15, pastDays, resortBadge, snowLegend } from './snowbars.js';
+import { fitStrips, snowLegend } from './snowbars.js';
+import { cardHtml } from './rcard.js';
 // Image addresses in a CSS variable resolve against the stylesheet that uses them (assets/), so they go
 // in as full addresses
 const abs = p => new URL(p, document.baseURI).href;
-import { CACHE_MIN, POWDER_IN, UNCALIBRATED_NOTE, build, calibrated, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
+import { CACHE_MIN, build, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
 import SITE from 'virtual:site';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ft = v => Math.round(v).toLocaleString('en-US');
 
 // per region ("nco.favResorts"): the regions share one domain's storage; theme.js brings over the old "wbca." key
 const FAV_KEY = `${SITE.region.cachePrefix}.favResorts`;
@@ -26,15 +25,6 @@ const order = () => {
   const f = favs();
   return [...resorts].sort((a, b) => (f.includes(b.id) - f.includes(a.id)) || resorts.indexOf(a) - resorts.indexOf(b));
 };
-const shortDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-function cardBody(r) {
-  const x = got[r.id];
-  if (!x) return '<div class="rc-wait" aria-busy="true"><div class="skeleton" style="height:200px"></div></div>';
-  if (x.error) return `<div class="banner warn rc-wait">${ICON.alert}<div><b>Forecast unavailable</b>${esc(x.error)}</div></div>`;
-  return next15(x.b, pastDays(x.raw, x.b), { stacked: true });
-}
-const powSoon = r => got[r.id]?.b?.days.slice(0, 5).some(d => (d.snow ?? 0) >= POWDER_IN - 0.5);
 
 function render() {
   const f = favs(), today = localKey(new Date()).slice(0, 10);
@@ -42,19 +32,7 @@ function render() {
   const at = {};
   $('list').querySelectorAll('.st-scroll.has-past[data-opened]').forEach(s => { at[s.closest('.rcard').dataset.id] = s.scrollLeft; });
   // Resort first, then Backcountry: the passes are forecast points for touring, not ski areas
-  const card = r => {
-    const star = f.includes(r.id);
-    const opening = r.kind === 'pass' ? '' : !r.opening ? 'Opening TBA' : r.opening > today ? `Opens ${shortDate(r.opening)}` : '';
-    return `<article class="rcard nx${powSoon(r) ? ' pow' : ''}${r.background ? ' photo' : ''}" data-id="${r.id}" style="--relief:${r.background ? `url('${esc(abs(r.background))}'), ` : ''}url('${abs(`img/relief/${r.id}.jpg`)}');--relief-paper:${r.background ? `url('${esc(abs(r.background))}'), ` : ''}url('${abs(`img/relief-paper/${r.id}.jpg`)}')">
-      <a class="rc-link" href="forecast?r=${r.id}" aria-label="${esc(r.name)} full forecast"></a>
-      <header>
-        ${resortBadge(r)}
-        <div class="rc-name"><div class="rc-title"><h2>${esc(r.name)}</h2>${opening ? `<span class="pill warn">${opening}</span>` : ''}${calibrated(r.id) ? '' : `<span class="pill" title="${esc(UNCALIBRATED_NOTE)}">Not calibrated yet</span>`}</div><p>${ft(r.point.ft)} ft · ${esc(r.canyon)}</p></div>
-        <button class="icon-btn star${star ? ' on' : ''}" data-star="${r.id}" aria-pressed="${star}" aria-label="${star ? 'Unstar' : 'Star'} ${esc(r.name)}">${ICON.star}</button>
-      </header>
-      ${cardBody(r)}
-    </article>`;
-  };
+  const card = r => cardHtml(r, got[r.id], { star: f.includes(r.id), today, url: abs });
   const groups = [['resort', 'Resort'], ['pass', 'Backcountry']];
   $('list').innerHTML = groups.map(([kind, title]) => {
     const rs = order().filter(r => (r.kind || 'resort') === kind);

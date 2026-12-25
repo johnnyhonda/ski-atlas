@@ -1,6 +1,6 @@
 """Link-preview image (Open Graph / Twitter card, 1200x630): a crop of the topo map with the site's
 title in a cartouche, in the style of the atlas landing page.
-usage: yarn tool <site> og_image.py <map image> <out.jpg> --title "..." --subtitle "..." --url host [--focus 0.5,0.5]
+usage: yarn tool <site> og_image.py <map image> <out.jpg> --title "..." --subtitle "..." --url host [--focus 0.5,0.5] [--zoom 1]
 Fonts are macOS system serifs (Palatino); the output is committed, so only regenerating needs them.
 """
 import argparse
@@ -10,13 +10,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--title', required=True); ap.add_argument('--subtitle', default=''); ap.add_argument('--url', default='')
 ap.add_argument('--focus', default='0.5,0.5', help='centre of the crop, as fractions of the map width,height')
+ap.add_argument('--zoom', type=float, default=1.0, help='how far in from the map filling the image (2: half its width)')
 a = ap.parse_args()
 
 W, H = 1200, 630
 INK, PAPER, RULE = (59, 36, 18), (247, 238, 214), (90, 58, 32)
 src = Image.open(a.src).convert('RGB')
 fx, fy = (float(v) for v in a.focus.split(','))
-s = max(W / src.width, H / src.height) * 1.0
+s = max(W / src.width, H / src.height) * a.zoom
 img = src.resize((round(src.width * s), round(src.height * s)), Image.LANCZOS)
 x0 = min(max(0, round(fx * img.width - W / 2)), img.width - W)
 y0 = min(max(0, round(fy * img.height - H / 2)), img.height - H)

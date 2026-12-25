@@ -11,7 +11,7 @@ import type { Relief } from "../config.ts";
 import { type State, pathOf, placer, regionMarkers, usStates } from "./landing.ts";
 import { TAGLINE, esc, reliefSheetHtml, round } from "./sheet.ts";
 import { type HomeSite, coreDir, homeDir } from "./site.ts";
-import { STAR_BUTTON, starredHtml } from "./starred.ts";
+import { STAR_BUTTON, STARRED_REDIRECT, favoritesHtml } from "./favorites.ts";
 
 /** What a state links to, if it has an atlas */
 interface Link { href: string; note: string }
@@ -63,7 +63,7 @@ ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state)
     bodyClass: "us", navLabel: "States",
     map: `${main}\n${insets}\n      <p class="hint" aria-live="polite" hidden></p>`,
     css: "us.css", script: "us.js",
-    tools: STAR_BUTTON,   // opens /starred/ (starred.ts)
+    tools: STAR_BUTTON,   // opens /favorites/ (favorites.ts)
   });
 }
 
@@ -73,8 +73,11 @@ export function buildHome(site: HomeSite) {
   const pub = path.join(homeDir, "public");
   if (fs.existsSync(pub)) fs.cpSync(pub, site.outDir, { recursive: true, filter: src => path.basename(src) !== ".DS_Store" });
   fs.writeFileSync(path.join(site.outDir, "index.html"), homeHtml(site));
+  fs.mkdirSync(path.join(site.outDir, "favorites"), { recursive: true });
+  fs.writeFileSync(path.join(site.outDir, "favorites", "index.html"), favoritesHtml(site));
+  // the page's first address
   fs.mkdirSync(path.join(site.outDir, "starred"), { recursive: true });
-  fs.writeFileSync(path.join(site.outDir, "starred", "index.html"), starredHtml(site));
+  fs.writeFileSync(path.join(site.outDir, "starred", "index.html"), STARRED_REDIRECT);
   // served as a merged region's old sw.js (atlas.config.ts moved; core/infra/viewer-request.js)
   fs.copyFileSync(path.join(coreDir, "web", "retired-sw.js"), path.join(site.outDir, "retired-sw.js"));
 }

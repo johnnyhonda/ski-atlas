@@ -36,9 +36,11 @@ down. No foot: sources, credits and donations are to get pages of their own.
 - `core/build/sheet.ts` writes the head of every sheet, and whole pages for the US and a state
   (`core/web/sheet/page.html` + `sheet/relief.css`; the US adds `sheet/us.css` and `sheet/us.js`).
 - `core/web/css/sheet.css` styles all three levels; `core/web/css/home.css` adds a region's two-tile map.
-- The US sheet adds a star button beside the light / dark switch: it opens `/starred/` (`core/build/starred.ts`,
-  `sheet/starred.js`), every point starred on any region's Snowfall page, in one list. Stars stay on the
-  device, per region (localStorage `<cachePrefix>.favResorts`); the button fills in once anything is starred.
+- The US sheet adds a star button beside the light / dark switch: it opens `/favorites/` (`core/build/favorites.ts`,
+  `sheet/favorites.js`): the Snowfall cards of every point starred on any region's Snowfall page. Each region's
+  build emits `cards.js` (`core/web/src/entries/cards.js`), which draws its cards with its own forecast
+  settings; the page imports it for each region with stars. Stars stay on the device, per region (localStorage
+  `<cachePrefix>.favResorts`); the button fills in once anything is starred.
 - A state's sheet adds an (i) button beside the light / dark switch (`core/web/sheet/state.js`): it shrinks
   the region cartouches to their names so the map shows on phones, kept on the device (localStorage
   `nca_cards`).

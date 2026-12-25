@@ -139,6 +139,6 @@
 .sheet .inset:hover, .sheet .inset:focus-visible { outline-color: var(--accent); }
 @media (max-width: 640px) { .sheet .inset { right: 8px; bottom: 6px; outline-width: 1px; outline-offset: 2px; } }
 
-/* the US sheet's star button (starred.ts): opens /starred/, and fills in once anything is starred (us.js) */
+/* the US sheet's star button (favorites.ts): opens /favorites/, and fills in once anything is starred (us.js) */
 .sheet .look.star.on { color: var(--accent); }
 .sheet .look.star.on svg { fill: currentColor; }
