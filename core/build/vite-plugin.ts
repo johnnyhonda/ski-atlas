@@ -9,7 +9,7 @@ import * as path from "node:path";
 import { transformSync } from "esbuild";
 import type { Plugin } from "vite";
 import type { RegionSite } from "./site.ts";
-import { TAGLINE, sheetFoot, sheetHead } from "./sheet.ts";
+import { TAGLINE, sheetHead } from "./sheet.ts";
 import { coreDir } from "./site.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -108,10 +108,8 @@ export function atlasPlugin(site: RegionSite, { dev = false } = {}): Plugin {
       order: "pre",
       handler(html) {
         html = fillTemplate(html, tokens, flags)
-          // a region's map sheet: the head and foot every level's sheet has (sheet.ts)
-          .replace("<!--sheet-head-->", () => sheetHead(tokens.SITE_NAME, TAGLINE, { href: tokens.ATLAS_URL, label: `All ${tokens.ATLAS_PLACE} regions` }))
-          .replace("<!--sheet-foot-->", () => sheetFoot(`<a href="scorecard">Forecast accuracy</a> · <a href="${esc(tokens.ATLAS_URL)}">${esc(tokens.ATLAS_NAME)}</a>`,
-            "Shaded relief rendered from USGS 3DEP elevation (AWS Terrain Tiles)."));
+          // a region's map sheet: the head every level's sheet has (sheet.ts)
+          .replace("<!--sheet-head-->", () => sheetHead(tokens.SITE_NAME, TAGLINE, { href: tokens.ATLAS_URL, label: `All ${tokens.ATLAS_PLACE} regions` }));
         return html.replace('<script src="theme.js"></script>', `<script>${themeScript(site, !dev)}</script>`);
       },
     },

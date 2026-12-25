@@ -68,7 +68,7 @@
 
 /* neat line: a double rule round the map */
 .sheet .frame {
-  position: relative; width: var(--frame-w); margin: 0 auto;
+  position: relative; width: var(--frame-w); margin: 0 auto 30px;
   border: 1px solid var(--rule); outline: 3px solid var(--rule); outline-offset: 4px;
   box-shadow: 0 14px 40px -18px var(--drop);
 }
@@ -97,10 +97,6 @@
 .sheet .places.bc { font-style: italic; color: var(--ink-soft); }
 .sheet .go { margin-top: .25em; font-size: clamp(11px, 1.15vw, 13px); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 
-/* the foot: links on one line, the sources under them */
-.sheet-foot { margin-top: auto; text-align: center; padding: 22px var(--gut) 26px; font-size: 13px; color: var(--ink-soft); font-style: italic; line-height: 1.7; }
-.sheet-foot a { color: var(--accent); font-style: normal; letter-spacing: .04em; }
-.sheet-foot span { display: block; font-size: 11.5px; }
 
 @media (prefers-reduced-motion: reduce) { .sheet .tile, .sheet .cartouche { transition: none; } }
 /* switching theme: a plain cross-fade of the whole page */

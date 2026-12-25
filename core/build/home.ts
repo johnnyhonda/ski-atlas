@@ -9,12 +9,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Relief } from "../config.ts";
 import { type State, pathOf, placer, regionMarkers, usStates } from "./landing.ts";
-import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
+import { TAGLINE, esc, reliefSheetHtml, round } from "./sheet.ts";
 import { type HomeSite, coreDir, homeDir } from "./site.ts";
-
-
-/** "Colorado and Utah", "Colorado, Montana and Utah" */
-export const placesOf = (places: string[]) => places.length < 2 ? places.join("") : `${places.slice(0, -1).join(", ")} and ${places.at(-1)}`;
 
 /** What a state links to, if it has an atlas */
 interface Link { href: string; note: string }
@@ -65,8 +61,6 @@ ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state)
     relief: home.relief, reliefSrc: `/${home.relief.image}`, phoneFocusX: home.phoneFocusX,
     bodyClass: "us", navLabel: "States",
     map: `${main}\n${insets}\n      <p class="hint" aria-live="polite" hidden></p>`,
-    foot: sheetFoot(`<a href="${esc(domain.repo)}">Source</a>`,
-      `Shaded relief rendered from USGS 3DEP and global elevation (AWS Terrain Tiles); state outlines from the US Census Bureau's cartographic boundary files. ${placesOf(site.atlases.map(a => a.atlas.place))} so far.`),
     css: "us.css", script: "us.js",
   });
 }

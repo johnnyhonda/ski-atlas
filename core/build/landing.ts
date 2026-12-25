@@ -4,7 +4,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BBox, CardPlace, CardSpot, RegionConfig } from "../config.ts";
-import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
+import { TAGLINE, esc, reliefSheetHtml, round } from "./sheet.ts";
 import { type LandingSite, homeDir } from "./site.ts";
 
 // Web Mercator, as the relief is rendered (landing/tools/render.py); the scale cancels out
@@ -171,7 +171,6 @@ ${dots}
         </div>
       </div>
 ${tiles}`,
-    foot: sheetFoot(`<a href="${esc(domain.repo)}">Source</a>`, "Shaded relief rendered from USGS 3DEP elevation (AWS Terrain Tiles)."),
   });
 }
 

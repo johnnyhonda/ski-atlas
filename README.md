@@ -43,8 +43,8 @@ Sites are the domain's home page (`home`), an atlas's landing page (`colorado`) 
 (`colorado/north`). Regions are any shape: a region's `landing.bounds` places its tile on the atlas map.
 
 Each level opens on a map sheet with the same parts: a back link to the level above (none on the United
-States), the title, a map in a double-ruled frame with a link per place one level down, and a foot with
-links and sources. `core/build/sheet.ts` writes the head and foot of all three and the whole page for the
+States), the title, a map in a double-ruled frame with a link per place one level down (sources and credits
+are to get pages of their own). `core/build/sheet.ts` writes the head of all three and the whole page for the
 United States and a state (`core/web/sheet/page.html`); `core/web/css/sheet.css` styles all three, and
 `core/web/src/look.js` is the light / dark theme every page shares. A region's sheet is
 `core/web/pages/index.html`, built by Vite with the rest of the region's app.

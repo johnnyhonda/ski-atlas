@@ -3,10 +3,10 @@
 // - the head: a back link to the level above (none on the United States), the title, its line, a scale
 //   bar and the light / dark switch
 // - a map in a double-ruled frame, with a tile (or a state) per place one level down
-// - the foot: links, then the map's sources
 // and the same theme (core/web/src/look.js) and styles (core/web/css/sheet.css). The US and state sheets
 // are whole pages from core/web/sheet/page.html, a shaded-relief map (sheet/relief.css) and their own
-// extras; a region's sheet takes just the head and foot (vite-plugin.ts), as it's part of the region's app.
+// extras; a region's sheet takes just the head (vite-plugin.ts), as it's part of the region's app. Sources
+// and credits will have pages of their own, so the sheets have no foot.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Relief } from "../config.ts";
@@ -36,14 +36,6 @@ export function sheetHead(title: string, sub: string, up?: Up, tools = ""): stri
   </header>`;
 }
 
-/** A sheet's foot: links on one line (already HTML), the sources under them */
-export function sheetFoot(links: string, sources: string): string {
-  return `  <footer class="sheet-foot">
-    ${links}
-    <span>${esc(sources)}</span>
-  </footer>`;
-}
-
 export interface ReliefSheet {
   /** the title (h1, <title>, link previews), and the place its map shows (the preview image's description) */
   title: string; place: string;
@@ -65,7 +57,6 @@ export interface ReliefSheet {
   navLabel: string;
   /** the map: the relief and what's drawn on it (HTML) */
   map: string;
-  foot: string;
   /** core/web/sheet/<name>: the page's own styles and script, if it has them */
   css?: string; script?: string;
   /** styles written for this page alone (after the shared ones) */
@@ -84,7 +75,6 @@ export function reliefSheetHtml(s: ReliefSheet): string {
     CSS: css,
     HEAD: sheetHead(s.title, s.sub, s.up, s.tools),
     MAP: s.map,
-    FOOT: s.foot,
     SCRIPT: s.script ? `<script>\n${read("sheet", s.script)}</script>` : "",
   };
   const html = fillTemplate(read("sheet", "page.html"), {

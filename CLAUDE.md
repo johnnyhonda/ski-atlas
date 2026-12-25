@@ -31,16 +31,16 @@ before changing anything structural.
 
 Every level opens on a **map sheet** with the same parts: a back link to the level above (none on the US
 page), the title and tagline over a scale bar, a map in a double-ruled frame with a link per place one level
-down, and a foot (links, then sources).
+down. No foot: sources, credits and donations are to get pages of their own.
 
-- `core/build/sheet.ts` writes the head and foot of every sheet, and whole pages for the US and a state
+- `core/build/sheet.ts` writes the head of every sheet, and whole pages for the US and a state
   (`core/web/sheet/page.html` + `sheet/relief.css`; the US adds `sheet/us.css` and `sheet/us.js`).
 - `core/web/css/sheet.css` styles all three levels; `core/web/css/home.css` adds a region's two-tile map.
 - A state's sheet adds an (i) button beside the light / dark switch (`core/web/sheet/state.js`): it shrinks
   the region cartouches to their names so the map shows on phones, kept on the device (localStorage
   `nca_cards`).
 - A region's sheet is `core/web/pages/index.html`, built by Vite with the region's app; `vite-plugin.ts`
-  fills its `<!--sheet-head-->` and `<!--sheet-foot-->` from sheet.ts.
+  fills its `<!--sheet-head-->` from sheet.ts.
 - `core/web/src/look.js` is the light / dark theme on every page (cookie `nca_look` on the domain; light is
   `<html data-theme="paper">`). `theme.js` follows it on region pages only: icons, tab bar, offline bar and
   service worker.
