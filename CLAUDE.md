@@ -132,9 +132,9 @@ calibrations) was done in about one. The rest went on:
 - **Calibration did wasted work.** The temperature loop fetched seven forecast leads but used only the
   first, and points sharing a SNOTEL station computed the same temperature correction (several Utah pairs
   came out identical). Fixed: temperature comes for the first lead only, in the same request as
-  precipitation (a point went from 361 weighted Open-Meteo calls to 163, and to 93 on a station already done), points on one station share one
-  temperature computation, and archive downloads are cached for good (`.build/cache/calibration/`), with
-  the output unchanged byte for byte.
+  precipitation (a point went from 361 weighted Open-Meteo calls to 163, and to 93 on a station already
+  done), points on one station share one temperature computation, and archive downloads are cached for
+  good (`.build/cache/calibration/`), with the output unchanged byte for byte.
 - **Design changed mid-build.** The home page went from two state cards to the lower 48 to the lower 48 with
   Alaska. Settle the design before building.
 - **Instructions to the build agent flip-flopped** (stop, don't stop, defer points). Settle the ship policy
