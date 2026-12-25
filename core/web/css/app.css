@@ -125,7 +125,9 @@ button, .btn-like {
   padding: 8px 12px; min-height: 36px; cursor: pointer; font: inherit; font-size: var(--fs-sm); font-weight: 600;
   -webkit-tap-highlight-color: transparent;
 }
-button:hover, .btn-like:hover { background: var(--btn-hover); }
+/* hover only where there's a pointer to hover with: on a phone a tapped element keeps :hover, and the
+   page still has it on coming back (sheet.css) */
+@media (hover: hover) { button:hover, .btn-like:hover { background: var(--btn-hover); } }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button.active { background: #ffcf4a; color: #1d1600; border-color: #ffcf4a; }
 
@@ -174,7 +176,7 @@ button.active { background: #ffcf4a; color: #1d1600; border-color: #ffcf4a; }
   background: #11161c; color: #e6ebf0; border: 1px solid #5fb3ff; border-radius: 12px;
   padding: 3px 8px; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
-.pt-marker:hover { background: #1c2733; }
+@media (hover: hover) { .pt-marker:hover { background: #1c2733; } }
 .pt-marker { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; }
 .pt-marker img { width: 20px; height: 20px; display: block; }
 .summary-badge { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
@@ -300,7 +302,7 @@ body[data-sec] .page-main { padding-bottom: calc(var(--nav-space) + var(--sp-4))
   display: inline-grid; place-items: center; border-radius: var(--r-md);
   background: transparent; border: 1px solid transparent; color: var(--text); text-decoration: none;
 }
-.icon-btn:hover { background: var(--surface-3); }
+@media (hover: hover) { .icon-btn:hover { background: var(--surface-3); } }
 .icon-btn svg { width: 22px; height: 22px; }
 .icon-btn.solid { background: var(--surface-3); border-color: var(--line); }
 .icon-btn.spin svg { animation: spin 0.9s linear infinite; }

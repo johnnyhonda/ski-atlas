@@ -363,9 +363,12 @@ map.once('style.load', async () => {
   if (location.hash === '#avalanche') globalThis.openAvalanche?.();
 });
 
-/* hover / click on avalanche paths and zones */
+/* hover / click on avalanche paths and zones. Hover lights a path only where there's a pointer to hover
+   with: a tap on a phone also sends a mouse move, and no mouse leave, so the tapped path stayed lit */
 let hoverId = null;
+const canHover = matchMedia('(hover: hover)');
 map.on('mousemove', 'avy-fill', e => {
+  if (!canHover.matches) return;
   map.getCanvas().style.cursor = 'pointer';
   const id = e.features[0].id;
   if (hoverId !== null && hoverId !== id) map.setFeatureState({ source: 'avy', id: hoverId }, { hover: false });

@@ -169,7 +169,10 @@ body.bc.full .offline-bar { top: auto; bottom: calc(env(safe-area-inset-bottom) 
 .tour {
   border: 1px solid var(--line); border-left: 4px solid #2ee6ff; border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 10px; cursor: pointer; background: var(--surface-2);
 }
-.tour:hover, .tour:focus-visible { background: var(--surface-3); }
+.tour:focus-visible { background: var(--surface-3); }
+/* hover only where there's a pointer to hover with: on a phone a tapped element keeps :hover, and the
+   page still has it on coming back (sheet.css) */
+@media (hover: hover) { .tour:hover { background: var(--surface-3); } }
 .tour.selected { border-color: #ffcf4a; border-left-color: #ffcf4a; box-shadow: 0 0 0 1px #ffcf4a inset; }
 .tour-top { display: flex; align-items: baseline; gap: 8px; }
 .tour-top b { font-size: var(--fs-lg); }
@@ -197,7 +200,7 @@ body.bc.full .offline-bar { top: auto; bottom: calc(env(safe-area-inset-bottom) 
 .guide-list.runs li { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 .run-line { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .src { display: inline-block; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; vertical-align: 1px; margin-left: 2px; white-space: nowrap; }
-a.src:hover { color: var(--text); border-color: var(--muted); }
+@media (hover: hover) { a.src:hover { color: var(--text); border-color: var(--muted); } }
 table.mini { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin: 6px 0; }
 table.mini th, table.mini td { padding: 4px 3px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 table.mini th { color: var(--muted); font-weight: 600; }
@@ -291,7 +294,7 @@ html.avy-open .tabbar { visibility: hidden; }
 /* ---------- avalanche rose ---------- */
 .rose { display: block; width: min(100%, 300px); height: auto; aspect-ratio: 1; margin: 4px auto 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rose path { fill: var(--surface-3); stroke: var(--panel, #0b0f14); stroke-width: 1; cursor: pointer; transition: fill 0.12s; }
-.rose path:hover { fill: var(--surface-4, #2a3440); }
+@media (hover: hover) { .rose path:hover { fill: var(--surface-4, #2a3440); } }
 .rose path.on { fill: #ff6b3d; filter: drop-shadow(0 0 5px rgba(255, 107, 61, 0.55)); }
 .rose text { fill: var(--muted); font-size: 13px; font-weight: 800; text-anchor: middle; pointer-events: none; }
 .rose text.n { fill: var(--text); }
@@ -349,7 +352,7 @@ html.avy-open .tabbar { visibility: hidden; }
 .trip span b { display: block; font-size: var(--fs-md); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trip span small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .trip-del { width: 40px; border: 0; background: none; color: var(--muted); cursor: pointer; }
-.trips .trip:hover, .trips .trip-del:hover { background: none; }   /* the row is the surface; iOS keeps :hover after a tap */
+@media (hover: hover) { .trips .trip:hover, .trips .trip-del:hover { background: none; } }   /* the row is the surface; iOS keeps :hover after a tap */
 .trip-del svg { width: 16px; height: 16px; }
 #tc-learn > details { border-top: 1px solid var(--line); }
 #tc-learn > details:first-child { border-top: 0; margin-top: 0; }

@@ -4,7 +4,9 @@
 .rgroup { margin: var(--sp-2) 0 calc(-1 * var(--sp-1)); font-size: var(--fs-sm); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rgroup:first-child { margin-top: 0; }
 .rcard { position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-3); transition: border-color .15s; }
-.rcard:hover { border-color: var(--line-strong); }
+/* hover only where there's a pointer to hover with: on a phone a tapped element keeps :hover, and the
+   page still has it on coming back (sheet.css) */
+@media (hover: hover) { .rcard:hover { border-color: var(--line-strong); } }
 .rc-link { position: absolute; inset: 0; border-radius: var(--r-lg); z-index: 1; }
 .rc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rcard header { display: grid; grid-template-columns: 36px minmax(0, 1fr) var(--tap); grid-template-areas: "logo title star" "logo sub sub"; column-gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }

@@ -21,7 +21,9 @@
 }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs a { flex: 1 0 auto; display: grid; place-items: center; min-height: var(--tap); padding: 0 var(--sp-2); border-bottom: 3px solid transparent; color: var(--muted); font-size: var(--fs-md); font-weight: 650; text-decoration: none; }
-.tabs a:hover { color: var(--text); }
+/* hover only where there's a pointer to hover with: on a phone a tapped element keeps :hover, and the
+   page still has it on coming back (sheet.css) */
+@media (hover: hover) { .tabs a:hover { color: var(--text); } }
 .tabs a[hidden] { display: none; }
 .tabs a[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 @media (min-width: 820px) { .tabs { justify-content: center; } .tabs a { flex: 0 0 auto; padding: 0 var(--sp-5); } }
@@ -189,7 +191,7 @@ code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; font-
 .cam-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 8px; text-align: left; font-size: var(--fs-sm); font-weight: 750; letter-spacing: -0.005em; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.78)); }
 .cam.hero .cam-name { font-size: var(--fs-md); padding: 28px 14px 10px; }
 .cam-link { display: flex; align-items: center; gap: var(--sp-3); min-height: 56px; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
-.cam-link:hover { background: var(--surface-3); }
+@media (hover: hover) { .cam-link:hover { background: var(--surface-3); } }
 .cam-grid + .cam-link { margin-top: var(--sp-3); }
 .cam-link > span { flex: 1; min-width: 0; }
 .cam-link svg { width: 18px; height: 18px; flex: 0 0 18px; color: var(--muted); }
@@ -233,7 +235,7 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 .vid-meta { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-2); }
 .vid-meta b { font-size: var(--fs-md); font-weight: 750; }
 .vid-src { font-size: var(--fs-xs); font-weight: 650; text-decoration: none; }
-.vid-src:hover { color: var(--text); }
+@media (hover: hover) { .vid-src:hover { color: var(--text); } }
 #video .cam-frame { border-radius: var(--r-lg); }
 
 /* trail map: pinch, drag, double tap; zoom buttons bottom right */
@@ -250,7 +252,7 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 .title-row h1 { min-width: 0; }
 .ig { flex: 0 0 auto; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 8px; }
 .ig svg { width: 18px; height: 18px; }
-.ig:hover { background: var(--surface-3); }
+@media (hover: hover) { .ig:hover { background: var(--surface-3); } }
 #social:empty { display: none; }
 
 @media (max-width: 720px) {
@@ -270,4 +272,4 @@ html.lb-open, html.lb-open body { overflow: hidden; }
 .ig-strip iframe { position: absolute; top: 0; left: 0; width: 360px; height: 300px; border: 0; transform-origin: 0 0; }
 .ig-head { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: 650; text-decoration: none; }
 .ig-head svg { width: 18px; height: 18px; }
-.ig-head:hover { color: var(--text); }
+@media (hover: hover) { .ig-head:hover { color: var(--text); } }
