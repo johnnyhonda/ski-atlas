@@ -1,10 +1,10 @@
 // Builds the domain's home page into .build/home/dist: a shaded-relief map of the United States (domain.config.ts
 // home: the lower 48, and Alaska in an inset) in the atlases' landing-page style, with every state drawn from
 // home/data/us_states.json. A state with an atlas (AtlasConfig.state) is highlighted and opens it; any other
-// shows its name and that it isn't covered yet. A cartouche per atlas lists its regions, and a dot marks each
-// forecast point. Without a home map it's a plain list of cards. It's served at / once the domain has more
-// than one atlas (with one, / goes straight to it), and for any address that doesn't exist, so its own files
-// are asked for from the root (/img/...).
+// shows its name and that it isn't covered yet. A dot marks each forecast point. There are no cards over the
+// map: once the West is filled in they would cover the states. Without a home map it's a plain list of cards.
+// It's served at / once the domain has more than one atlas (with one, / goes straight to it), and for any
+// address that doesn't exist, so its own files are asked for from the root (/img/...).
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BBox, HomeConfig, Relief } from "../config.ts";
@@ -88,22 +88,16 @@ function usMapHtml(site: HomeSite, home: HomeConfig): string {
   const insets = (home.insets || []).map(i => `      <div class="inset" style="--inset-w:${r(i.width * 100, 2)}%;--inset-ratio:${r(i.relief.height / i.relief.width, 5)}">
 ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state), links, "").replace(/^/gm, "  ")}
       </div>`).join("\n");
-  const cartouches = site.atlases.map(({ atlas, regions }) => `      <a class="cartouche" href="/${atlas.id}/">
-        <span class="region">${esc(atlas.place)}</span>
-        <span class="places">${esc(regions.map(rg => rg.label).join(" · "))}</span>
-        <span class="places bc">${esc(regions.length === 1 ? "1 region" : `${regions.length} regions`)}</span>
-        <span class="go">${esc(`Open the ${atlas.place} atlas →`)}</span>
-      </a>`).join("\n");
 
-  // the landing page's head (theme switch, palette, frame and cartouche styles), with the US map's own styles
+  // the landing page's head (theme switch, palette and frame styles), with the US map's own styles
   // and body
   const template = fs.readFileSync(path.join(coreDir, "web", "landing", "index.html"), "utf8");
   const headEnd = template.indexOf("</style>");
   const css = fs.readFileSync(path.join(coreDir, "web", "home", "us.css"), "utf8");
   const body = fs.readFileSync(path.join(coreDir, "web", "home", "us.html"), "utf8");
   const page = template.slice(0, headEnd) + css + "</style>\n</head>\n" + body;
-  const raw: Record<string, string> = { MAP: main, INSETS: insets, CARTOUCHES: cartouches };
-  const html = fillTemplate(page.replace(/\{\{(MAP|INSETS|CARTOUCHES)\}\}/g, "@@$1@@"), {
+  const raw: Record<string, string> = { MAP: main, INSETS: insets };
+  const html = fillTemplate(page.replace(/\{\{(MAP|INSETS)\}\}/g, "@@$1@@"), {
     ATLAS_NAME: domain.name,
     ATLAS_PLACE: "the United States",
     ATLAS_DOMAIN: domain.domain,
@@ -118,7 +112,7 @@ ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state)
     PLACES: placesOf(site.atlases.map(a => a.atlas.place)),
     REPO: domain.repo,
   }, { SIDE_TILES: false });
-  return html.replace(/@@(MAP|INSETS|CARTOUCHES)@@/g, (_, k: string) => raw[k]);
+  return html.replace(/@@(MAP|INSETS)@@/g, (_, k: string) => raw[k]);
 }
 
 export function buildHome(site: HomeSite) {
