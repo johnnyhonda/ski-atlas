@@ -8,8 +8,11 @@ engine (core/forecast), the map and terrain code (core/web/src, core/tools) and 
 been ported since.
 
 Data shown by the sites comes from its publishers, credited on each page: NOAA/NWS, Open-Meteo,
-USDA NRCS SNOTEL, avalanche.org and the avalanche centers (CAIC, CBAC), USGS 3DEP and NHD, USFS/NLCD
-tree canopy, OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024).
+USDA NRCS SNOTEL, avalanche.org and the avalanche centers (CAIC, CBAC, UAC), USGS 3DEP and NHD, USFS/NLCD
+tree canopy, OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024). The Utah atlas's Cottonwoods
+region also reuses wasatch-bc-atlas's data: its tours (with their OpenStreetMap, USGS GNIS, WBSkiing.com and
+Powder Project sources), the State of Utah SGID avalanche-path layer and the WBSkiing.com avalanche-fatality
+list, each with its source in the file.
 
 Map labels use the Open Sans font (Steve Matteson; SIL Open Font License 1.1), served from
 core/web/public/fonts as the glyph files MapLibre's demo tiles publish (https://github.com/maplibre/demotiles).

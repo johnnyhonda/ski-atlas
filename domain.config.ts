@@ -16,7 +16,14 @@ export default defineDomain({
     "www.coloradoskiatlas.com": "/colorado",
   },
   repo: "https://github.com/johnnyhonda/ski-atlas",
-  atlases: ["colorado"],
+  atlases: ["colorado", "utah"],
+  // The home page's map: both states' boxes (Utah's west edge to Colorado's east, their south edge to Utah's
+  // north), rendered by `yarn tool home landing_relief.py`; phones keep the Utah-Colorado line in view
+  home: {
+    relief: { image: "img/home-relief.webp", bounds: [-114.06, 37.0, -102.04, 42.0], width: 2400, height: 1295 },
+    phoneFocusX: 0.42,
+    choose: "Choose a state.",
+  },
   // Data is fetched when someone asks for it, never on a timer: a region's forecast files are remade on
   // the first request after they expire, once, however many people ask (core/server/files.js). Nobody
   // looking means no requests to the sources. `yarn budget` shows the most this can ever ask of them.

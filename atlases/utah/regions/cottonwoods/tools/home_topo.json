@@ -1,0 +1,14 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on skieratlas.com/utah (40.43-41.0 N); the longitudes keep the Salt Lake Valley, the Cottonwoods and the Park City ridge, wide enough for the tiles side by side.",
+  "bbox": [
+    -112.3,
+    40.43,
+    -110.9,
+    41.0
+  ],
+  "zoom": 12,
+  "width": 2400,
+  "focus_lon": -111.65,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

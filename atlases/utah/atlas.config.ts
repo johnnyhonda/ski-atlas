@@ -1,0 +1,49 @@
+// Utah: the landing page at skieratlas.com/utah/ and its regions at /utah/<region>/. The split follows how
+// Utah skiing is grouped by the people who forecast and sell it: the Utah Avalanche Center's forecast
+// regions (Logan, Ogden, Salt Lake, Provo, Uintas, Skyline, Moab, Abajos, Southwest; avalanche.org
+// map-layer/UAC, read 2026-12-24) and Ski Utah's resort areas (skiutah.com/resorts, read 2026-12-24:
+// Salt Lake, Park City, Heber Valley, Ogden Valley, Northern Utah, Southern Utah, South Valley):
+//   north        Logan and Ogden (UAC), Ogden Valley and Northern Utah (Ski Utah)
+//   cottonwoods  the Cottonwood Canyons and Mill Creek: UAC Salt Lake, Ski Utah Salt Lake
+//   park-city    Park City (Ski Utah; UAC Salt Lake's east side) and the Uintas (UAC)
+//   south        Provo, Skyline, Southwest and Moab (UAC): Sundance, Brian Head and the La Sals (Brian Head, Skyline
+//                and La Sal wait in regions/south/tools/pending-points.json for calibration)
+// Ported from wasatch-bc-atlas (Matt Sanford, MIT), whose Cottonwoods data the cottonwoods region reuses.
+import { defineAtlas } from "../../core/config.ts";
+
+export default defineAtlas({
+  id: "utah",
+  name: "Utah Ski Atlas",
+  place: "Utah",
+  // api.weather.gov/points (timeZone) for every point: America/Denver
+  timeZone: "America/Denver",
+  // Utah's boundary box (US Census state boundary: 37.0–42.0 N, 114.05–109.04 W)
+  bounds: [-114.06, 37.0, -109.04, 42.0],
+  avalancheCenters: {
+    // avalanche.org public API (avalanche-center/UAC and map-layer/UAC, read 2026-12-24): nine forecast
+    // regions, each feature linking its own page (utahavalanchecenter.org/forecast/<region>), which the
+    // server uses as the point's link. UAC offers no point deep link like CAIC's, and its products on
+    // avalanche.org carry the overall rating only (no ratings by elevation band).
+    UAC: {
+      id: "UAC",
+      name: "Utah Avalanche Center",
+      home: "https://utahavalanchecenter.org/",
+      // UAC's YouTube channel (@UtahAvalancheCenter, id UCUWI0rsRTgGKvqFVETvyOsA, as wasatch-bc-atlas
+      // risk.js uses it); UU… is its uploads playlist (the id with UC swapped for UU)
+      videos: { channel: "https://www.youtube.com/@UtahAvalancheCenter", uploads: "UUUWI0rsRTgGKvqFVETvyOsA", label: "UAC videos" },
+    },
+  },
+  // Tour-note sources from wasatch-bc-atlas's tools/tours.json, with the short names its app.js gives them
+  sources: {
+    wbs: "WBSkiing", "wbs-db": "WBSkiing list", uaco: "UAC", "uac-route": "UAC route", "uac-list": "UAC list",
+    reddit: "Reddit", whitecloud: "White Cloud", "alta-uphill": "Alta", "alta-policy": "Alta policy",
+    "slco-millcreek": "SL County", "trailsutah-millcreek": "Trails Utah", sgid: "SGID",
+  },
+  regions: ["north", "cottonwoods", "park-city", "south"],
+  landing: {
+    description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Utah's mountains: the north, the Cottonwoods, Park City and the Uintas, and the south.",
+    // core/tools/landing_relief.py renders it over Utah's boundary box
+    relief: { image: "img/utah-relief.webp", bounds: [-114.06, 37.0, -109.04, 42.0], width: 2400, height: 3101 },
+    phoneFocusX: 0.45,   // keep the Wasatch in view
+  },
+});

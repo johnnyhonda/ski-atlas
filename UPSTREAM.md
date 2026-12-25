@@ -14,8 +14,12 @@ check, then update the line above.
 
 - Powder alerts (`alerts.js`, `worker/push.js`, `tools/push_check.mjs`): web push for big snow mornings.
   These need a push backend (VAPID keys and a subscription store); a candidate for later.
-- Utah-specific data and tools: `tools/terrain_wasatch.py` became `core/tools/terrain.py`, which reads
-  its boxes from each region's config. Also `alta_plot_history.py`, `snow_ratio.py`, `model_test.py`
+- Utah-specific tools: `tools/terrain_wasatch.py` became `core/tools/terrain.py`, which reads
+  its boxes from each region's config. Its data now serves the Utah atlas's `cottonwoods` region
+  (`atlases/utah/regions/cottonwoods`): the forecast points, cams, tours (`tools/tours.json`, areas renamed
+  to the names its app showed), slide paths, the fatality list (`atlases/utah/data/avalanche_deaths.json`),
+  terrain box, wind station and Alta's measured snow ratios (`snow_ratio` in `alta_calibration.json`).
+  Not ported: `alta_plot_history.py`, `snow_ratio.py`, `model_test.py`
   and `backtest_snow.mjs`, which use Alta's measured snow ratios; Colorado has no equivalent record.
 - Cloudflare Workers hosting (`wrangler.jsonc`, KV). This project runs on AWS: S3, CloudFront and
   Lambda (`core/infra`).

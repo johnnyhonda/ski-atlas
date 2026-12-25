@@ -1,0 +1,265 @@
+{
+ "what": "Forecast points: the four Cottonwood Canyons resorts (Alta, Snowbird, Brighton, Solitude) and Mill Creek Canyon. Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and live cams",
+ "sources": {
+  "base_peak_ft": "Alta: base 8,530 ft and Mt. Baldy 11,068 ft (alta.com/stories/trail-running-at-alta). Snowbird: Baby Thunder base 7,760 ft, Hidden Peak 11,000 ft (snowbird.com/about). Brighton: base 8,755 ft, top 10,500 ft (brightonresort.com/about). Solitude: top 10,488 ft (solitudemountain.com mountain information); base 7,994 ft from Ski Utah (skiutah.com/members/solitude), which the resort's own pages don't give. All read 2026-12-24 and the same as wasatch-bc-atlas (Matt Sanford, MIT) data/resorts.json (Ski Utah, read 2026-10-29)",
+  "point": "From wasatch-bc-atlas (Matt Sanford, MIT) data/resorts.json: Alta, its original forecast point (40.5884, -111.6386, 9,895 ft); Snowbird, Brighton and Solitude on the resort's OpenStreetMap ski-area outline (ways 1023308078, 682230007, 682230006) at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre (Snowbird re-checked 2026-12-24: same point). Mill Creek: the Maple Grove winter gate, where Mill Creek Canyon's road closes for winter (wasatch-bc-atlas tools/tours.json, from WBSkiing.com location 1001), height from AWS Terrain Tiles (Terrarium z14)",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:UT:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-24. Solitude has none of its own and uses Brighton's, 2.4 km east (as wasatch-bc-atlas does)",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-24",
+    "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Alta and Snowbird: Nov 25, 2026 (SnowBrains, \"Cottonwood Canyons resorts open Thanksgiving 2026\", Nov 23; Snowbird moved up from Nov 27). Brighton: Nov 24, 2026 (Ski Utah, \"2026-27 Utah Ski Resort Opening Dates\", Oct 1, 2026; SnowBrains). Solitude: Nov 19, 2026, early after a storm (KUTV, Nov 19, 2026). Read 2026-12-24",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "From wasatch-bc-atlas (Matt Sanford, MIT) data/resorts.json (read 2026-12-02), re-checked 2026-12-24: Alta's still pictures (alta.com/weather; its DigitalOcean and PrismCam feeds) and Snowbird's (snowbird.com/the-mountain/webcams; HDRelay) all answer; Brighton's five YouTube live streams and four of Solitude's six are still up (YouTube oEmbed; Summit Express and Moonbeam parking lot are gone, so dropped). Mill Creek has none"
+ },
+ "resorts": [
+  {
+   "id": "alta",
+   "name": "Alta",
+   "canyon": "Little Cottonwood",
+   "kind": "resort",
+   "initials": "AL",
+   "base_ft": 8530,
+   "peak_ft": 11068,
+   "point": {
+    "lat": 40.5884,
+    "lon": -111.6386,
+    "ft": 9895
+   },
+   "snotel": {
+    "triplet": "1308:UT:SNTL",
+    "name": "Atwater",
+    "ft": 8750,
+    "lat": 40.59124,
+    "lon": -111.63775,
+    "km": 0.3
+   },
+   "nws": "SLC/108,167",
+   "nwsZones": ["UTZ111","UTC035"],
+   "opening": "2026-11-25",
+   "site": "https://www.alta.com",
+   "logo": "logos/alta.png",
+   "cams": {
+    "page": "https://www.alta.com/weather",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/Collins_Snow_Stake.jpg",
+      "name": "Snow Stake"
+     },
+     {
+      "src": "https://app.prismcam.com/public/helpers/realtime_preview.php?c=88&s=720",
+      "name": "Mount Baldy"
+     },
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/Superior.jpg",
+      "name": "Mount Superior"
+     },
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/Highrustler.jpg",
+      "name": "High Rustler"
+     },
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/sugar_peak.jpg",
+      "name": "Sugarloaf Peak"
+     },
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/Greeley.jpg",
+      "name": "East Greeley"
+     },
+     {
+      "src": "https://app.prismcam.com/public/helpers/realtime_preview.php?c=65&s=720",
+      "name": "Albion Basin"
+     },
+     {
+      "src": "https://alta-webcams.sfo3.cdn.digitaloceanspaces.com/collins_dtc.jpg",
+      "name": "Salt Lake Valley"
+     }
+    ]
+   }
+  },
+  {
+   "id": "snowbird",
+   "name": "Snowbird",
+   "canyon": "Little Cottonwood",
+   "kind": "resort",
+   "initials": "SB",
+   "base_ft": 7760,
+   "peak_ft": 11000,
+   "point": {
+    "lat": 40.5666,
+    "lon": -111.6561,
+    "ft": 9380
+   },
+   "snotel": {
+    "triplet": "766:UT:SNTL",
+    "name": "Snowbird",
+    "ft": 9170,
+    "lat": 40.56914,
+    "lon": -111.65852,
+    "km": 0.3
+   },
+   "nws": "SLC/107,166",
+   "nwsZones": ["UTZ111","UTC035"],
+   "opening": "2026-11-25",
+   "site": "https://www.snowbird.com",
+   "logo": "logos/snowbird.png",
+   "cams": {
+    "page": "https://www.snowbird.com/the-mountain/webcams/",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://img.hdrelay.com/frames/8611e276-7ee5-42c0-b8cd-d9e1890e1cd4/default/last.jpg",
+      "name": "Snow Stake"
+     },
+     {
+      "src": "https://img.hdrelay.com/frames/544432bd-3910-4888-aa9f-14b6f51a7eb5/default/last.jpg",
+      "name": "Peruvian Gulch"
+     },
+     {
+      "src": "https://img.hdrelay.com/frames/5780754f-8da1-4223-ab8a-6755d84cbc10/default/last.jpg",
+      "name": "Mineral Basin"
+     },
+     {
+      "src": "https://img.hdrelay.com/frames/db2a69c5-66e9-4c48-a713-919eaf191fc1/default/last.jpg",
+      "name": "Little Cloud"
+     },
+     {
+      "src": "https://img.hdrelay.com/frames/61b2490be101c00b9c48374f/default/last.jpg",
+      "name": "Tram Bullpen"
+     }
+    ]
+   }
+  },
+  {
+   "id": "brighton",
+   "name": "Brighton",
+   "canyon": "Big Cottonwood",
+   "kind": "resort",
+   "initials": "BR",
+   "base_ft": 8755,
+   "peak_ft": 10500,
+   "point": {
+    "lat": 40.5883,
+    "lon": -111.5737,
+    "ft": 9628
+   },
+   "snotel": {
+    "triplet": "366:UT:SNTL",
+    "name": "Brighton",
+    "ft": 8790,
+    "lat": 40.59936,
+    "lon": -111.58167,
+    "km": 1.4
+   },
+   "nws": "SLC/110,166",
+   "nwsZones": ["UTZ111","UTC035"],
+   "opening": "2026-11-24",
+   "site": "https://www.brightonresort.com",
+   "logo": "logos/brighton.png",
+   "cams": {
+    "page": "https://www.brightonresort.com/conditions",
+    "youtube": [
+     {
+      "id": "Zv8HYwaXjBg",
+      "name": "Top of Crest"
+     },
+     {
+      "id": "uZ24vqOWEkQ",
+      "name": "Molly Greens view"
+     },
+     {
+      "id": "N-d3MuOagLg",
+      "name": "Milly Express"
+     },
+     {
+      "id": "vMwQRjlfqtA",
+      "name": "Explorer lift"
+     },
+     {
+      "id": "4a-3iEM7bHk",
+      "name": "Parking lot"
+     }
+    ]
+   }
+  },
+  {
+   "id": "solitude",
+   "name": "Solitude",
+   "canyon": "Big Cottonwood",
+   "kind": "resort",
+   "initials": "SO",
+   "base_ft": 7994,
+   "peak_ft": 10488,
+   "point": {
+    "lat": 40.6119,
+    "lon": -111.6041,
+    "ft": 9241
+   },
+   "snotel": {
+    "triplet": "366:UT:SNTL",
+    "name": "Brighton",
+    "ft": 8790,
+    "lat": 40.59936,
+    "lon": -111.58167,
+    "km": 2.4
+   },
+   "nws": "SLC/109,167",
+   "nwsZones": ["UTZ111","UTC035"],
+   "opening": "2026-11-19",
+   "site": "https://www.solitudemountain.com",
+   "logo": "logos/solitude.png",
+   "cams": {
+    "page": "https://www.solitudemountain.com/mountain-and-village/webcams",
+    "youtube": [
+     {
+      "id": "lkEM6EC8NVA",
+      "name": "Snow stake"
+     },
+     {
+      "id": "ta-4QZbfMXc",
+      "name": "Honeycomb Canyon"
+     },
+     {
+      "id": "Lnznapxh2xM",
+      "name": "Sunshine Bowl"
+     },
+     {
+      "id": "xNER0JHrqLg",
+      "name": "Powderhorn"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mill-creek",
+   "name": "Mill Creek",
+   "canyon": "Mill Creek Canyon · Wasatch",
+   "kind": "pass",
+   "initials": "MC",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 40.7,
+    "lon": -111.7135,
+    "ft": 6090
+   },
+   "snotel": {
+    "triplet": "1321:UT:SNTL",
+    "name": "Mill Creek Canyon",
+    "ft": 6960,
+    "lat": 40.69656,
+    "lon": -111.67712,
+    "km": 3.1
+   },
+   "nws": "SLC/106,172",
+   "nwsZones": ["UTZ111","UTC035"],
+   "opening": null,
+   "site": "https://utahavalanchecenter.org/forecast/salt-lake",
+   "logo": "logos/uac.png",
+   "cams": {
+    "page": "https://utahavalanchecenter.org/forecast/salt-lake",
+    "youtube": []
+   }
+  }
+ ]
+}

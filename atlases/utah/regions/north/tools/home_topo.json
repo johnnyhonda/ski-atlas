@@ -1,0 +1,14 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on skieratlas.com/utah (41.0-42.0 N); the longitudes keep the Wasatch north of Ogden, Cache Valley and the Bear River Range, wide enough for the tiles side by side.",
+  "bbox": [
+    -112.6,
+    41.0,
+    -110.2,
+    42.0
+  ],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -111.7,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

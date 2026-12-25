@@ -1,0 +1,249 @@
+{
+ "what": "Forecast points: the Ogden Valley resorts (Snowbasin, Powder Mountain, Nordic Valley), the northern resorts (Beaver Mountain, Cherry Peak) and two backcountry trailheads (Tony Grove in Logan Canyon, the North Ogden Divide). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Snowbasin: base 6,450 ft, top 9,465 ft (snowbasin.com/the-mountain; its FAQ and Ski Utah give 6,316 ft and Mount Ogden's 9,570 ft). Powder Mountain: summit 9,422 ft at James Peak (powdermountain.com/mountain); base 6,903 ft from Ski Utah (skiutah.com/members/powder-mountain), which the resort's page doesn't give. Nordic Valley: base 5,365 ft and the Nordic Express top 7,060 ft (nordicvalley.ski/about-the-mountain). Beaver Mountain: Harry's Dream top 8,860 ft (skithebeav.com/mountain); base 7,100 ft from Ski Utah (which gives an 8,800 ft peak). Cherry Peak: base 5,775 ft, summit 7,040 ft (skicpr.com/mountain-stats). Read 2026-12-24",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Snowbasin way 1201185853, Powder Mountain way 1124250244, Nordic Valley relation 14773786 (unnamed landuse=winter_sports; it holds the node \"Nordic Valley Ski Resort\", 2632669019), Beaver Mountain way 1070694657, Cherry Peak way 1275118072. Tony Grove: the Tony Grove Backcountry Lot, OpenStreetMap way 1106426775 (centroid). North Ogden Divide: the North Ogden Divide Trailhead, OpenStreetMap node 10084945264. Trailhead heights from AWS Terrain Tiles (Terrarium z14). Read 2026-12-24",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:UT:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-24. Snowbasin has none near: the nearest, Ben Lomond Peak, is 21 km north",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-24",
+    "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Powder Mountain: Dec 5, 2026, passholders from Dec 4 (powdermountain.com/events/opening-day). Snowbasin (Nov 27), Nordic Valley (Dec 17) and Beaver Mountain (Dec 15): the scheduled days in Ski Utah's \"2026-27 Utah Ski Resort Opening Dates\" (Oct 1, 2026); the day each opened wasn't found, and Ski Utah's snow report shows all three open on 2026-12-24. Cherry Peak: Dec 19, 2026 (skiutah.com/members/cherry). Read 2026-12-24",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Powder Mountain's conditions page (powdermountain.com/conditions): its snow-stake still on Google Cloud Storage (prism-cam-00107). Cherry Peak's cams (linked from skicpr.com, hosted at ixnay.net): summit and snow stake stills; the snowcat cam was last updated in March 2025, so left out. Checked live 2026-12-24. Snowbasin, Nordic Valley and Beaver Mountain load their cams in their own pages, so the forecast page links there. The trailheads have none"
+ },
+ "resorts": [
+  {
+   "id": "powder-mountain",
+   "name": "Powder Mountain",
+   "canyon": "Ogden Valley",
+   "kind": "resort",
+   "initials": "PM",
+   "base_ft": 6903,
+   "peak_ft": 9422,
+   "point": {
+    "lat": 41.3792,
+    "lon": -111.7618,
+    "ft": 8165
+   },
+   "snotel": {
+    "triplet": "1300:UT:SNTL",
+    "name": "Powder Mountain",
+    "ft": 8490,
+    "lat": 41.37428,
+    "lon": -111.76673,
+    "km": 0.7
+   },
+   "nws": "SLC/108,203",
+   "nwsZones": ["UTZ110","UTC005"],
+   "opening": "2026-12-05",
+   "site": "https://powdermountain.com",
+   "logo": "logos/powder-mountain.png",
+   "cams": {
+    "page": "https://powdermountain.com/conditions",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://storage.googleapis.com/prism-cam-00107/1080-watermark.jpg",
+      "name": "Snow Stake"
+     }
+    ]
+   }
+  },
+  {
+   "id": "snowbasin",
+   "name": "Snowbasin",
+   "canyon": "Ogden Valley",
+   "kind": "resort",
+   "initials": "SN",
+   "base_ft": 6450,
+   "peak_ft": 9465,
+   "point": {
+    "lat": 41.1975,
+    "lon": -111.8643,
+    "ft": 7956
+   },
+   "snotel": {
+    "triplet": "332:UT:SNTL",
+    "name": "Ben Lomond Peak",
+    "ft": 7690,
+    "lat": 41.37603,
+    "lon": -111.94405,
+    "km": 20.9
+   },
+   "nws": "SLC/104,195",
+   "nwsZones": ["UTZ110","UTC057"],
+   "opening": "2026-11-27",
+   "site": "https://www.snowbasin.com",
+   "logo": "logos/snowbasin.png",
+   "cams": {
+    "page": "https://www.snowbasin.com/the-mountain/web-cams/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "nordic-valley",
+   "name": "Nordic Valley",
+   "canyon": "Ogden Valley",
+   "kind": "resort",
+   "initials": "NV",
+   "base_ft": 5365,
+   "peak_ft": 7060,
+   "point": {
+    "lat": 41.2992,
+    "lon": -111.8679,
+    "ft": 6203
+   },
+   "snotel": {
+    "triplet": "333:UT:SNTL",
+    "name": "Ben Lomond Trail",
+    "ft": 5970,
+    "lat": 41.38291,
+    "lon": -111.92103,
+    "km": 10.3
+   },
+   "nws": "SLC/104,200",
+   "nwsZones": ["UTZ110","UTC057"],
+   "opening": "2026-12-17",
+   "site": "https://www.nordicvalley.ski",
+   "logo": "logos/nordic-valley.png",
+   "cams": {
+    "page": "https://www.nordicvalley.ski/nordic-valley-weather-conditions-webcams/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "beaver-mountain",
+   "name": "Beaver Mountain",
+   "canyon": "Logan Canyon",
+   "kind": "resort",
+   "initials": "BM",
+   "base_ft": 7100,
+   "peak_ft": 8860,
+   "point": {
+    "lat": 41.9721,
+    "lon": -111.5525,
+    "ft": 7976
+   },
+   "snotel": {
+    "triplet": "1115:UT:SNTL",
+    "name": "Klondike Narrows",
+    "ft": 7280,
+    "lat": 41.96769,
+    "lon": -111.59713,
+    "km": 3.7
+   },
+   "nws": "SLC/119,229",
+   "nwsZones": ["UTZ110","UTC005"],
+   "opening": "2026-12-15",
+   "site": "https://www.skithebeav.com",
+   "logo": "logos/beaver-mountain.png",
+   "cams": {
+    "page": "https://www.skithebeav.com/mountain/conditions/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "cherry-peak",
+   "name": "Cherry Peak",
+   "canyon": "Cache Valley",
+   "kind": "resort",
+   "initials": "CP",
+   "base_ft": 5775,
+   "peak_ft": 7040,
+   "point": {
+    "lat": 41.9218,
+    "lon": -111.7546,
+    "ft": 6411
+   },
+   "snotel": {
+    "triplet": "823:UT:SNTL",
+    "name": "Tony Grove Lake",
+    "ft": 8450,
+    "lat": 41.89833,
+    "lon": -111.62957,
+    "km": 10.7
+   },
+   "nws": "SLC/112,227",
+   "nwsZones": ["UTZ110","UTC005"],
+   "opening": "2026-12-19",
+   "site": "https://www.skicpr.com",
+   "logo": "logos/cherry-peak.png",
+   "cams": {
+    "page": "https://www.ixnay.net/cams/cherrypeak/index.php",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://www.ixnay.net/cams/cp/summit/current.jpg",
+      "name": "Summit"
+     },
+     {
+      "src": "https://www.ixnay.net/cams/cp/snowstake/current.jpg",
+      "name": "Snow Stake"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tony-grove",
+   "name": "Tony Grove",
+   "canyon": "Logan Canyon · Bear River Range",
+   "kind": "pass",
+   "initials": "TG",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 41.8898,
+    "lon": -111.633,
+    "ft": 7946
+   },
+   "snotel": {
+    "triplet": "823:UT:SNTL",
+    "name": "Tony Grove Lake",
+    "ft": 8450,
+    "lat": 41.89833,
+    "lon": -111.62957,
+    "km": 1.0
+   },
+   "nws": "SLC/116,226",
+   "nwsZones": ["UTZ110","UTC005"],
+   "opening": null,
+   "site": "https://utahavalanchecenter.org/forecast/logan",
+   "logo": "logos/uac.png",
+   "cams": {
+    "page": "https://utahavalanchecenter.org/forecast/logan",
+    "youtube": []
+   }
+  },
+  {
+   "id": "north-ogden-divide",
+   "name": "North Ogden Divide",
+   "canyon": "Ogden · Ben Lomond",
+   "kind": "pass",
+   "initials": "ND",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 41.3201,
+    "lon": -111.8994,
+    "ft": 6184
+   },
+   "snotel": {
+    "triplet": "333:UT:SNTL",
+    "name": "Ben Lomond Trail",
+    "ft": 5970,
+    "lat": 41.38291,
+    "lon": -111.92103,
+    "km": 7.2
+   },
+   "nws": "SLC/103,201",
+   "nwsZones": ["UTZ110","UTC057"],
+   "opening": null,
+   "site": "https://utahavalanchecenter.org/forecast/ogden",
+   "logo": "logos/uac.png",
+   "cams": {
+    "page": "https://utahavalanchecenter.org/forecast/ogden",
+    "youtube": []
+   }
+  }
+ ]
+}

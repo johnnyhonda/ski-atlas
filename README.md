@@ -3,9 +3,13 @@
 Snowfall forecasts, avalanche conditions and backcountry terrain maps for ski regions. Every site is
 built from one shared core, and each region supplies only its own config and data.
 
-Live: [skieratlas.com/colorado](https://skieratlas.com/colorado/), with
-[north](https://skieratlas.com/colorado/north/), [central](https://skieratlas.com/colorado/central/) and
-[south](https://skieratlas.com/colorado/south/). coloradoskiatlas.com redirects there (`domain.config.ts` `redirects`).
+Live: [skieratlas.com](https://skieratlas.com/), with
+[Colorado](https://skieratlas.com/colorado/) ([north](https://skieratlas.com/colorado/north/),
+[central](https://skieratlas.com/colorado/central/), [south](https://skieratlas.com/colorado/south/)) and
+[Utah](https://skieratlas.com/utah/) ([north](https://skieratlas.com/utah/north/),
+[Cottonwoods](https://skieratlas.com/utah/cottonwoods/), [Park City & Uintas](https://skieratlas.com/utah/park-city/),
+[central & south](https://skieratlas.com/utah/south/); added 2026-12-24, live from its first deploy). coloradoskiatlas.com redirects to Colorado's
+(`domain.config.ts` `redirects`).
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).
 See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
@@ -14,6 +18,7 @@ See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
 
 ```
 domain.config.ts           the domain (skieratlas.com): its atlases, other names, AWS account, data freshness
+home/public/               the home page's map and link-preview image (domain.config.ts home)
 core/                      everything shared
   config.ts                the config types (defineDomain, defineAtlas, defineRegion)
   forecast/                the snowfall engine (browser and server share it)
@@ -154,7 +159,11 @@ Config and data only: no infrastructure changes.
    centers (avalanche.org ids, with a `pointLink` template if the center has one) and the landing map.
 2. Set `landing.relief.bounds` and width, then run `yarn tool <id> landing_relief.py`. It prints the
    height to set. The tint was tuned for Colorado's elevations; adjust it in the script if needed.
-3. Add it to `domain.config.ts` `atlases`. With two or more, `/` shows the home page listing them.
+3. Add it to `domain.config.ts` `atlases`. With two or more, `/` shows the home page: a relief map of
+   every atlas (`domain.config.ts` `home`, drawn like a landing page) with a tile per atlas placed from its
+   `bounds`. Widen `home.relief.bounds` to take in the new atlas, then `yarn tool home landing_relief.py`
+   (it prints the height to set) and `yarn tool home og_image.py` for its link preview; the files go in
+   `home/public/`.
 4. Add its regions as above, then `yarn deploy`.
 
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
