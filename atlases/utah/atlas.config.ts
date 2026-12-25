@@ -6,8 +6,7 @@
 //   north        Logan and Ogden (UAC), Ogden Valley and Northern Utah (Ski Utah)
 //   central      the Wasatch from the Cottonwoods to Sundance, and the western Uintas: UAC Salt Lake, Provo's
 //                north end and Uintas; Ski Utah Salt Lake, Park City and Heber Valley (Sundance)
-//   south        Skyline, Southwest and Moab (UAC): Brian Head, the Skyline and the La Sals (La Sal waits in
-//                regions/south/tools/pending-points.json for calibration)
+//   south        Skyline, Southwest and Moab (UAC): Brian Head, the Skyline and the La Sals
 // Ported from wasatch-bc-atlas (Matt Sanford, MIT), whose Cottonwoods data the central region reuses.
 import { defineAtlas } from "../../core/config.ts";
 
@@ -48,5 +47,7 @@ export default defineAtlas({
     // core/tools/landing_relief.py renders it over Utah's boundary box
     relief: { image: "img/utah-relief.webp", bounds: [-114.06, 37.0, -109.04, 42.0], width: 2400, height: 3101 },
     phoneFocusX: 0.45,   // keep the Wasatch in view
+    // the cartouches over the west desert, so the Wasatch and the Uintas stay in view
+    cards: { default: "w", south: "nw" },
   },
 });

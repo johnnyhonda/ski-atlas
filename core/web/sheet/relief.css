@@ -21,26 +21,45 @@
 .shape { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: visible; pointer-events: none; }
 .shape .outside { fill: var(--paper); fill-opacity: .82; fill-rule: evenodd; }
 .shape .line { fill: none; stroke: var(--rule); stroke-width: 1.5px; stroke-opacity: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-/* layers, bottom up: the relief, its dark toning, the fade outside the state, the dots, then each tile's
-   cartouche (the tile itself stays below the fade, so its hover tint keeps to the state) */
-.dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }   /* clicks go through to the tiles */
-.sheet .tile .cartouche { position: relative; z-index: 4; }
+/* a state's regions: each its part of the state (its box cut to the state's outline), and the whole shape
+   is the link; their outlines are the lines between regions */
+.regions { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: visible; }
+.regions a { -webkit-tap-highlight-color: transparent; outline: none; }
+.regions path {
+  fill: var(--tile-glow); fill-opacity: 0; stroke: var(--tile-line); stroke-width: 1px; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; pointer-events: all; cursor: pointer;
+}
+.regions a:hover path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; transition: fill-opacity .25s; }
+/* layers, bottom up: the relief, its dark toning, the fade outside the state, the regions, the dots, then
+   the cartouches; the tiles that place the cartouches let clicks through to the regions */
+.dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.sheet .tile { pointer-events: none; }
+.sheet .tile .cartouche { position: relative; z-index: 4; pointer-events: auto; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.sheet .tile .cartouche:hover, .sheet .tile .cartouche:focus-visible { transform: translateY(-2px); background: var(--cart-hi); }
+.sheet .tile .cartouche:active { transform: scale(.985); }
 /* dark: the relief in grey, toned night blue */
 :root:not([data-theme="paper"]) .relief img { filter: grayscale(1) brightness(.62) contrast(1.15); }
 :root:not([data-theme="paper"]) .relief::after { content: ""; position: absolute; inset: 0; z-index: 1; background: #1b4b7e; mix-blend-mode: color; pointer-events: none; }
 
-/* a region's tile: a band across the map, or a box beside others (a patchwork) */
+/* a region's tile: its box on the map (a band, or a box beside others), placing its cartouche */
 .sheet .tile {
   position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: flex-end;
-  padding: 0 clamp(10px, 4%, 56px); border-top: 1px solid var(--tile-line);
+  padding: 0 clamp(10px, 4%, 56px);
   /* --inset-e: how much of the band's east end lies outside the state, so its cartouche stays inside */
   padding-right: calc(clamp(10px, 4%, 56px) + var(--inset-e, 0%));
 }
-.sheet .tile.top { border-top: 0; }
-.sheet .tile:active .cartouche { transform: none; }
-/* tiles side by side: a rule between them, and on phones, where the map is cropped, each cartouche sits
-   on the side of its tile nearest the part kept in view */
-.sheet .tile.side { border-left: 1px solid var(--tile-line); }
+/* where a cartouche sits in its tile (landing.cards): west, and at the top or bottom, rather than east and
+   in the middle */
+.sheet .tile.card-w { justify-content: flex-start; padding-right: clamp(10px, 4%, 56px); }
+.sheet .tile.card-n { align-items: flex-start; padding-top: clamp(10px, 4%, 56px); }
+.sheet .tile.card-s { align-items: flex-end; padding-bottom: clamp(10px, 4%, 56px); }
+/* an exact spot: --cx, --cy from 0 to 1 across the tile, the cartouche's own point at the same fractions */
+.sheet .tile.card-at .cartouche {
+  position: absolute; left: calc(var(--cx) * 100%); top: calc(var(--cy) * 100%);
+  translate: calc(var(--cx) * -100%) calc(var(--cy) * -100%);
+}
+/* tiles side by side: on phones, where the map is cropped, each cartouche sits on the side of its tile
+   nearest the part kept in view */
 .sheet .tile.toward-e .cartouche, .sheet .tile.toward-w .cartouche { max-width: min(380px, 86%); }
 
 /* phones: the map is cropped to the mountains, so the cartouches sit low-left and drop the long lists */
@@ -53,6 +72,8 @@
   .sheet .places.bc { display: none; }
   .sheet .tile.short .places:not(.bc) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .sheet .go { font-size: 10.5px; }
+  .sheet .tile.card-n { align-items: flex-start; padding-top: 8px; }
+  .sheet .tile.card-at .cartouche { position: relative; left: auto; top: auto; translate: none; }
   .sheet .tile.toward-e { justify-content: flex-end; }
   .sheet .tile.toward-w { justify-content: flex-start; }
   /* a short tile beside another has room for its name and link only */

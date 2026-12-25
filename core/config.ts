@@ -163,7 +163,18 @@ export interface LandingConfig {
   relief: Relief;
   /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
   phoneFocusX: number;
+  /** Where each region's cartouche sits in its part of the map, over open ground so the mountains stay in
+   *  view: one spot for every region, or a default and a spot per region id. Default "e" (Colorado's
+   *  plains). On phones the cartouches keep to the side in view, and only the n spots move up */
+  cards?: CardPlace | ({ default?: CardPlace } & { [region: string]: CardPlace | undefined });
 }
+
+/** A spot in a region's part of the map, by compass: north-west, west (middle), south-west, and so on */
+export type CardSpot = "nw" | "w" | "sw" | "ne" | "e" | "se";
+/** A compass spot, or an exact one: x and y from 0 (the tile's west / top edge) to 1 (its east / bottom
+ *  edge), the cartouche's own point at the same fractions placed there (0.5, 0.5 centres it). Phones, which
+ *  crop the map, place an exact spot by its compass quarter instead */
+export type CardPlace = CardSpot | { x: number; y: number };
 
 export interface RegionConfig {
   /** Folder name, and the last part of the region's path: "north" for skieratlas.com/colorado/north/ */
