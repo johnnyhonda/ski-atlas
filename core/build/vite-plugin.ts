@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // The Vite plugin that turns core/web into one region's site:
 // - virtual:site: the region's config (atlas + region) for the browser code
 // - the page templates' {{TOKENS}} and <!--if:videos--> blocks, filled from the config
@@ -59,28 +60,41 @@ export function lookScript(domain: string, minify: boolean) {
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
 }
 
-/** Files kept offline by sw.js: every page (and its short address), script, style and data file, the
- * map library and the app icons; images, logos and terrain tiles are cached as they're used */
-export function shellList(outDir: string): string[] {
-  const out: string[] = ["./"];
-  const walk = (dir: string) => {
+// Files the offline copy saves only once a page uses them, not when it installs: the streams layer is
+// only for naming the creeks a planned route crosses (app.js), and up to 5 MB
+const ON_USE = ["data/nhd_streams.geojson"];
+
+/** What sw.js keeps offline, each file with a hash of its contents, so a new deploy's offline copy takes
+ * the files that didn't change from the last one instead of downloading them again:
+ *  - shell: saved when it installs: every page (and its short address), script, style and data file, the
+ *    map library and the app icons
+ *  - onUse: saved when a page first uses it, and carried over to later deploys while unchanged: images,
+ *    logos and ON_USE. Terrain tiles have a cache of their own. */
+export function shellList(outDir: string): { shell: Record<string, string>; onUse: Record<string, string> } {
+  const shell: Record<string, string> = {}, onUse: Record<string, string> = {};
+  const hash = (file: string) => createHash("md5").update(fs.readFileSync(file)).digest("hex").slice(0, 12);
+  const walk = (dir: string, used = false) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       const rel = path.relative(outDir, full).split(path.sep).join("/");
-      if (e.isDirectory()) { if (!["img", "logos", "tiles"].includes(rel)) walk(full); continue; }
+      if (e.isDirectory()) { if (rel !== "tiles") walk(full, used || rel === "img" || rel === "logos"); continue; }
       if (rel === "sw.js" || rel.endsWith(".map") || e.name === ".DS_Store") continue;
-      out.push(rel);
-      if (rel.endsWith(".html") && !rel.includes("/") && rel !== "index.html") out.push(rel.slice(0, -5));
+      const h = hash(full);
+      if (used || ON_USE.includes(rel)) { onUse[rel] = h; continue; }
+      shell[rel] = h;
+      if (rel === "index.html") shell["./"] = h;
+      else if (rel.endsWith(".html") && !rel.includes("/")) shell[rel.slice(0, -5)] = h;
     }
   };
   walk(outDir);
-  return out.sort((a, b) => a.localeCompare(b));
+  const sorted = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+  return { shell: sorted(shell), onUse: sorted(onUse) };
 }
 
 export function writeServiceWorker(site: RegionSite, outDir: string) {
   const sw = fs.readFileSync(path.join(coreDir, "web", "sw.js"), "utf8")
     .replaceAll("__CACHE_PREFIX__", site.config.region.cachePrefix)
-    .replace("__SHELL__", JSON.stringify(shellList(outDir), null, 1));
+    .replace("__FILES__", JSON.stringify(shellList(outDir), null, 1));
   fs.writeFileSync(path.join(outDir, "sw.js"), sw);
 }
 

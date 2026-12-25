@@ -7,13 +7,17 @@
 // this tour's map") at home still draws with no signal on the skin track. The app's own terrain-class
 // tiles (/tiles/) go in a third, kept across deploys too (in the shell cache a deploy wiped them):
 // bump TERRAIN when core/tools/terrain.py rebuilds them, so phones drop the old ones.
-// The build fills in the cache prefix (region.config.ts cachePrefix) and SHELL: every page and every file
-// the build wrote except the terrain tiles, map tiles and logos, which are cached as they're used.
+// The build fills in the cache prefix (region.config.ts cachePrefix) and FILES (vite-plugin.ts shellList):
+// shell, saved at install (every page, script, style and data file), and onUse, saved once a page asks for
+// it (images, logos, the streams layer), each with a hash of its contents. A new deploy's copy takes every
+// file whose hash hasn't changed from the last copy, so it downloads only what the deploy changed.
 const CACHE = '__CACHE_PREFIX__-atlas-shell-v1';
 const TILES = '__CACHE_PREFIX__-atlas-tiles-v1';
 const TERRAIN = '__CACHE_PREFIX__-atlas-terrain-v1';
 const TILE_MAX = 12000;          // entries kept; the oldest go first past this
-const SHELL = __SHELL__;
+const FILES = __FILES__;
+// the hashes of the files a copy holds, kept in the copy itself
+const HASHES = '__hashes__';
 // The region's own path (/colorado/north/, where this file lives): the atlas's other sites share the domain
 const BASE = new URL('./', location.href).pathname;
 const isTile = u => u.hostname === 'basemap.nationalmap.gov'
@@ -27,11 +31,34 @@ const isTerrain = u => u.origin === location.origin && u.pathname.startsWith(`${
 const bare = async r => new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers });
 const plain = r => r.redirected ? bare(r) : r;
 
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(async path => {
-  const r = await fetch(path, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  await c.put(path, await plain(r));
-}))).then(() => self.skipWaiting())));
+// The last deploy's copy, and the hashes of what it holds (none before hashes were kept)
+async function lastCopy() {
+  const name = (await caches.keys()).filter(k => k.startsWith('__CACHE_PREFIX__-atlas-shell-') && k !== CACHE).pop();
+  if (!name) return null;
+  const c = await caches.open(name);
+  const hashes = await c.match(HASHES).then(r => r ? r.json() : {}).catch(() => ({}));
+  return { c, hashes };
+}
+// The last copy's file, if it holds the same contents
+async function carried(last, path, hash) {
+  return last && last.hashes[path] === hash ? last.c.match(path) : undefined;
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE), last = await lastCopy();
+  await Promise.all(Object.entries(FILES.shell).map(async ([path, hash]) => {
+    const kept = await carried(last, path, hash);
+    if (kept) return c.put(path, kept);
+    const r = await fetch(path, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    await c.put(path, await plain(r));
+  }));
+  await Promise.all(Object.entries(FILES.onUse).map(async ([path, hash]) => {
+    const kept = await carried(last, path, hash);
+    if (kept) await c.put(path, kept);
+  }));
+  await c.put(HASHES, new Response(JSON.stringify({ ...FILES.shell, ...FILES.onUse }), { headers: { 'content-type': 'application/json' } }));
+  await self.skipWaiting();
+})()));
 // drops this region's older caches only: every region shares the domain, and with it the cache storage
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('__CACHE_PREFIX__-atlas-') && k !== CACHE && k !== TILES && k !== TERRAIN).map(k => caches.delete(k)))).then(() => self.clients.claim())));
