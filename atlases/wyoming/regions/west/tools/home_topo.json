@@ -1,0 +1,14 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: this site's band on skieratlas.com/wyoming is the whole state's height (41.0-45.0 N), too tall for tiles side by side, so the slice keeps the Tetons, Jackson Hole, the Gros Ventre, the Wyoming Range and the northern Wind Rivers (Togwotee Pass to Pinedale); phones' tall crop centres on the Tetons.",
+  "bbox": [
+    -111.4,
+    42.6,
+    -109.2,
+    44.0
+  ],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -110.85,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

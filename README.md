@@ -5,9 +5,11 @@ built from one shared core, and each region supplies only its own config and dat
 
 Live: [skieratlas.com](https://skieratlas.com/), with
 [Colorado](https://skieratlas.com/colorado/) ([north](https://skieratlas.com/colorado/north/),
-[central](https://skieratlas.com/colorado/central/), [south](https://skieratlas.com/colorado/south/)) and
+[central](https://skieratlas.com/colorado/central/), [south](https://skieratlas.com/colorado/south/)),
 [Utah](https://skieratlas.com/utah/) ([north](https://skieratlas.com/utah/north/),
-[central](https://skieratlas.com/utah/central/), [south](https://skieratlas.com/utah/south/); added 2026-12-24, live from its first deploy). coloradoskiatlas.com redirects to Colorado's
+[central](https://skieratlas.com/utah/central/), [south](https://skieratlas.com/utah/south/); added 2026-12-24, live from its first deploy) and
+[Wyoming](https://skieratlas.com/wyoming/) ([west](https://skieratlas.com/wyoming/west/),
+[east](https://skieratlas.com/wyoming/east/); added 2026-12-25, live once deployed). coloradoskiatlas.com redirects to Colorado's
 (`domain.config.ts` `redirects`).
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).

@@ -16,7 +16,7 @@ export default defineDomain({
     "www.coloradoskiatlas.com": "/colorado",
   },
   repo: "https://github.com/johnnyhonda/ski-atlas",
-  atlases: ["colorado", "utah"],
+  atlases: ["colorado", "utah", "wyoming"],
   // The home page's map: the lower 48 (US Census cartographic boundary extent, rounded out) and Alaska in an
   // inset, rendered by `yarn tool home landing_relief.py` (and `... landing_relief.py AK`) from zoom-6 and
   // zoom-5 terrain tiles, shading the lowlands too; states from `yarn tool home us_states.py`. Each atlas's

@@ -1,0 +1,226 @@
+{
+ "what": "Forecast points: the Eastern Wyoming Avalanche Information Center's resorts (the Snowy Range Ski Area, Antelope Butte and Meadowlark in the Big Horns), Hogadon Basin on Casper Mountain, and two backcountry passes (Snowy Range Pass on WY-130, Powder River Pass on US-16). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Snowy Range: base 8,798 ft, summit 9,663 ft (snowyrangeski.com; the same page gives a 990 ft vertical). Antelope Butte: base 8,400 ft, lift-served summit 9,400 ft (skiantelopebutte.com/maps; a hike-to summit at 9,953 ft). Meadowlark: its site gives only \"8,500 ft\" and \"more than 800 feet\" of vertical (visitmeadowlark.com/mountain), and secondary sources disagree, so left empty. Hogadon: the City of Casper's page gives none (secondary sources give 7,400 and 8,000 ft), so left empty. Read 2026-12-25",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Snowy Range way 391284413, Antelope Butte way 1554646670. Meadowlark (way 1554646926) and Hogadon (way 664509572) have no published base and peak, so their points are at the height halfway between the lowest and highest ground inside the outline (Terrarium z13), nearest its centre. Snowy Range Pass: OpenStreetMap node 156494494 (mountain_pass, by Libby Flats). Powder River Pass: the parking at the pass, OpenStreetMap way 302174204 (centroid). Heights from AWS Terrain Tiles (Terrarium z13 for the resorts, z14 for the passes). Read 2026-12-25",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:WY:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-25. Antelope Butte's nearest, Bone Springs Divide, is 10 km northwest",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-25",
+  "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county, read 2026-12-25",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Snowy Range: Dec 4, 2026, its season's first day on snowyrangeski.com, whose snow report says it is open for 2026-27 (the opening that day is also in a States Newsroom roundup of 2026-12-11). Antelope Butte: Dec 18, 2026 (skiantelopebutte.com: \"Opening Day Dec. 18th, 2026\"). Meadowlark: Dec 27, 2026 (visitmeadowlark.com/news/opening-day-is-december-27). Hogadon: Dec 5, 2026, a partial opening (Visit Casper, visitcasper.com/blog/everything-you-need-to-know-about-hogadon, secondary: the city's page gives only \"December to April\"). Read 2026-12-25",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Antelope Butte's pow-stick cam (ipcamlive.com/antelopebuttepowstick, linked from skiantelopebutte.com): its snapshot, updated that morning (Last-Modified, checked 2026-12-25). The Snowy Range loads its cams in its own page, so the forecast page links there. Meadowlark and Hogadon have no cams: the link is the resort's conditions or home page. The passes have none: their link is the EWYAIX zone forecast"
+ },
+ "resorts": [
+  {
+   "id": "snowy-range",
+   "name": "Snowy Range",
+   "canyon": "Snowy Range · Centennial",
+   "kind": "resort",
+   "initials": "SR",
+   "base_ft": 8798,
+   "peak_ft": 9663,
+   "point": {
+    "lat": 41.3378,
+    "lon": -106.1788,
+    "ft": 9247
+   },
+   "snotel": {
+    "triplet": "367:WY:SNTL",
+    "name": "Brooklyn Lake",
+    "ft": 10250,
+    "lat": 41.36038,
+    "lon": -106.23038,
+    "km": 5.0
+   },
+   "nws": "CYS/64,26",
+   "nwsZones": [
+    "WYZ114",
+    "WYC001"
+   ],
+   "opening": "2026-12-04",
+   "site": "https://www.snowyrangeski.com",
+   "logo": "logos/snowy-range.png",
+   "cams": {
+    "page": "https://snowyrangeski.com/webcams/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "antelope-butte",
+   "name": "Antelope Butte",
+   "canyon": "Big Horns · US-14",
+   "kind": "resort",
+   "initials": "AB",
+   "base_ft": 8400,
+   "peak_ft": 9400,
+   "point": {
+    "lat": 44.6059,
+    "lon": -107.5121,
+    "ft": 8919
+   },
+   "snotel": {
+    "triplet": "358:WY:SNTL",
+    "name": "Bone Springs Div",
+    "ft": 9340,
+    "lat": 44.67881,
+    "lon": -107.5811,
+    "km": 9.8
+   },
+   "nws": "RIW/155,180",
+   "nwsZones": [
+    "WYZ008",
+    "WYC003"
+   ],
+   "opening": "2026-12-18",
+   "site": "https://www.skiantelopebutte.com",
+   "logo": "logos/antelope-butte.png",
+   "cams": {
+    "page": "https://www.ipcamlive.com/antelopebuttepowstick",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://ipcamlive.com/player/snapshot.php?alias=antelopebuttepowstick",
+      "name": "Pow Stick"
+     }
+    ]
+   }
+  },
+  {
+   "id": "meadowlark",
+   "name": "Meadowlark",
+   "canyon": "Big Horns · US-16",
+   "kind": "resort",
+   "initials": "ML",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 44.16,
+    "lon": -107.2184,
+    "ft": 8856
+   },
+   "snotel": {
+    "triplet": "703:WY:SNTL",
+    "name": "Powder River Pass",
+    "ft": 9480,
+    "lat": 44.16188,
+    "lon": -107.12622,
+    "km": 7.4
+   },
+   "nws": "RIW/163,158",
+   "nwsZones": [
+    "WYZ008",
+    "WYC043"
+   ],
+   "opening": "2026-12-27",
+   "site": "https://visitmeadowlark.com",
+   "logo": "logos/meadowlark.png",
+   "cams": {
+    "page": "https://visitmeadowlark.com/conditions",
+    "youtube": []
+   }
+  },
+  {
+   "id": "hogadon",
+   "name": "Hogadon Basin",
+   "canyon": "Casper Mountain",
+   "kind": "resort",
+   "initials": "HB",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 42.7472,
+    "lon": -106.3409,
+    "ft": 7645
+   },
+   "snotel": {
+    "triplet": "389:WY:SNTL",
+    "name": "Casper Mtn.",
+    "ft": 7940,
+    "lat": 42.73362,
+    "lon": -106.31789,
+    "km": 2.4
+   },
+   "nws": "RIW/187,90",
+   "nwsZones": [
+    "WYZ022",
+    "WYC025"
+   ],
+   "opening": "2026-12-05",
+   "site": "https://www.casperwy.gov/explore/hogadon_basin_ski_area/index.php",
+   "logo": "logos/hogadon.png",
+   "cams": {
+    "page": "https://www.casperwy.gov/explore/hogadon_basin_ski_area/index.php",
+    "youtube": []
+   }
+  },
+  {
+   "id": "snowy-range-pass",
+   "name": "Snowy Range Pass",
+   "canyon": "WY-130 · Snowy Range",
+   "kind": "pass",
+   "initials": "SP",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 41.3424,
+    "lon": -106.2997,
+    "ft": 10849
+   },
+   "snotel": {
+    "triplet": "1196:WY:SNTL",
+    "name": "Med Bow",
+    "ft": 10500,
+    "lat": 41.37833,
+    "lon": -106.34697,
+    "km": 5.6
+   },
+   "nws": "CYS/60,27",
+   "nwsZones": [
+    "WYZ114",
+    "WYC001"
+   ],
+   "opening": null,
+   "site": "https://ewyoavalanche.org/forecasts/avalanche/snowy-range",
+   "logo": "logos/ewyaix.png",
+   "cams": {
+    "page": "https://ewyoavalanche.org/forecasts/avalanche/snowy-range",
+    "youtube": []
+   }
+  },
+  {
+   "id": "powder-river-pass",
+   "name": "Powder River Pass",
+   "canyon": "US-16 · Big Horns",
+   "kind": "pass",
+   "initials": "PR",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 44.15,
+    "lon": -107.0798,
+    "ft": 9664
+   },
+   "snotel": {
+    "triplet": "703:WY:SNTL",
+    "name": "Powder River Pass",
+    "ft": 9480,
+    "lat": 44.16188,
+    "lon": -107.12622,
+    "km": 3.9
+   },
+   "nws": "RIW/167,157",
+   "nwsZones": [
+    "WYZ008",
+    "WYC019"
+   ],
+   "opening": null,
+   "site": "https://ewyoavalanche.org/forecasts/avalanche/big-horns",
+   "logo": "logos/ewyaix.png",
+   "cams": {
+    "page": "https://ewyoavalanche.org/forecasts/avalanche/big-horns",
+    "youtube": []
+   }
+  }
+ ]
+}

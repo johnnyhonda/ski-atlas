@@ -1,0 +1,264 @@
+{
+ "what": "Forecast points: the Bridger-Teton Avalanche Center's resorts (Jackson Hole, Grand Targhee, Snow King), White Pine above Pinedale and Pine Creek above Cokeville, and two backcountry passes (Teton Pass on WY-22, Togwotee Pass on US-26/287). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Jackson Hole: base 6,311 ft, summit 10,450 ft (jacksonhole.com/mountain-stats). Grand Targhee: base 7,851 ft, Fred's Mountain 9,862 ft (grandtarghee.com/mountain/mountain-info/mountain-stats; the page also gives Peaked Mountain 9,830 ft and Mary's Nipple 9,920 ft). Snow King: summit 7,808 ft (snowkingmountain.com/mountain/terrain-statistics, as a search engine quotes it: the site refuses automated readers, HTTP 403); base 6,237 ft from snowstash.com (secondary), which is the summit less the 1,571 ft vertical the resort gives. White Pine: base 8,500 ft, summit 9,500 ft (whitepineresort.com/play). Pine Creek: summit 8,225 ft and a 1,450 ft vertical drop (pinecreekskiresort.com/mountain-stats); base 6,775 ft is the summit less that drop, the page giving no base. Read 2026-12-25",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Jackson Hole way 1074335726, Grand Targhee way 952802401, Snow King way 1076348034, White Pine way 654073584. Pine Creek has no outline in OpenStreetMap: its point is on its chairlift (way 257372987, bottom node 2629288308, top node 2629288311) at the height halfway between base and summit. Teton Pass: the parking at the pass, OpenStreetMap way 1107214788 (centroid). Togwotee Pass: OpenStreetMap node 10125272639 (mountain_pass). Heights from AWS Terrain Tiles (Terrarium z13 for the resorts, z14 for the passes and the chairlift). Read 2026-12-25",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:WY:SNTL,*:ID:SNTL,*:UT:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-25. Jackson Hole's nearest, Phillips Bench, is 10 km south at Teton Pass; Snow King's the same station, 14 km away; Pine Creek's, Hams Fork, 13 km east",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-25",
+  "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county, read 2026-12-25",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Jackson Hole: Nov 27, 2026 (jacksonhole.com blog, 2026-12-15: \"Since we opened on November 27\"). Grand Targhee: Nov 22, 2026, after a delay from the scheduled Nov 20 on its stats page; the day it opened is from deeparrival.com (2026-11-21) and OpenSnow's Jackson Hole Daily Snow (2026-11-22), both secondary. White Pine: Dec 11, 2026, the season's scheduled first day on whitepineresort.com (the day it opened wasn't found). Pine Creek: Dec 18, 2026 (pinecreekskiresort.com: \"Opening day Dec. 18\", \"Now open for 2026-27 season\"). Snow King: no 2026-27 opening day found (its site refuses automated readers; only projections elsewhere), so left empty. Read 2026-12-25",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Pine Creek's cams (linked from pinecreekskiresort.com/weather, hosted at ixnay.net): peak and radio-tower stills, both updated that morning (Last-Modified, checked 2026-12-25). Jackson Hole, Grand Targhee and White Pine load their cams in their own pages (White Pine's one cam on an AlertWest console linked from whitepineresort.com/play), so the forecast page links there. Snow King's site refuses automated readers, so its cams page couldn't be found: the link is its home page. The passes have none: their link is the BTAC zone forecast"
+ },
+ "resorts": [
+  {
+   "id": "jackson-hole",
+   "name": "Jackson Hole",
+   "canyon": "Teton Village",
+   "kind": "resort",
+   "initials": "JH",
+   "base_ft": 6311,
+   "peak_ft": 10450,
+   "point": {
+    "lat": 43.5979,
+    "lon": -110.8497,
+    "ft": 8368
+   },
+   "snotel": {
+    "triplet": "689:WY:SNTL",
+    "name": "Phillips Bench",
+    "ft": 8170,
+    "lat": 43.51687,
+    "lon": -110.91258,
+    "km": 10.3
+   },
+   "nws": "RIW/39,145",
+   "nwsZones": [
+    "WYZ012",
+    "WYC039"
+   ],
+   "opening": "2026-11-27",
+   "site": "https://www.jacksonhole.com",
+   "logo": "logos/jackson-hole.png",
+   "cams": {
+    "page": "https://www.jacksonhole.com/live-mountain-cams",
+    "youtube": []
+   }
+  },
+  {
+   "id": "grand-targhee",
+   "name": "Grand Targhee",
+   "canyon": "Tetons · Alta",
+   "kind": "resort",
+   "initials": "GT",
+   "base_ft": 7851,
+   "peak_ft": 9862,
+   "point": {
+    "lat": 43.7834,
+    "lon": -110.9421,
+    "ft": 8833
+   },
+   "snotel": {
+    "triplet": "1082:WY:SNTL",
+    "name": "Grand Targhee",
+    "ft": 9260,
+    "lat": 43.77933,
+    "lon": -110.92783,
+    "km": 1.2
+   },
+   "nws": "RIW/37,153",
+   "nwsZones": [
+    "WYZ012",
+    "WYC039"
+   ],
+   "opening": "2026-11-22",
+   "site": "https://www.grandtarghee.com",
+   "logo": "logos/grand-targhee.png",
+   "cams": {
+    "page": "https://www.grandtarghee.com/mountain/reports-hours/webcams",
+    "youtube": []
+   }
+  },
+  {
+   "id": "snow-king",
+   "name": "Snow King",
+   "canyon": "Jackson",
+   "kind": "resort",
+   "initials": "SK",
+   "base_ft": 6237,
+   "peak_ft": 7808,
+   "point": {
+    "lat": 43.4663,
+    "lon": -110.7582,
+    "ft": 7040
+   },
+   "snotel": {
+    "triplet": "689:WY:SNTL",
+    "name": "Phillips Bench",
+    "ft": 8170,
+    "lat": 43.51687,
+    "lon": -110.91258,
+    "km": 13.7
+   },
+   "nws": "RIW/42,138",
+   "nwsZones": [
+    "WYZ012",
+    "WYC039"
+   ],
+   "opening": null,
+   "site": "https://snowkingmountain.com",
+   "logo": "logos/snow-king.png",
+   "cams": {
+    "page": "https://snowkingmountain.com",
+    "youtube": []
+   }
+  },
+  {
+   "id": "white-pine",
+   "name": "White Pine",
+   "canyon": "Wind Rivers · Pinedale",
+   "kind": "resort",
+   "initials": "WP",
+   "base_ft": 8500,
+   "peak_ft": 9500,
+   "point": {
+    "lat": 42.9709,
+    "lon": -109.7502,
+    "ft": 8977
+   },
+   "snotel": {
+    "triplet": "468:WY:SNTL",
+    "name": "Elkhart Park G.S.",
+    "ft": 9410,
+    "lat": 43.00657,
+    "lon": -109.75893,
+    "km": 4.0
+   },
+   "nws": "RIW/73,112",
+   "nwsZones": [
+    "WYZ014",
+    "WYC035"
+   ],
+   "opening": "2026-12-11",
+   "site": "https://www.whitepineresort.com",
+   "logo": "logos/white-pine.png",
+   "cams": {
+    "page": "https://www.whitepineresort.com/play",
+    "youtube": []
+   }
+  },
+  {
+   "id": "pine-creek",
+   "name": "Pine Creek",
+   "canyon": "Cokeville",
+   "kind": "resort",
+   "initials": "PC",
+   "base_ft": 6775,
+   "peak_ft": 8225,
+   "point": {
+    "lat": 42.0988,
+    "lon": -110.8234,
+    "ft": 7504
+   },
+   "snotel": {
+    "triplet": "509:WY:SNTL",
+    "name": "Hams Fork",
+    "ft": 7860,
+    "lat": 42.146,
+    "lon": -110.67833,
+    "km": 13.1
+   },
+   "nws": "RIW/32,76",
+   "nwsZones": [
+    "WYZ024",
+    "WYC023"
+   ],
+   "opening": "2026-12-18",
+   "site": "https://www.pinecreekskiresort.com",
+   "logo": "logos/pine-creek.png",
+   "cams": {
+    "page": "https://www.ixnay.net/cams/pinecreek/",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://www.ixnay.net/cams/pc/peak/current.jpg",
+      "name": "Peak"
+     },
+     {
+      "src": "https://www.ixnay.net/cams/pc/radio/current.jpg",
+      "name": "Radio Tower"
+     }
+    ]
+   }
+  },
+  {
+   "id": "teton-pass",
+   "name": "Teton Pass",
+   "canyon": "WY-22 · Tetons",
+   "kind": "pass",
+   "initials": "TP",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 43.4973,
+    "lon": -110.9553,
+    "ft": 8431
+   },
+   "snotel": {
+    "triplet": "689:WY:SNTL",
+    "name": "Phillips Bench",
+    "ft": 8170,
+    "lat": 43.51687,
+    "lon": -110.91258,
+    "km": 4.1
+   },
+   "nws": "RIW/35,140",
+   "nwsZones": [
+    "WYZ012",
+    "WYC039"
+   ],
+   "opening": null,
+   "site": "https://bridgertetonavalanchecenter.org/forecasts/#/tetons",
+   "logo": "logos/btac.png",
+   "cams": {
+    "page": "https://bridgertetonavalanchecenter.org/forecasts/#/tetons",
+    "youtube": []
+   }
+  },
+  {
+   "id": "togwotee-pass",
+   "name": "Togwotee Pass",
+   "canyon": "US-26/287",
+   "kind": "pass",
+   "initials": "TG",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 43.7477,
+    "lon": -110.0607,
+    "ft": 9529
+   },
+   "snotel": {
+    "triplet": "822:WY:SNTL",
+    "name": "Togwotee Pass",
+    "ft": 9590,
+    "lat": 43.74902,
+    "lon": -110.0578,
+    "km": 0.3
+   },
+   "nws": "RIW/66,148",
+   "nwsZones": [
+    "WYZ012",
+    "WYC039"
+   ],
+   "opening": null,
+   "site": "https://bridgertetonavalanchecenter.org/forecasts/#/togwotee-pass",
+   "logo": "logos/btac.png",
+   "cams": {
+    "page": "https://bridgertetonavalanchecenter.org/forecasts/#/togwotee-pass",
+    "youtube": []
+   }
+  }
+ ]
+}
