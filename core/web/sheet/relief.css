@@ -82,9 +82,19 @@
   .sheet .tile.short.toward-e .go, .sheet .tile.short.toward-w .go { font-size: 10px; letter-spacing: .04em; }
 }
 
-/* a state's (i) button (sheet/state.js), beside the light / dark switch: shrinks each cartouche to its name */
+/* a state's (i) button (sheet/state.js), beside the light / dark switch: shrinks each cartouche to its name.
+   Pressed (names only), it fills in, so the change shows */
 .sheet .look.info { right: 54px; }
-.sheet .look.info[aria-pressed="true"] { color: var(--ink); }
+.sheet .look.info svg circle, .sheet .look.info svg path { transition: fill .2s, stroke .2s; }
+.sheet .look.info[aria-pressed="true"] { color: var(--accent); }
+.sheet .look.info[aria-pressed="true"] svg circle { fill: var(--accent); }
+.sheet .look.info[aria-pressed="true"] svg path { stroke: var(--paper); stroke-width: 2.4; }
+/* names only: a quiet label on the map, without the cartouche's frame */
 .sheet.state.cards-min .tile .places, .sheet.state.cards-min .tile .go { display: none; }   /* over the phone rules above */
-.state.cards-min .tile .cartouche { padding: .4em .7em .42em; outline-offset: 2px; }
-.state.cards-min .tile .tile-title { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: .16em; }
+.sheet.state.cards-min .tile .cartouche {
+  padding: .22em .55em .24em; border-color: transparent; outline-color: transparent; box-shadow: none;
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+}
+:root:not([data-theme="paper"]) .sheet.state.cards-min .tile .cartouche { background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.sheet.state.cards-min .tile .cartouche:hover, .sheet.state.cards-min .tile .cartouche:focus-visible { background: var(--cart-hi); border-color: var(--rule); }
+.sheet.state.cards-min .tile .tile-title { font-size: clamp(11px, 1.2vw, 13.5px); letter-spacing: .22em; }

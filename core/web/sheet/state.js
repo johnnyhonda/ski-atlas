@@ -9,7 +9,7 @@
   const apply = min => {
     body.classList.toggle('cards-min', min);
     if (!button) return;
-    button.setAttribute('aria-pressed', String(!min));
+    button.setAttribute('aria-pressed', String(min));
     button.title = min ? 'Show region details' : 'Hide region details';
   };
   apply(get());

@@ -156,7 +156,7 @@ export function landingHtml(site: LandingSite): string {
     relief, reliefSrc: relief.image, phoneFocusX: atlas.landing.phoneFocusX,
     bodyClass: "state", navLabel: "Regions", extraCss: linked, script: "state.js",
     // shrinks the region cartouches to their names, so the map shows (sheet/state.js)
-    tools: `<button class="look info" data-cards-toggle aria-pressed="true" aria-label="Region details" title="Hide region details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg></button>`,
+    tools: `<button class="look info" data-cards-toggle aria-pressed="false" aria-label="Region names only" title="Hide region details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg></button>`,
     map: `      <div class="relief" aria-hidden="true">
         <img src="${esc(relief.image)}" width="${relief.width}" height="${relief.height}" alt="" decoding="async" fetchpriority="high">
         <svg class="shape" viewBox="0 0 ${relief.width} ${relief.height}" preserveAspectRatio="none">
