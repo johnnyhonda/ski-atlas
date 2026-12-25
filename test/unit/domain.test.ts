@@ -28,6 +28,13 @@ describe("viewer-request", () => {
     expect(at(h, "skieratlas.com", "/utah/wasatch/")).toBe("/utah/wasatch/index.html");
     expect(at(h, "skieratlas.com", "/utah/wasatch/resorts")).toBe("/utah/wasatch/resorts.html");
     expect(at(h, "skieratlas.com", "/utah/wasatch/data/resorts.json")).toBe("/utah/wasatch/data/resorts.json");
+    expect(at(h, "skieratlas.com", "/favorites/")).toBe("/favorites/index.html");
+  });
+  it("drops a slash added to a page's address", () => {
+    const h = load("");
+    expect(at(h, "skieratlas.com", "/utah/wasatch/resorts/")).toBe("301 https://skieratlas.com/utah/wasatch/resorts");
+    const r = h({ request: { uri: "/colorado/central/forecast/", headers: { host: { value: "skieratlas.com" } }, querystring: { r: { value: "vail" } } } });
+    expect(`${r.statusCode} ${r.headers!.location.value}`).toBe("301 https://skieratlas.com/colorado/central/forecast?r=vail");
   });
   it("sends / to the only atlas, and other names to the domain", () => {
     const h = load("/colorado");

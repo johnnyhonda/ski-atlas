@@ -10,7 +10,8 @@
 // 3. / is the home page, or with one atlas (HOME) a temporary redirect to it.
 // 4. An atlas's or region's root without its slash (/colorado, /colorado/north: one or two parts, no
 //    extension) gets one, so the page's relative links resolve under it. Pages are one level further down
-//    and have no extension in their addresses (/colorado/north/resorts -> resorts.html).
+//    and have no extension in their addresses (/colorado/north/resorts -> resorts.html); one with a slash
+//    added (/colorado/north/resorts/) redirects to it without.
 // Nothing here lists the regions, so any number of them is served without changing it.
 var CANONICAL = '__CANONICAL_HOST__';
 var REDIRECTS = __REDIRECTS__;
@@ -51,6 +52,8 @@ function handler(event) {
   var noExtension = uri.lastIndexOf('.') <= last;
   // always to this host: a relative Location built from the path (//example.com) would leave the site
   if (noExtension && uri.charAt(uri.length - 1) !== '/' && uri.split('/').length <= 3) return redirect(301, 'https://' + CANONICAL + uri + '/' + query(request));
+  // a page's address with a slash added (/colorado/north/resorts/): no page is a folder that deep
+  if (uri.charAt(uri.length - 1) === '/' && uri.split('/').length >= 5) return redirect(301, 'https://' + CANONICAL + uri.slice(0, -1) + query(request));
   if (uri.charAt(uri.length - 1) === '/') request.uri = uri + 'index.html';
   else if (noExtension) request.uri = uri + '.html';
   return request;
