@@ -61,11 +61,9 @@ export const contentType = (key: string) => {
 // redraw asked again for every logo); everything else (pages, data) browsers check back each time.
 // CloudFront keeps all of it until a deploy invalidates.
 const under = (key: string, dir: string) => key.startsWith(`${dir}/`) || key.includes(`/${dir}/`);
-// sw.js browsers keep an hour (theme.js registers it with updateViaCache 'all'): every page a visitor
-// opens would otherwise ask CloudFront whether the app changed, and a deploy reaches a returning
-// visitor within the hour either way (browsers ask again past 24 h, whatever the header says)
+// (sw.js is checked by browsers each page, so a deploy shows at once. Keeping it an hour, with theme.js
+// registering it with updateViaCache 'all', saves a request or two a visit: worth doing once deploys are rare.)
 export const cacheControl = (key: string) => under(key, "assets") ? "public, max-age=31536000, immutable"
-    : key === "sw.js" || key.endsWith("/sw.js") ? "public, max-age=3600, s-maxage=31536000"
     : under(key, "tiles") ? "public, max-age=604800"
     : under(key, "img") || under(key, "logos") ? "public, max-age=86400, s-maxage=31536000"
     : "public, max-age=0, must-revalidate, s-maxage=31536000";

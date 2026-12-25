@@ -141,14 +141,15 @@ day against the allowance's daily share, running totals, error rates, the firewa
 read CloudFront's free metrics and need the owner's AWS login: nothing about usage is served on the site.
 
 **Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
-costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):
+costs a few requests (one or two, plus an update check per page), a first visit about a dozen (measured 2026-12-25, Colorado Central):
 - The offline copy installs from one gzipped pack of the whole shell (`assets/offline-<hash>.pack`,
   `vite-plugin.ts` `writePack`) instead of about 70 files, and a deploy that changed only a few files
   fetches just those.
 - The Snowfall page's logos and reliefs come from `img/packs/{logos,relief,relief-paper}.pack`, the files
   byte for byte (`src/media.js`), instead of two images per point.
-- Browsers keep `sw.js` an hour (`updateViaCache: 'all'`), so opening pages doesn't keep asking whether
-  the app changed. A deploy reaches returning visitors within the hour.
+- Not yet: browsers check `sw.js` on every page, so a deploy shows at once while the app changes often.
+  Keeping it an hour (`cacheControl` in `sync.ts`, and `updateViaCache: 'all'` in `theme.js`) would save
+  a request or two a visit, at the cost of a deploy reaching returning visitors up to an hour late.
 - Forecasts come in one file per region (Requests and cost, below).
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
 Every built page carries a Content Security Policy (`core/build/csp.ts`): scripts only from the site
