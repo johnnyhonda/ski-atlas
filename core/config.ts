@@ -161,8 +161,12 @@ export interface LandingConfig {
   description: string;
   /** The shaded-relief image the region tiles are cut from (in landing/public), and the bounds it covers */
   relief: Relief;
-  /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
-  phoneFocusX: number;
+  /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge. Give this or keepInView */
+  phoneFocusX?: number;
+  /** The part of the map's width (0–1, west to east) a cropped map (phones, tall windows) always shows: the
+   *  map is made no taller than fits it, and is centred on it. For a state as wide as it's tall (Wyoming),
+   *  whose points reach its edges. Replaces phoneFocusX */
+  keepInView?: [number, number];
   /** Where each region's cartouche sits in its part of the map, over open ground so the mountains stay in
    *  view: one spot for every region, or a default and a spot per region id. Default "e" (Colorado's
    *  plains). On phones the cartouches keep to the side in view, and only the n spots move up */

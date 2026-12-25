@@ -1,10 +1,16 @@
 /* A map sheet with a shaded-relief map (the United States and each state; on sheet.css): one image under
    the whole map, scaled to the map's height and cropped only from the sides, with a dot per forecast point
    and, on a state's sheet, a tile per region placed over the part of the map its bounds cover
-   (core/build/landing.ts). The page sets --ratio (the relief's height / width) and --phone-focus-x. */
+   (core/build/landing.ts). The page sets --ratio (the relief's height / width), --phone-focus-x and --keep-span. */
 .sheet {
   --map-h: max(calc(var(--frame-w) * var(--ratio)), 78svh);
   --focus-x: 0.3;                         /* where a cropped map keeps its centre: the mountains */
+}
+/* a state with landing.keepInView: the map is never taller than shows that span of its width, at any width,
+   and is centred on it (sheet.ts works out --phone-focus-x) */
+.sheet.keep {
+  --map-h: min(max(calc(var(--frame-w) * var(--ratio)), 78svh), calc(var(--frame-w) * var(--ratio) / var(--keep-span)));
+  --focus-x: var(--phone-focus-x);
 }
 .sheet .map { height: var(--map-h); }
 .relief {

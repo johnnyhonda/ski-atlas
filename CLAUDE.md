@@ -175,7 +175,9 @@ with every calibration landed: the queue took about 12 minutes for all 13 points
   app doesn't use them).
 - **Some resort sites refuse automated readers** (Snow King, White Pine, Antelope Butte gave 403s). Don't get
   around it: leave the value out or use a named secondary source, and list it for the owner.
-- **Wide states crop hard on phones**: the phone map shows about a fifth of Wyoming's width, so
-  `phoneFocusX` has to keep the line between regions in view or a cartouche falls off the screen. Screenshot
+- **Wide states crop hard on phones**: a map 78% of the screen tall showed under half of Wyoming's width,
+  and the points on the Idaho line fell off. Wyoming now sets `landing.keepInView: [west, east]` (0–1 across
+  the map) instead of `phoneFocusX`: a cropped map is never taller than shows that span, so every point
+  stays in view. Use it for any state about as wide as it's tall. Screenshot
   phone and desktop after each `landing.cards` change; an exact `{x, y}` spot falls back to its compass
   quarter on phones.

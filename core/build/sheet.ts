@@ -51,6 +51,8 @@ export interface ReliefSheet {
   /** where the relief image is fetched from: relative on a state's sheet, from the root on the home page */
   reliefSrc: string;
   phoneFocusX: number;
+  /** the part of the map's width a cropped map always shows (LandingConfig.keepInView): replaces phoneFocusX */
+  keepInView?: [number, number];
   /** a class for <body>, for the page's own styles */
   bodyClass: string;
   /** what the map's links lead to: "Regions", "States" */
@@ -84,8 +86,12 @@ export function reliefSheetHtml(s: ReliefSheet): string {
     DESCRIPTION: s.description,
     RELIEF_IMAGE: s.reliefSrc,
     RELIEF_RATIO: round(s.relief.height / s.relief.width, 5),
-    PHONE_FOCUS_X: String(s.phoneFocusX),
-    BODY_CLASS: s.bodyClass,
+    // keepInView: the crop is centred so the span stays in view however wide the map's view is (relief.css
+    // .keep: the map is no taller than shows just the span, and the span's west edge sits at focus × the
+    // hidden width)
+    PHONE_FOCUS_X: String(s.keepInView ? round(s.keepInView[0] / Math.max(1e-6, 1 - (s.keepInView[1] - s.keepInView[0])), 5) : s.phoneFocusX),
+    KEEP_SPAN: s.keepInView ? String(round(s.keepInView[1] - s.keepInView[0], 5)) : "1",
+    BODY_CLASS: s.bodyClass + (s.keepInView ? " keep" : ""),
     NAV_LABEL: s.navLabel,
   }, {});
   // the raw parts go in last, so nothing in them is read as a {{TOKEN}}

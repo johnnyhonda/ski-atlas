@@ -100,7 +100,10 @@ export function landingHtml(site: LandingSite): string {
   const { cards } = atlas.landing;
   if (cards && typeof cards === "object" && !("x" in cards)) for (const k of Object.keys(cards))
     if (k !== "default" && !regions.some(r => r.id === k)) throw new Error(`atlases/${atlas.id}: landing.cards names "${k}", which isn't one of its regions`);
-  const { relief } = atlas.landing;
+  const { relief, phoneFocusX, keepInView } = atlas.landing;
+  if (keepInView ? !(keepInView[0] >= 0 && keepInView[0] < keepInView[1] && keepInView[1] <= 1) : !(phoneFocusX! >= 0 && phoneFocusX! <= 1))
+    throw new Error(`atlases/${atlas.id}: landing needs phoneFocusX (0–1) or keepInView ([west, east], 0–1, west < east)`);
+  const viewMid = keepInView ? (keepInView[0] + keepInView[1]) / 2 : phoneFocusX!;
   const { x, y } = placer(relief.bounds);
   // the state's own outline: the map fades outside it, and its line is drawn
   const shape = usStates().find(st => st.id === atlas.state);
@@ -117,8 +120,8 @@ export function landingHtml(site: LandingSite): string {
     const style = `${fullWidth ? "" : `--l:${round(left / 100, 5)};--r:${round(right / 100, 5)};`}top:${round(top, 3)}%;height:${round(bottom - top, 3)}%`;
     // classes: edges with no border, and short tiles whose phone cartouche keeps one line of places; tiles
     // side by side get a rule on their west edge and, on phones, a cartouche toward the part of the map kept
-    // in view (landing.phoneFocusX)
-    const side = fullWidth ? [] : [...(left > 0.05 ? ["side"] : []), (left + right) / 200 < atlas.landing.phoneFocusX ? "toward-e" : "toward-w"];
+    // in view (landing.phoneFocusX, or the middle of landing.keepInView)
+    const side = fullWidth ? [] : [...(left > 0.05 ? ["side"] : []), (left + right) / 200 < viewMid ? "toward-e" : "toward-w"];
     const place: CardPlace = !cards ? "e" : typeof cards === "string" || "x" in cards ? cards as CardPlace : cards[region.id] ?? cards.default ?? "e";
     const at = typeof place === "object" ? place : undefined;
     if (at && [at.x, at.y].some(v => !(v >= 0 && v <= 1))) throw new Error(`atlases/${atlas.id}: landing.cards for ${region.id}: x and y run from 0 to 1`);
@@ -155,7 +158,7 @@ export function landingHtml(site: LandingSite): string {
     sub: `${TAGLINE}. Choose a region.`,
     up: { href: "/", label: "All states" },
     domain: domain.domain,
-    relief, reliefSrc: relief.image, phoneFocusX: atlas.landing.phoneFocusX,
+    relief, reliefSrc: relief.image, phoneFocusX: phoneFocusX ?? viewMid, keepInView,
     bodyClass: "state", navLabel: "Regions", extraCss: linked, script: "state.js",
     // shrinks the region cartouches to their names, so the map shows (sheet/state.js)
     tools: `<button class="look info" data-cards-toggle aria-pressed="false" aria-label="Region names only" title="Hide region details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></svg></button>`,

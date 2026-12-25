@@ -43,7 +43,9 @@ export default defineAtlas({
     description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Wyoming's mountains: the Tetons and the west, and the Big Horns and the Snowy Range in the east.",
     // core/tools/landing_relief.py renders it over Wyoming's boundary box
     relief: { image: "img/wyoming-relief.webp", bounds: [-111.06, 41.0, -104.05, 45.0], width: 2400, height: 1873 },
-    phoneFocusX: 0.25,   // phones show about a fifth of the width: the Wind Rivers and the Big Horns, either side of the regions' line
+    // phones and tall windows keep the west edge through Snowy Range in view: every point, from Teton Pass and
+    // Grand Targhee on the Idaho line (0.015, 0.017 across the map) to Snowy Range (0.696)
+    keepInView: [0, 0.73],
     // the cartouches over open ground: the West's over the Green River basin, below the Wind Rivers and east of
     // the Wyoming Range; the East's over the Powder River basin, east of the Big Horns and north of Casper
     // Mountain, so every range and resort stays in view
