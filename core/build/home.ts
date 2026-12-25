@@ -55,7 +55,7 @@ export function homeHtml(site: HomeSite): string {
 ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state), links, "").replace(/^/gm, "  ")}
       </div>`).join("\n");
   return reliefSheetHtml({
-    title: domain.name, place: "the United States", url: `https://${domain.domain}`,
+    title: domain.name, place: "the American West" /* the preview image (img/og.jpg) shows the West */, url: `https://${domain.domain}`,
     description: domain.description,
     sub: `${TAGLINE}. ${home.choose}`,
     domain: domain.domain,
