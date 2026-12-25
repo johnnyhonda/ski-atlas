@@ -120,8 +120,11 @@ pay-as-you-go, and the Lambda's concurrency cap bounds them. To fit the plan the
 - no Origin Shield or origin failover (Premium only): the Lambda serves saved photo tiles itself.
 - a WAF web ACL (AWS's baseline managed rules and a high per-address ceiling).
 - every edge location (`PriceClass_All`): a Free-plan distribution can't be held to a cheaper price class.
-- Origin Shield set off outright: left out of the config, the provider keeps it on, and AWS then refuses
-  the plan with only "not eligible for this subscription tier".
+- Origin Shield off, by leaving it out of the config. It was on once, and turning it off took
+  `enabled: false` (leaving it out kept the old value, and AWS refused the plan with only "not eligible
+  for this subscription tier"). Now that it's off, leaving it out keeps it off. Writing `enabled: false`
+  made every deploy rewrite the origins, because AWS doesn't report a disabled shield. Keep the origins in
+  AWS's order (by id) for the same reason.
 - one apex domain: coloradoskiatlas.com has its own small pay-as-you-go distribution that only redirects.
 
 The subscription isn't in the stack (Pulumi has no resource for it); it was made once with

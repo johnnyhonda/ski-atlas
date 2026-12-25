@@ -194,8 +194,8 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         // every edge location: a Free-plan distribution can't be held to a cheaper price class
         priceClass: "PriceClass_All",
         viewerCertificate: { acmCertificateArn: certificate.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
+        // in the order AWS gives them back (by id), or every deploy rewrites both
         origins: [
-            { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
             {
                 originId: "lambda",
                 domainName: fnUrl.functionUrl.apply(u => new URL(u).host),
@@ -203,9 +203,12 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 // a data file nobody asked for lately is made while the visitor waits: avalanche.org's map
                 // layer can take most of a minute, and 60 s is the longest CloudFront allows by default
                 customOriginConfig: { httpPort: 80, httpsPort: 443, originProtocolPolicy: "https-only", originSslProtocols: ["TLSv1.2"], originReadTimeout: 60 },
-                // off, said outright (left out, the provider keeps it on): Origin Shield is Premium only
-                originShield: { enabled: false, originShieldRegion: domain.aws.region },
+                // No originShield: Origin Shield is Premium only, so a plan distribution must have it off. It's off
+                // because it's left out. AWS doesn't report a disabled shield, so writing enabled:false made every
+                // deploy rewrite the origins. (Turning it off the first time did take enabled:false: the provider
+                // had it on, and leaving it out kept the old value.)
             },
+            { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
         ],
         orderedCacheBehaviors: [
             route("/*/api/*", "lambda", viewerRequest.arn),
