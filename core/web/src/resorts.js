@@ -7,7 +7,7 @@ import { fitStrips, next15, pastDays, resortBadge, snowLegend } from './snowbars
 // Image addresses in a CSS variable resolve against the stylesheet that uses them (assets/), so they go
 // in as full addresses
 const abs = p => new URL(p, document.baseURI).href;
-import { CACHE_MIN, POWDER_IN, build, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
+import { CACHE_MIN, POWDER_IN, UNCALIBRATED_NOTE, build, calibrated, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
 import SITE from 'virtual:site';
 
 const $ = id => document.getElementById(id);
@@ -49,7 +49,7 @@ function render() {
       <a class="rc-link" href="forecast?r=${r.id}" aria-label="${esc(r.name)} full forecast"></a>
       <header>
         ${resortBadge(r)}
-        <div class="rc-name"><div class="rc-title"><h2>${esc(r.name)}</h2>${opening ? `<span class="pill warn">${opening}</span>` : ''}</div><p>${ft(r.point.ft)} ft · ${esc(r.canyon)}</p></div>
+        <div class="rc-name"><div class="rc-title"><h2>${esc(r.name)}</h2>${opening ? `<span class="pill warn">${opening}</span>` : ''}${calibrated(r.id) ? '' : `<span class="pill" title="${esc(UNCALIBRATED_NOTE)}">Not calibrated yet</span>`}</div><p>${ft(r.point.ft)} ft · ${esc(r.canyon)}</p></div>
         <button class="icon-btn star${star ? ' on' : ''}" data-star="${r.id}" aria-pressed="${star}" aria-label="${star ? 'Unstar' : 'Star'} ${esc(r.name)}">${ICON.star}</button>
       </header>
       ${cardBody(r)}

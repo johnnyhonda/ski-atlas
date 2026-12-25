@@ -229,4 +229,7 @@ export interface SiteConfig {
   freshness: DomainConfig["freshness"];
   /** The other regions of the atlas, for cross-links */
   siblings: { id: string; label: string; name: string; path: string }[];
+  /** Points with no calibration file when the site was built: their forecast is the raw model blend, labelled
+   * as not calibrated yet. A rebuild once the file lands switches them over. */
+  uncalibrated: string[];
 }

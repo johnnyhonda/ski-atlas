@@ -25,9 +25,10 @@ const portOf = (args: string[]) => {
 const commands: Record<string, (args: string[]) => Promise<void>> = {
     async sites() { console.log((await listSites()).join("\n")); },
     async check() {
-        const { atlases } = await loadAll();
+        const { atlases, warnings } = await loadAll();
         const sites = await listSites();
         for (const s of sites) await loadSite(s);
+        for (const w of warnings) console.warn(`warning: ${w}`);
         console.log(`ok: ${atlases.length} atlas(es), ${sites.filter(s => s.includes("/")).length} regions`);
     },
     async "new-region"([id]) { await newRegion(id); },
@@ -35,7 +36,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     async serve([id, ...args]) { await serve(await loadSite(id), portOf(args), { built: true }); },
     async tool([id, script, ...args]) {
         if (!script) throw new Error("usage: yarn tool <site> <script> [args]");
-        // a region still being set up can run its tools (calibrate.py makes what `yarn check` asks for)
+        // a region still being set up can run its tools (nws_zones.mjs, calibrate.py)
         await runTool(await loadSite(id, false), script, args);
     },
     async build([id]) {

@@ -8,6 +8,11 @@ import SITE from 'virtual:site';
 import { SNOW } from './snow.js';
 
 export const PRIMARY = SITE.region.forecast.primary;
+// Points that had no calibration when the site was built (yarn check warns): their forecast is the raw blend
+// of the models (no per-model factors, equal weights, no temperature bias), labelled on the pages
+// (UNCALIBRATED_NOTE). A rebuild once data/<id>_calibration.json lands switches them over.
+export const calibrated = id => !(SITE.uncalibrated || []).includes(id);
+export const UNCALIBRATED_NOTE = 'Not calibrated yet: this is the raw blend of the weather models. Corrections measured against the nearest SNOTEL station come with an update.';
 // The primary point's forecast point (data/resorts.json)
 const POINT = SITE.region.forecast.point;
 // Where the temperature correction is measured, and where the scorecard checks
@@ -302,7 +307,7 @@ async function fetchDirect(r, cacheKey) {
   const today = localKey(new Date(), r.tz).slice(0, 10);
   const pt = r.point;
   const jobs = {
-    calib: getJSON(`data/${r.id}_calibration.json`),
+    calib: calibrated(r.id) ? getJSON(`data/${r.id}_calibration.json`) : Promise.resolve(null),
     // Temperature and wind corrections re-learned nightly by the nightly scorecard run, for the primary
     // resort only (absent when running locally)
     ...(r.id === PRIMARY ? { corrections: getJSON('api/corrections') } : {}),

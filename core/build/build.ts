@@ -61,7 +61,6 @@ const calibFiles = (dir: string) => fs.readdirSync(dir).filter(f => f.endsWith("
 /** esbuild plugin: virtual:site and virtual:region-data for the server bundle */
 export function serverVirtuals(site: RegionSite): esbuild.Plugin {
   const data = path.join(site.regionDir, "public", "data");
-  const calib = path.join(data, `${site.config.region.forecast.primary}_calibration.json`);
   return {
     name: "ski-atlas-virtuals",
     setup(b) {
@@ -69,12 +68,13 @@ export function serverVirtuals(site: RegionSite): esbuild.Plugin {
       b.onLoad({ filter: /.*/, namespace: "ski-atlas" }, a => a.path === "virtual:site"
         ? { contents: `export default ${JSON.stringify(site.config)};`, loader: "js" }
         : {
-          // every point's calibration, for its forecast file (server/index.js FILES)
+          // every point's calibration, for its forecast file (server/index.js FILES); a point still
+          // calibrating has none (config.uncalibrated), and the primary's (calib) is then null too
           contents: [
-            `import calib from ${JSON.stringify(calib)};`,
             `import resortsCfg from ${JSON.stringify(path.join(data, "resorts.json"))};`,
             ...calibFiles(data).map((f, i) => `import c${i} from ${JSON.stringify(path.join(data, f))};`),
             `const calibs = { ${calibFiles(data).map((f, i) => `${JSON.stringify(f.replace(/_calibration\.json$/, ""))}: c${i}`).join(", ")} };`,
+            `const calib = calibs[${JSON.stringify(site.config.region.forecast.primary)}] || null;`,
             "export { calib, calibs, resortsCfg };",
           ].join("\n"),
           loader: "js", resolveDir: data,

@@ -2,7 +2,7 @@
 // day/night, cams, hourly, model and observed views. Data and maths come from forecast-data.js.
 
 // ---------- shared bits ----------
-import { CACHE_MIN, MODELS, OPTIONAL, POWDER_IN, PRIMARY, SNOW_ALERT, build, dateOf, dom, dow, fetchAll, getJSON, hourLabel, hourOf, localKey, resortById } from '../../forecast/forecast-data.js';
+import { CACHE_MIN, MODELS, OPTIONAL, POWDER_IN, PRIMARY, SNOW_ALERT, UNCALIBRATED_NOTE, build, calibrated, dateOf, dom, dow, fetchAll, getJSON, hourLabel, hourOf, localKey, resortById } from '../../forecast/forecast-data.js';
 import { SNOW } from '../../forecast/snow.js';
 import { PTYPE_NAME, fitStrips, likelyRange, next15, pastDays, precipType, rangeText, resortBadge, snowClass, snowLegend, wxIcon } from './snowbars.js';
 import { FLAGS } from './avalanche.js';
@@ -391,6 +391,7 @@ function renderHeader() {
   $('opening').innerHTML = R.opening && R.opening > today
     ? `<span class="pill warn">Opens ${new Date(R.opening + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</span>`
     : R.opening || R.kind === 'pass' ? '' : '<span class="pill">Opening TBA</span>';
+  if (!calibrated(R.id)) $('opening').insertAdjacentHTML('beforeend', ` <span class="pill" tabindex="0" data-tip="${esc(UNCALIBRATED_NOTE)}">Not calibrated yet</span>`);
   renderCams();
   document.querySelector('.tabs [data-tab="map"]').hidden = !R.trailMap;
   if (R.trailMap) { $('tm-pdf').href = R.trailMap.pdf; $('tm-pdf').innerHTML = ICON.external; Object.assign($('tm-img'), { alt: `${R.name} trail map`, width: R.trailMap.w, height: R.trailMap.h }); }

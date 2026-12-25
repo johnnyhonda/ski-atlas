@@ -222,7 +222,7 @@ async function forecastFile(env, r) {
   const errors = {};
   settled.forEach((x, i) => x.status === 'fulfilled' ? (data[names[i]] = x.value) : (errors[names[i]] = String(x.reason?.message || x.reason)));
   if (!data.corrections) { delete data.corrections; delete errors.corrections; }   // the primary point's only
-  if (!data.calib) errors.calib = 'no calibration';
+  // a point still calibrating (SITE.uncalibrated) is the raw model blend, and the page says so: not an error
   const b = build({ data, errors });   // throws when the models are missing: the last file stays
   return { v: FILE_VERSION, errors, built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel };
 }

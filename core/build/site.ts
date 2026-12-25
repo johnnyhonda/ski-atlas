@@ -77,10 +77,11 @@ function todos(v: unknown, at: string): string[] {
 }
 
 /** Every atlas on the domain, checked as a whole: what one site's config can't check alone. `finished`
- *  false skips the checks a region in the making can't pass yet (a TODO left, a calibration not made), so
- *  `yarn tool` can run while it's being set up. */
-export async function loadAll(finished = true): Promise<{ domain: DomainConfig; atlases: LoadedAtlas[] }> {
+ *  false skips the checks a region in the making can't pass yet (a TODO left), so `yarn tool` can run while
+ *  it's being set up. A point without a calibration is only a warning: it ships uncalibrated. */
+export async function loadAll(finished = true): Promise<{ domain: DomainConfig; atlases: LoadedAtlas[]; warnings: string[] }> {
   const domain = await loadDomain();
+  const warnings: string[] = [];
   const atlases = await Promise.all(domain.atlases.map(loadAtlas));
   const prefixes = new Map<string, string>();
   for (const { atlas, atlasDir, regions } of atlases) {
@@ -106,11 +107,17 @@ export async function loadAll(finished = true): Promise<{ domain: DomainConfig; 
       if (!resorts.some(r => r.id === region.forecast.primary)) throw new Error(`${id}: forecast.primary "${region.forecast.primary}" is not in data/resorts.json`);
       for (const r of resorts) {
         if (!SLUG.test(r.id)) throw new Error(`${id}: point id "${r.id}" must be a lowercase slug (it names its forecast file)`);
-        if (finished && !fs.existsSync(path.join(data, `${r.id}_calibration.json`))) throw new Error(`${id}: data/${r.id}_calibration.json is missing (yarn tool ${id} calibrate.py ${r.id})`);
       }
+      // a point still calibrating ships on the raw model blend, labelled, and switches over when its file lands
+      for (const p of uncalibratedPoints(data, resorts)) warnings.push(`${id}: ${p} has no calibration yet: it ships on the raw model blend, labelled (yarn tool ${id} calibrate_queue.py)`);
     }
   }
-  return { domain, atlases };
+  return { domain, atlases, warnings };
+}
+
+/** The ids of a region's points (data/resorts.json) that have no data/<id>_calibration.json yet */
+export function uncalibratedPoints(dataDir: string, resorts: { id: string }[]): string[] {
+  return resorts.filter(r => !fs.existsSync(path.join(dataDir, `${r.id}_calibration.json`))).map(r => r.id);
 }
 
 /** Every buildable site: the home page, then each atlas's landing page and its regions */
@@ -146,6 +153,8 @@ export async function loadSite(id: string, finished = true): Promise<Site> {
     path: regionPath(atlas, region),
     freshness: domain.freshness,
     siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),
+    uncalibrated: uncalibratedPoints(path.join(atlasDir, "regions", regionId, "public", "data"),
+      JSON.parse(fs.readFileSync(path.join(atlasDir, "regions", regionId, "public", "data", "resorts.json"), "utf8")).resorts),
   };
   return { kind: "region", id, domain, atlas, region, atlasDir, regionDir: path.join(atlasDir, "regions", regionId), config, outDir };
 }
