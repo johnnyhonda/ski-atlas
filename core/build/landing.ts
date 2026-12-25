@@ -114,9 +114,10 @@ export function landingHtml(site: LandingSite): string {
     // side by side get a rule on their west edge and, on phones, a cartouche toward the part of the map kept
     // in view (landing.phoneFocusX)
     const side = fullWidth ? [] : [...(left > 0.05 ? ["side"] : []), (left + right) / 200 < atlas.landing.phoneFocusX ? "toward-e" : "toward-w"];
-    const cls = ["tile", region.id, ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
+    const west = atlas.landing.cards === "west" && fullWidth;
+    const cls = ["tile", region.id, ...(west ? ["west"] : []), ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
     // a cartouche set against the east side stays inside the state (Utah's north band ends at Wyoming)
-    const inset = Math.max(0, right - eastEdge(shape.rings, relief.bounds, top, bottom));
+    const inset = west ? 0 : Math.max(0, right - eastEdge(shape.rings, relief.bounds, top, bottom));
     const style2 = inset > 0.5 ? `${style};--inset-e:${round(inset, 2)}%` : style;   // padding %: of the map's width
     return `      <div class="${cls}" data-r="${region.id}" style="${style2}">
         <a class="cartouche" href="${region.id}/">

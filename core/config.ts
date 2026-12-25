@@ -163,6 +163,9 @@ export interface LandingConfig {
   relief: Relief;
   /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
   phoneFocusX: number;
+  /** Which side of the map the region cartouches sit on, over open ground so the mountains stay in view
+   *  (default east: Colorado's plains); phones keep them low-left */
+  cards?: "east" | "west";
 }
 
 export interface RegionConfig {

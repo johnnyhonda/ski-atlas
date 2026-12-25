@@ -48,6 +48,8 @@
   /* --inset-e: how much of the band's east end lies outside the state, so its cartouche stays inside */
   padding-right: calc(clamp(10px, 4%, 56px) + var(--inset-e, 0%));
 }
+/* cartouches on the west side of the map (landing.cards), where a state's open ground lies to the west */
+.sheet .tile.west { justify-content: flex-start; padding-right: clamp(10px, 4%, 56px); }
 /* tiles side by side: on phones, where the map is cropped, each cartouche sits on the side of its tile
    nearest the part kept in view */
 .sheet .tile.toward-e .cartouche, .sheet .tile.toward-w .cartouche { max-width: min(380px, 86%); }
