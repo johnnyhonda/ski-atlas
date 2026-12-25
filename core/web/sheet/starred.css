@@ -28,4 +28,3 @@
 .star-empty svg { width: 16px; height: 16px; vertical-align: -2px; color: var(--accent); }
 .star-empty { text-align: center; padding: 24px 8px; color: var(--ink-soft); line-height: 1.5; }
 .star-empty b { color: var(--ink); font-weight: 400; font-size: 18px; }
-.star-empty a { color: var(--accent); }

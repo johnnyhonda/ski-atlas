@@ -29,8 +29,7 @@
     });
     if (state) html += '</section>';
     list.innerHTML = any ? html : '<div class="star-empty"><p><b>Nothing starred yet.</b></p><p>Star a resort or pass with ' + STAR +
-      ' on a region\'s Snowfall page and it shows here, from every state.</p><p>' +
-      regions.map(function (r) { return '<a href="' + r.path + 'resorts">' + esc(r.name.replace(/ Ski Atlas$/, '')) + '</a>'; }).join(' · ') + '</p></div>';
+      ' on a region\'s Snowfall page and it shows here.</p></div>';
   }
 
   list.addEventListener('click', function (e) {
