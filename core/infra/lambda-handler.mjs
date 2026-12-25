@@ -2,7 +2,8 @@
 // region with its config and data: core/build/build.ts buildLambda) sits beside this file as its own module,
 // listed in regions.json and loaded only when something for that region arrives:
 //   - CloudFront sends <region path>/api/*, /fc/* (the data files, made on request: core/server/files.js)
-//     and /photo/* tiles not saved yet, through the function URL (GET and HEAD only). The region is found
+//     and /photo/* (aerial tiles, from the saved copy when there is one), through the function URL (GET and
+//     HEAD only). The region is found
 //     from the path, which comes off before the server sees it; a path that isn't canonical is refused.
 //   - { job: "refresh", region, name, claimed } remakes one data file: sent by this Lambda to itself
 //     (asynchronously) when a visitor got an expired copy; `yarn refresh [<region> [<file>]]` sends it too
@@ -15,9 +16,9 @@
 //   cache/_domain/open-meteo/<day>  Open-Meteo calls counted that day (UTC), across every region
 //   cache/_domain/sources/<key>     what the files' makers asked the sources, shared by every region
 //                                   (core/server/sources.js; removed after a month)
-//   public/<atlas>/<region>/fc/     the data files, and photo/ the saved aerial tiles. CloudFront reads
-//                                   saved tiles straight from here (its origin path is /public); data files
-//                                   always come through the server, which decides when they're remade.
+//   public/<atlas>/<region>/fc/     the data files, and photo/ the saved aerial tiles. Both come through
+//                                   the server: it decides when a data file is remade, and reads a saved
+//                                   tile before asking USGS.
 import { readFile } from 'node:fs/promises';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
@@ -113,6 +114,13 @@ function envFor(region) {
     version: process.env.SITE_VERSION || 'aws',
     readSw: () => Promise.reject(new Error('sw.js is served from the site bucket')),
     photos: {
+      // a tile saved earlier: CloudFront sends every /photo/ request here (a flat-rate plan below Premium
+      // has no origin failover to read the saved copy first)
+      async get(key) {
+        if (!key.startsWith('photo/')) throw new Error(`not a photo key: ${key}`);
+        const o = await getObject(pub + key);
+        return o && new Uint8Array(await o.Body.transformToByteArray());
+      },
       async put(key, body, cacheControl) {
         if (!key.startsWith('photo/')) throw new Error(`not a photo key: ${key}`);
         await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: pub + key, Body: body, ContentType: 'image/jpeg', CacheControl: cacheControl }));
@@ -191,16 +199,22 @@ export const handler = async (event, context) => {
   }
 
   // Function URL request (payload 2.0), forwarded by CloudFront (GET, HEAD and OPTIONS only)
-  const raw = event.rawPath || '/';
+  let raw = event.rawPath || '/';
   if (!CANONICAL_PATH.test(raw) || /\/\.{1,2}(\/|$)/.test(raw)) return notFound;
+  // an /api query, folded into the path by CloudFront's viewer-request function (core/infra/viewer-request.js)
+  let query = event.rawQueryString || '';
+  const folded = raw.match(/^(.*\/api\/.*)\/_q((?:[0-9a-f]{2})+)$/);
+  if (folded) { raw = folded[1]; query = Buffer.from(folded[2], 'hex').toString('latin1'); }
   const region = REGIONS.find(r => raw.startsWith(`${r.path}/`));
   const at = region ? raw.slice(region.path.length) : '';
   if (!region || !/^\/(api|fc|photo)\//.test(at)) return notFound;
-  const url = `https://${HOST}${at}${event.rawQueryString ? `?${event.rawQueryString}` : ''}`;
+  const url = `https://${HOST}${at}${query ? `?${query}` : ''}`;
   if (new URL(url).pathname !== at) return notFound;
   const { handle } = await serverOf(region);
   // read-only: CloudFront forwards only GET and HEAD
   const res = await handle(new Request(url), envFor(region));
+  // CloudFront's managed cache policy keeps an answer with no Cache-Control a day: give it a minute instead
+  if (!res.headers.has('cache-control')) res.headers.set('cache-control', 'public, max-age=60');
   const buf = Buffer.from(await res.arrayBuffer());
   const text = TEXT.test(res.headers.get('content-type') || '');
   return {

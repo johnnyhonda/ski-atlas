@@ -30,6 +30,22 @@ describe("viewer-request", () => {
     expect(at(h, "skieratlas.com", "/utah/wasatch/data/resorts.json")).toBe("/utah/wasatch/data/resorts.json");
     expect(at(h, "skieratlas.com", "/favorites/")).toBe("/favorites/index.html");
   });
+  it("folds the API's query parameters into the path, and drops the rest", () => {
+    const h = load("");
+    const api = (uri: string, qs: Record<string, string>) => {
+      const querystring = Object.fromEntries(Object.entries(qs).map(([k, value]) => [k, { value }]));
+      const r = h({ request: { uri, headers: { host: { value: "skieratlas.com" } }, querystring } }) as { uri: string; querystring: object };
+      return { uri: r.uri, qs: r.querystring };
+    };
+    const hex = (t: string) => Buffer.from(t, "latin1").toString("hex");
+    expect(api("/colorado/central/api/avalanche", { lon: "-106.1", lat: "39.5", x: "random" }))
+      .toEqual({ uri: `/colorado/central/api/avalanche/_q${hex("lat=39.5&lon=-106.1")}`, qs: {} });
+    expect(api("/utah/north/api/zones", { cachebuster: "1" })).toEqual({ uri: "/utah/north/api/zones", qs: {} });
+    expect(api("/utah/north/api/om/forecast", { r: "snowbasin" }).uri).toBe(`/utah/north/api/om/forecast/_q${hex("r=snowbasin")}`);
+    // the order and encoding they arrive in don't matter
+    expect(api("/colorado/central/api/avalanche", { asOf: "2026-12-25T12%3A00", lat: "39.5" }).uri)
+      .toBe(api("/colorado/central/api/avalanche", { lat: "39.5", asOf: "2026-12-25T12:00" }).uri);
+  });
   it("drops a slash added to a page's address", () => {
     const h = load("");
     expect(at(h, "skieratlas.com", "/utah/wasatch/resorts/")).toBe("301 https://skieratlas.com/utah/wasatch/resorts");

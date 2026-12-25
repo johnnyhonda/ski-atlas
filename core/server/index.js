@@ -7,8 +7,8 @@
 //            list({ prefix, cursor })): private objects in the domain's data bucket, or files locally
 //   version  the deploy's version id (a hash of the site's files), stamped into sw.js
 //   readSw   () => the text of sw.js (local dev only: deploys upload a stamped sw.js with the site)
-//   photos   optional: put(key, bytes, cacheControl) keeps an aerial photo tile for good (the data
-//            bucket's photo/, which CloudFront reads first); absent locally
+//   photos   optional: get(key) -> bytes | null reads a saved aerial photo tile, put(key, bytes,
+//            cacheControl) keeps one for good (the data bucket's photo/); absent locally
 //   cache    like store, for answers that can always be remade (a past day's avalanche answers)
 //   files, claim, release, later, budget   the region's data files, made on request (core/server/files.js)
 //   sources  the domain's copies of what the files' makers asked the sources (core/server/sources.js)
@@ -564,8 +564,8 @@ const UA = { 'User-Agent': `${new URL(SITE.atlas.repo).pathname.split('/').pop()
 // 17 is about 0.25 m a pixel, past the photo's own detail). Zooms 15-17, over the region's terrain areas
 // only (region.config.ts map.photoBounds).
 // Each tile is asked of USGS once, ever: the first time anyone views it, it's saved under photo/ in the
-// data bucket (env.photos), and CloudFront reads that copy first and calls this only for a tile it lacks
-// (core/infra/domain-site.ts, the photo origin group). Saving every tile up front would be about a million
+// data bucket (env.photos), and every later request reads that copy (CloudFront keeps each tile 30 days
+// at the edge, so this runs about once per tile per edge cache a month). Saving every tile up front would be about a million
 // images, so only the ones people look at are kept.
 const PHOTO = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage';
 const PHOTO_Z = [15, 17], PHOTO_PX = 1024, PHOTO_BOX = SITE.region.map.photoBounds;   // W S E N
@@ -578,6 +578,8 @@ async function photoTile(request, env, z, x, y) {
   const key = new Request(new URL(`/photo/${z}/${x}/${y}.jpg?px=${PHOTO_PX}`, request.url));
   const hit = await cache.match(key);
   if (hit) return hit;
+  const saved = await env.photos?.get?.(`photo/${z}/${x}/${y}.jpg`).catch(e => { console.log('photo read failed', e.message || e); return null; });
+  if (saved) return new Response(saved, { headers: { 'content-type': 'image/jpeg', 'cache-control': PHOTO_CC } });
   const w = 2 * MERC / n, bbox = [-MERC + x * w, MERC - (y + 1) * w, -MERC + (x + 1) * w, MERC - y * w].map(v => v.toFixed(2)).join(',');
   // USGS's image server sometimes hangs and answers 504 after 90 s; CloudFront gives up on us at 30 s (the
   // map then shows the USGS imagery layer under this one), so stop waiting at 28 s rather than pay for the

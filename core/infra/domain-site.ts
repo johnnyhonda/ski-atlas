@@ -5,15 +5,19 @@
 //   site bucket   every site's built files under its path (deploy.ts uploads them): /index.html (home),
 //                 /<atlas>/..., /<atlas>/<region>/...
 //   data bucket   kv/ (each region's record), cache/ (working copies, locks, shared source copies, the Open-Meteo count),
-//                 public/ (each region's data files and saved photo tiles). Only public/ is readable by
-//                 CloudFront, through its origin path.
+//                 public/ (each region's data files and saved photo tiles). Only the Lambda reads it.
 //   Lambda        every region's API, data files and nightly job (core/infra/lambda-handler.mjs), at most
 //                 aws.maxConcurrency at once
-//   CloudFront    /*/api/*    -> the Lambda (function URL), cached by the query parameters the API reads
+//   CloudFront    /*/api/*    -> the Lambda (function URL); the viewer-request function folds the query
+//                                parameters the API reads into the path, so the cache keys on the path
 //                 /*/fc/*     -> the Lambda, which serves the data file and remakes it when it has expired
 //                                (core/server/files.js), cached for the time the file has left
-//                 /*/photo/*  -> the saved tile, else the Lambda, which fetches it once and saves it
+//                 /*/photo/*  -> the Lambda, which serves the saved tile, or fetches it once and saves it
 //                 everything else -> the site bucket, through the viewer-request function
+//   It fits CloudFront's Free flat-rate plan (no charge past the plan's allowance, only slower delivery;
+//   README "Flat-rate plan"): managed cache policies only, no Origin Shield or origin failover, a WAF web
+//   ACL, and one apex domain. Other names under another apex (coloradoskiatlas.com) get a small
+//   distribution of their own that only redirects.
 //   Nothing runs on a timer but the nightly job: data is fetched when someone asks for it.
 // The stack carries on from Colorado's landing stack (its project and resource names), which owned the
 // domain first.
@@ -73,26 +77,14 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
     const hosts = [canonical, ...others];
     const zone = (host: string) => zoneFor(domain, host);
 
-    // ---------- certificate ----------
-    const certificate = new aws.acm.Certificate("certificate", { domainName: canonical, subjectAlternativeNames: others, validationMethod: "DNS" });
-    const validationRecords = hosts.map(host => {
-        const option = certificate.domainValidationOptions.apply(o => o.find(v => v.domainName === host)!);
-        return new aws.route53.Record(`certificate-validation-${host}`, {
-            zoneId: zone(host),
-            name: option.resourceRecordName,
-            type: option.resourceRecordType,
-            records: [option.resourceRecordValue],
-            ttl: 300,
-            allowOverwrite: true,
-        // A new certificate (a new name) re-plans every record, since their names come from it. Delete
-        // before creating: created first, the new record (same name, allowOverwrite) would then be
-        // deleted along with the old one, and the certificate couldn't renew.
-        }, { deleteBeforeReplace: true });
-    });
-    const validation = new aws.acm.CertificateValidation("certificate-validation", {
-        certificateArn: certificate.arn,
-        validationRecordFqdns: validationRecords.map(r => r.fqdn),
-    });
+    // ---------- certificates: one per distribution ----------
+    // The site's distribution takes the canonical name and the other names under the same apex (a
+    // flat-rate plan covers one apex); the rest go to the redirect distribution
+    const sameApex = (host: string) => zone(host) === zone(canonical);
+    const siteHosts = hosts.filter(sameApex);
+    const redirectHosts = hosts.filter(h => !sameApex(h));
+    const certificate = validatedCertificate("certificate", siteHosts, zone);
+    const redirectCertificate = redirectHosts.length ? validatedCertificate("redirect-certificate", redirectHosts, zone) : undefined;
 
     // ---------- Lambda: every region's API, data files and nightly job ----------
     const fnName = domain.aws.functionName;
@@ -161,38 +153,48 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         code: viewerRequestCode(canonical, domain.redirects, atlases.length === 1 ? `/${atlases[0].id}` : "",
             Object.fromEntries(atlases.flatMap(a => Object.entries(a.moved || {}).map(([from, to]) => [`/${a.id}/${from}`, `/${a.id}/${to}`])))),
     });
-    // /api answers set their own Cache-Control (e.g. 30 min for avalanche data); CloudFront follows it,
-    // keyed on (and passing on) only the query parameters the API reads, so ?anything=else can't skip the
-    // cache and run the Lambda: lat, lon, asOf (/api/avalanche), day (/api/zones), r (a point)
-    const cachePolicy = (id: string, policyName: string, ttl: [number, number], query: string[] | null, compress: boolean) =>
-        new aws.cloudfront.CachePolicy(id, {
-            name: `${name}-${policyName}`,
-            minTtl: 0, defaultTtl: ttl[0], maxTtl: ttl[1],
-            parametersInCacheKeyAndForwardedToOrigin: {
-                enableAcceptEncodingGzip: compress, enableAcceptEncodingBrotli: compress,
-                queryStringsConfig: query ? { queryStringBehavior: "whitelist", queryStrings: { items: query } } : { queryStringBehavior: "none" },
-                headersConfig: { headerBehavior: "none" },
-                cookiesConfig: { cookieBehavior: "none" },
+    // Every route uses the managed CachingOptimized policy (a flat-rate plan below Business has no custom
+    // cache policies): the path alone is the key, each answer's own Cache-Control sets how long it's kept
+    // (an /api answer e.g. 30 min for avalanche data, a data file the time it has left, a photo tile 30 days),
+    // and nothing from the viewer reaches the origin but the path. /api's query is in the path by then.
+
+    // The plan's web ACL: AWS's baseline managed rules, and a per-address ceiling far above what a
+    // visitor uses (a new visitor makes a few hundred requests; a resort's shared address many visitors'),
+    // so only a scraper meets it. Blocked requests don't count against the plan's allowance.
+    const visibility = (metric: string) => ({ cloudwatchMetricsEnabled: true, metricName: metric, sampledRequestsEnabled: true });
+    const managedRule = (ruleName: string, priority: number) => ({
+        name: `AWS-${ruleName}`, priority, overrideAction: { none: {} },
+        statement: { managedRuleGroupStatement: { vendorName: "AWS", name: ruleName } },
+        visibilityConfig: visibility(`AWS-${ruleName}`),
+    });
+    const webAcl = new aws.wafv2.WebAcl("web-acl", {
+        name: `${name}-web-acl`,
+        scope: "CLOUDFRONT",
+        defaultAction: { allow: {} },
+        rules: [
+            managedRule("AWSManagedRulesAmazonIpReputationList", 0),
+            managedRule("AWSManagedRulesCommonRuleSet", 1),
+            managedRule("AWSManagedRulesKnownBadInputsRuleSet", 2),
+            {
+                name: "per-address-ceiling", priority: 3, action: { block: {} },
+                statement: { rateBasedStatement: { limit: 20000, evaluationWindowSec: 300, aggregateKeyType: "IP" } },
+                visibilityConfig: visibility("per-address-ceiling"),
             },
-        });
-    const apiCache = cachePolicy("api-cache", "api", [0, 31536000], ["lat", "lon", "asOf", "day", "r"], true);
-    // photo tiles: the address alone (a query never changes a tile)
-    const photoCache = cachePolicy("photo-cache", "photo", [86400, 31536000], null, false);
-    // data files: the Lambda gives each answer a max-age of the time the file has left, which this follows
-    const fcCache = cachePolicy("fc-cache", "fc", [60, 86400], null, true);
+        ],
+        visibilityConfig: visibility(`${name}-web-acl`),
+    });
 
     const distribution = new aws.cloudfront.Distribution("distribution", {
         enabled: true,
         comment: canonical,
-        aliases: hosts,
+        aliases: siteHosts,
+        webAclId: webAcl.arn,
         httpVersion: "http2and3",
         isIpv6Enabled: true,
         priceClass: "PriceClass_100",
-        viewerCertificate: { acmCertificateArn: validation.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
+        viewerCertificate: { acmCertificateArn: certificate.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
         origins: [
             { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
-            // a region's fc/ and photo/ are public/<atlas>/<region>/fc|photo/ in the data bucket
-            { originId: "data", domainName: data.bucketRegionalDomainName, originPath: "/public", originAccessControlId: s3Oac.id },
             {
                 originId: "lambda",
                 domainName: fnUrl.functionUrl.apply(u => new URL(u).host),
@@ -200,18 +202,12 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 // a data file nobody asked for lately is made while the visitor waits: avalanche.org's map
                 // layer can take most of a minute, and 60 s is the longest CloudFront allows by default
                 customOriginConfig: { httpPort: 80, httpsPort: 443, originProtocolPolicy: "https-only", originSslProtocols: ["TLSv1.2"], originReadTimeout: 60 },
-                // one regional cache in front of the Lambda, so a file expiring reaches it about once, not
-                // once per edge location
-                originShield: { enabled: true, originShieldRegion: domain.aws.region },
             },
         ],
-        // A photo tile comes from its saved copy; one not saved yet (S3 answers 403 under OAC) from the
-        // Lambda, which fetches it from USGS once and saves it
-        originGroups: [{ originId: "photo", failoverCriteria: { statusCodes: [403, 404] }, members: [{ originId: "data" }, { originId: "lambda" }] }],
         orderedCacheBehaviors: [
-            route("/*/api/*", "lambda", apiCache.id),
-            route("/*/photo/*", "photo", photoCache.id),
-            route("/*/fc/*", "lambda", fcCache.id),
+            route("/*/api/*", "lambda", viewerRequest.arn),
+            route("/*/photo/*", "lambda"),
+            route("/*/fc/*", "lambda"),
         ],
         defaultCacheBehavior: {
             targetOriginId: "s3",
@@ -250,7 +246,36 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         }).json,
     });
     readBy("site-bucket-policy", site, "*");
-    readBy("data-bucket-policy", data, "public/*");
+
+    // ---------- the redirect distribution: other names under another apex ----------
+    // Every request answers with a redirect from its own copy of the viewer-request function (a function
+    // on a plan's distribution can't be shared). It has an origin only because CloudFront requires one.
+    // It waits for the site's distribution, which has to give up these names first.
+    const redirect = redirectCertificate && new aws.cloudfront.Distribution("redirect-distribution", {
+        enabled: true,
+        comment: `${redirectHosts.join(", ")} -> ${canonical}`,
+        aliases: redirectHosts,
+        httpVersion: "http2and3",
+        isIpv6Enabled: true,
+        priceClass: "PriceClass_100",
+        viewerCertificate: { acmCertificateArn: redirectCertificate.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
+        origins: [{ originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id }],
+        defaultCacheBehavior: {
+            targetOriginId: "s3",
+            viewerProtocolPolicy: "allow-all",
+            allowedMethods: ["GET", "HEAD"],
+            cachedMethods: ["GET", "HEAD"],
+            cachePolicyId: MANAGED.cachingOptimized,
+            functionAssociations: [{ eventType: "viewer-request", functionArn: new aws.cloudfront.Function("viewer-request-redirect", {
+                name: `${name}-viewer-request-redirect`,
+                runtime: "cloudfront-js-2.0",
+                comment: "Other names -> redirect to the domain",
+                publish: true,
+                code: viewerRequestCode(canonical, domain.redirects, ""),
+            }).arn }],
+        },
+        restrictions: { geoRestriction: { restrictionType: "none" } },
+    }, { dependsOn: [distribution] });
 
     for (const host of hosts) {
         for (const type of ["A", "AAAA"]) {
@@ -258,18 +283,20 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 zoneId: zone(host),
                 name: host,
                 type,
-                aliases: [{ name: distribution.domainName, zoneId: distribution.hostedZoneId, evaluateTargetHealth: false }],
+                aliases: [sameApex(host) || !redirect
+                    ? { name: distribution.domainName, zoneId: distribution.hostedZoneId, evaluateTargetHealth: false }
+                    : { name: redirect.domainName, zoneId: redirect.hostedZoneId, evaluateTargetHealth: false }],
             });
         }
     }
 
-    return { distributionId: distribution.id, functionName: fn.name };
+    return { distributionId: distribution.id, redirectDistributionId: redirect?.id, webAclArn: webAcl.arn, functionName: fn.name };
 }
 
 // A region route: GET and HEAD only (read-only, same-origin pages need no preflight, and every request
 // allowed is a cached one). Only what the cache key holds goes on to the origin (the query parameters
 // the API reads; no viewer headers or cookies), so nothing outside the key can change an answer.
-function route(pathPattern: string, targetOriginId: string, cachePolicyId: pulumi.Input<string>) {
+function route(pathPattern: string, targetOriginId: string, viewerRequestArn?: pulumi.Input<string>) {
     return {
         pathPattern,
         targetOriginId,
@@ -277,7 +304,28 @@ function route(pathPattern: string, targetOriginId: string, cachePolicyId: pulum
         allowedMethods: ["GET", "HEAD"],
         cachedMethods: ["GET", "HEAD"],
         compress: true,
-        cachePolicyId,
+        cachePolicyId: MANAGED.cachingOptimized,
         responseHeadersPolicyId: MANAGED.securityHeaders,
+        functionAssociations: viewerRequestArn ? [{ eventType: "viewer-request", functionArn: viewerRequestArn }] : [],
     };
+}
+
+// A DNS-validated certificate for hosts (the first is its name)
+function validatedCertificate(id: string, hosts: string[], zone: (host: string) => string) {
+    const certificate = new aws.acm.Certificate(id, { domainName: hosts[0], subjectAlternativeNames: hosts.slice(1), validationMethod: "DNS" });
+    const records = hosts.map(host => {
+        const option = certificate.domainValidationOptions.apply(o => o.find(v => v.domainName === host)!);
+        return new aws.route53.Record(`certificate-validation-${host}`, {
+            zoneId: zone(host),
+            name: option.resourceRecordName,
+            type: option.resourceRecordType,
+            records: [option.resourceRecordValue],
+            ttl: 300,
+            allowOverwrite: true,
+        // A new certificate (a new name) re-plans every record, since their names come from it. Delete
+        // before creating: created first, the new record (same name, allowOverwrite) would then be
+        // deleted along with the old one, and the certificate couldn't renew.
+        }, { deleteBeforeReplace: true });
+    });
+    return new aws.acm.CertificateValidation(`${id}-validation`, { certificateArn: certificate.arn, validationRecordFqdns: records.map(r => r.fqdn) });
 }

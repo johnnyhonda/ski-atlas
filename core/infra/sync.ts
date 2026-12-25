@@ -48,16 +48,29 @@ export function stampServiceWorker(dir: string, version: string): SiteFile {
 const contentType = (key: string) => {
     if (key.endsWith(".js") || key.endsWith(".mjs")) return "text/javascript; charset=utf-8";
     if (key.endsWith(".webmanifest")) return "application/manifest+json";
+    // GeoJSON goes out as JSON: CloudFront compresses application/json but not application/geo+json, and
+    // a region's streams layer is 5 MB as it is, about 1 MB compressed
+    if (key.endsWith(".geojson")) return "application/json; charset=utf-8";
     const type = mime.lookup(key) || "application/octet-stream";
-    return /^(text\/|application\/(json|geo\+json|xml)|image\/svg)/.test(type) ? `${type}; charset=utf-8` : type;
+    return /^(text\/|application\/(json|xml)|image\/svg)/.test(type) ? `${type}; charset=utf-8` : type;
 };
+// Keys carry the site's path (colorado/central/assets/...), so each rule matches a folder anywhere in it.
 // assets/ names carry a hash of their contents (the build's scripts and styles), so browsers keep them
-// for a year without asking; terrain tiles change only when core/tools/terrain.py rebuilds them;
-// everything else (pages, data) browsers check back each time, and CloudFront keeps until a deploy
-// invalidates.
-export const cacheControl = (key: string) => key.startsWith("assets/") ? "public, max-age=31536000, immutable"
-    : key.startsWith("tiles/") ? "public, max-age=604800"
+// for a year without asking; terrain tiles change only when core/tools/terrain.py rebuilds them; images
+// and logos browsers keep a day (a page redraws its list as each forecast arrives, and with max-age=0 every
+// redraw asked again for every logo); everything else (pages, data) browsers check back each time.
+// CloudFront keeps all of it until a deploy invalidates.
+const under = (key: string, dir: string) => key.startsWith(`${dir}/`) || key.includes(`/${dir}/`);
+export const cacheControl = (key: string) => under(key, "assets") ? "public, max-age=31536000, immutable"
+    : under(key, "tiles") ? "public, max-age=604800"
+    : under(key, "img") || under(key, "logos") ? "public, max-age=86400, s-maxage=31536000"
     : "public, max-age=0, must-revalidate, s-maxage=31536000";
+
+// The marker holds the rules' hash as its body, so its ETag is the hash's MD5 (compared without a read)
+const RULES_KEY = ".header-rules";
+const rulesHash = createHash("md5").update(`${contentType}\n${cacheControl}\n${under}`).digest("hex");
+const rulesBody = `${rulesHash}\n`;
+const rulesETag = createHash("md5").update(rulesBody).digest("hex");
 
 async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>) {
     let i = 0;
@@ -83,7 +96,12 @@ export async function syncSite(bucket: string, files: SiteFile[], scope: SyncSco
     const outside = files.filter(f => !f.key.startsWith(scope.prefix) || scope.exclude.some(x => f.key.startsWith(x)));
     if (outside.length) throw new Error(`${outside[0].key} is outside ${scope.prefix}`);
 
-    const changed = files.filter(f => remote.get(f.key) !== f.md5);
+    // A file's headers are set when it's uploaded, and only changed files are uploaded: when the header
+    // rules change, every file of the site goes up again once, so none keeps the old headers
+    const marker = `${scope.prefix}${RULES_KEY}`;
+    const rulesNow = remote.get(marker) === rulesETag;
+    remote.delete(marker);
+    const changed = files.filter(f => !rulesNow || remote.get(f.key) !== f.md5);
     const local = new Set(files.map(f => f.key));
     const stale = [...remote.keys()].filter(k => !local.has(k));
 
@@ -97,6 +115,10 @@ export async function syncSite(bucket: string, files: SiteFile[], scope: SyncSco
     // the deploy can still fetch its scripts
     for (let i = 0; i < stale.length; i += 1000) {
         await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: stale.slice(i, i + 1000).map(Key => ({ Key })) } }));
+    }
+    if (!rulesNow) {
+        await s3.send(new PutObjectCommand({ Bucket: bucket, Key: marker, Body: rulesBody, ContentType: "text/plain; charset=utf-8", CacheControl: "no-store" }));
+        console.log("Header rules changed: every file uploaded again");
     }
     console.log(`Site files: ${files.length} total, ${changed.length} uploaded, ${stale.length} deleted`);
     return [...changed.map(f => f.key), ...stale];
