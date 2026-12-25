@@ -73,6 +73,7 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn tool <atlas>/<id> logos.py [--force]` | resort logos from each resort's own site icon (git-ignored `logos/`) |
 | `yarn test` / `yarn test:e2e` / `yarn typecheck` | unit tests; browser screenshots; types |
 | `yarn budget` | the most the site can ask of each public source per day |
+| `yarn usage` | this month's use of the CloudFront plan's allowance so far, and where the month is heading (charts: the `skieratlas-usage` CloudWatch dashboard) |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
 | `yarn deploy [<site>\|all]` | build, upload changed files, update the domain stack, invalidate |
 | `yarn refresh [<region> [<file>]] [--force]` | remake expired data files now (all regions, one, or one file) |
@@ -132,6 +133,23 @@ The subscription isn't in the stack (Pulumi has no resource for it); it was made
 <distribution ARN> <web ACL ARN>`. An account can hold three Free plans. A larger plan (Pro $15, Business
 $200, Premium $1,000) is an `update-subscription`; Business allows custom cache policies again, and
 Premium Origin Shield and origin failover.
+
+**Watching the allowance.** `yarn usage` gives this month's requests and data so far (UTC, as AWS counts
+them), the share of the allowance, and where the month is heading at the last week's pace. The
+`skieratlas-usage` CloudWatch dashboard (`core/infra/usage.ts`, in the stack) charts requests and data per
+day against the allowance's daily share, running totals, error rates, the firewall and the Lambda. Both
+read CloudFront's free metrics and need the owner's AWS login: nothing about usage is served on the site.
+
+**Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
+costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):
+- The offline copy installs from one gzipped pack of the whole shell (`assets/offline-<hash>.pack`,
+  `vite-plugin.ts` `writePack`) instead of about 70 files, and a deploy that changed only a few files
+  fetches just those.
+- The Snowfall page's logos and reliefs come from `img/packs/{logos,relief,relief-paper}.pack`, the files
+  byte for byte (`src/media.js`), instead of two images per point.
+- Browsers keep `sw.js` an hour (`updateViaCache: 'all'`), so opening pages doesn't keep asking whether
+  the app changed. A deploy reaches returning visitors within the hour.
+- Forecasts come in one file per region (Requests and cost, below).
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
 Every built page carries a Content Security Policy (`core/build/csp.ts`): scripts only from the site
 and the page's own inline script by hash, data requests only to the site and the public sources pages

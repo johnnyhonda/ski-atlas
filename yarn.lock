@@ -34,6 +34,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws-sdk/client-cloudwatch@npm:3.1144.0":
+  version: 3.1144.0
+  resolution: "@aws-sdk/client-cloudwatch@npm:3.1144.0"
+  dependencies:
+    "@aws-sdk/core": "npm:^3.978.1"
+    "@aws-sdk/credential-provider-node": "npm:^3.972.84"
+    "@aws-sdk/types": "npm:^3.974.6"
+    "@smithy/core": "npm:^3.35.0"
+    "@smithy/fetch-http-handler": "npm:^5.8.0"
+    "@smithy/middleware-compression": "npm:^4.6.2"
+    "@smithy/node-http-handler": "npm:^4.12.1"
+    "@smithy/types": "npm:^4.19.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/a0c40c82cdde1e734cbc4d0cd856214060103ba638084987e17004ad69251e3020e165f1e0994adea82283ccc978be14ba1d0a4d1961f6b9281e098b3f2967dc
+  languageName: node
+  linkType: hard
+
 "@aws-sdk/client-lambda@npm:3.1144.0":
   version: 3.1144.0
   resolution: "@aws-sdk/client-lambda@npm:3.1144.0"
@@ -1242,7 +1259,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@smithy/core@npm:^3.35.0, @smithy/core@npm:^3.39.0, @smithy/core@npm:^3.42.0, @smithy/core@npm:^3.43.2":
+"@smithy/core@npm:^3.33.2, @smithy/core@npm:^3.35.0, @smithy/core@npm:^3.39.0, @smithy/core@npm:^3.42.0, @smithy/core@npm:^3.43.2":
   version: 3.43.3
   resolution: "@smithy/core@npm:3.43.3"
   dependencies:
@@ -1274,6 +1291,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@smithy/middleware-compression@npm:^4.6.2":
+  version: 4.6.2
+  resolution: "@smithy/middleware-compression@npm:4.6.2"
+  dependencies:
+    "@smithy/core": "npm:^3.33.2"
+    "@smithy/types": "npm:^4.17.2"
+    fflate: "npm:0.8.3"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/047ad94949471b887ebc207cf243020fec9c6b87029c234c369d6bd3dd990e3f23b29247c499cf81c7431002aa6e62f36f427d1a16e9e8f9726be8a0ae2b50b9
+  languageName: node
+  linkType: hard
+
 "@smithy/node-http-handler@npm:^4.12.1, @smithy/node-http-handler@npm:^4.14.2":
   version: 4.14.2
   resolution: "@smithy/node-http-handler@npm:4.14.2"
@@ -1296,7 +1325,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@smithy/types@npm:^4.19.0, @smithy/types@npm:^4.20.0, @smithy/types@npm:^4.21.0":
+"@smithy/types@npm:^4.17.2, @smithy/types@npm:^4.19.0, @smithy/types@npm:^4.20.0, @smithy/types@npm:^4.21.0":
   version: 4.21.0
   resolution: "@smithy/types@npm:4.21.0"
   dependencies:
@@ -1830,6 +1859,13 @@ __metadata:
     picomatch:
       optional: true
   checksum: 10c0/e345083c4306b3aed6cb8ec551e26c36bab5c511e99ea4576a16750ddc8d3240e63826cc624f5ae17ad4dc82e68a253213b60d556c11bfad064b7607847ed07f
+  languageName: node
+  linkType: hard
+
+"fflate@npm:0.8.3":
+  version: 0.8.3
+  resolution: "fflate@npm:0.8.3"
+  checksum: 10c0/eab181ca37f5348ae76d4b6f840e0026e30220e33153289ac942222d8b9638237d486507dbcc09878d724095bd354993a2ee48bbee99c8f2c6440d4448719aa7
   languageName: node
   linkType: hard
 
@@ -2479,6 +2515,7 @@ __metadata:
   resolution: "ski-atlas@workspace:."
   dependencies:
     "@aws-sdk/client-cloudfront": "npm:3.1144.0"
+    "@aws-sdk/client-cloudwatch": "npm:3.1144.0"
     "@aws-sdk/client-lambda": "npm:3.1144.0"
     "@aws-sdk/client-s3": "npm:3.1144.0"
     "@pulumi/aws": "npm:7.48.0"

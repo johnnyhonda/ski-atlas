@@ -5,9 +5,11 @@
 // (forecast?r=<id>). Data and maths come from forecast-data.js.
 import { fitStrips, snowLegend } from './snowbars.js';
 import { cardHtml } from './rcard.js';
+import { loadMedia, media } from './media.js';
 // Image addresses in a CSS variable resolve against the stylesheet that uses them (assets/), so they go
 // in as full addresses
-const abs = p => new URL(p, document.baseURI).href;
+// in as full addresses (and the card images as their pack's blob: address, media.js)
+const abs = p => media(new URL(p, document.baseURI).href);
 import { CACHE_MIN, build, fetchAll, loadResorts, localKey } from '../../forecast/forecast-data.js';
 import SITE from 'virtual:site';
 
@@ -47,6 +49,7 @@ async function load(force) {
   $('refresh').classList.add('spin');
   try { resorts = await loadResorts(); } catch (e) { $('status').textContent = `Couldn't load the forecast points: ${e.message}`; $('refresh').classList.remove('spin'); return; }
   if (force) resorts.forEach(r => delete got[r.id]);
+  await images;
   render();
   // A saved forecast too old to reuse is drawn at once and replaced when the fresh one arrives; if
   // that fails, the saved one stays
@@ -78,4 +81,6 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && ats.length && Date.now() - Math.min(...ats) > CACHE_MIN * 60e3) load(false);
 });
 $('legend').innerHTML = snowLegend();
+// the card images, asked for alongside the forecasts (load waits for them, up to a moment)
+const images = loadMedia(new URL('./', document.baseURI).href);
 load(false);

@@ -5,11 +5,12 @@
 import SITE from 'virtual:site';
 import { build, fetchAll, loadResorts, localKey, setBase } from '../../../forecast/forecast-data.js';
 import { cardHtml } from '../rcard.js';
+import { loadMedia, media } from '../media.js';
 import { fitStrips, snowLegend } from '../snowbars.js';
 
 const BASE = new URL(SITE.path + '/', location.origin).href;
 setBase(BASE);
-const url = p => new URL(p, BASE).href;
+const url = p => media(new URL(p, BASE).href);
 const FAV_KEY = `${SITE.region.cachePrefix}.favResorts`;
 const favs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; } };
 const setFavs = f => { try { localStorage.setItem(FAV_KEY, JSON.stringify(f)); } catch { /* private mode */ } };
@@ -31,6 +32,8 @@ export async function mount(el, { onChange = () => {} } = {}) {
   const resorts = await loadResorts();
   const got = {};
   const shown = () => favs().map(id => resorts.find(r => r.id === id)).filter(Boolean);
+  // three or more of a region's points: its image packs are fewer requests than an image each
+  if (shown().length >= 3) await loadMedia(BASE);
   const render = () => {
     const today = localKey(new Date()).slice(0, 10);
     const at = {};

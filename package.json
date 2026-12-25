@@ -17,6 +17,7 @@
     "nightly": "tsx core/infra/cli.ts nightly",
     "refresh": "tsx core/infra/cli.ts refresh",
     "budget": "tsx core/infra/cli.ts budget",
+    "usage": "tsx core/infra/cli.ts usage",
     "check": "tsx core/infra/cli.ts check",
     "new-region": "tsx core/infra/cli.ts new-region",
     "setup-region": "tsx core/infra/cli.ts setup-region",
@@ -33,6 +34,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-cloudfront": "3.1144.0",
+    "@aws-sdk/client-cloudwatch": "3.1144.0",
     "@aws-sdk/client-lambda": "3.1144.0",
     "@aws-sdk/client-s3": "3.1144.0",
     "@pulumi/aws": "7.48.0",

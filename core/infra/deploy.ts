@@ -4,6 +4,7 @@
 //   yarn refresh [<region> [<file>]] [--force]   remake expired data files now (all regions, one, one file)
 //   yarn nightly [<region>]            run the nightly job now, for every region or one
 //   yarn logs [--follow]               the Lambda's logs
+//   yarn usage                         this month's use of the CloudFront plan's allowance (usage.ts)
 //   yarn kv-put <region> <bulk.json>   write entries to a region's store
 //   yarn teardown                      take the domain offline (buckets kept)
 //   yarn pulumi <args>                 the pinned Pulumi CLI
@@ -18,6 +19,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { buildLambda, buildSite } from "../build/build.ts";
 import { type Site, listRegions, listSites, loadAll, loadSite, sitePath } from "../build/site.ts";
 import { printBudget } from "./budget.ts";
+import { printUsage } from "./usage.ts";
 import { domainProgram } from "./domain-site.ts";
 import { setupEnv } from "./env.ts";
 import { runPulumi, selectStack, streamOutput } from "./pulumi.ts";
@@ -135,6 +137,7 @@ async function teardown(args: string[]) {
 const commands: Record<string, (args: string[]) => Promise<void>> = {
     preview, deploy, refresh: invokeJob("refresh"), nightly: invokeJob("nightly"), logs, "kv-put": kvPut, teardown,
     budget: () => printBudget(),
+    usage: async () => printUsage((await loadAll()).domain),
     pulumi: args => runPulumi(args),
 };
 export const infraCommands = Object.keys(commands);

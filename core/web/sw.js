@@ -10,7 +10,10 @@
 // The build fills in the cache prefix (region.config.ts cachePrefix) and FILES (vite-plugin.ts shellList):
 // shell, saved at install (every page, script, style and data file), and onUse, saved once a page asks for
 // it (images, logos, the streams layer), each with a hash of its contents. A new deploy's copy takes every
-// file whose hash hasn't changed from the last copy, so it downloads only what the deploy changed.
+// file whose hash hasn't changed from the last copy, so it downloads only what the deploy changed. When
+// that's more than a few files (always, the first time), they come from FILES.pack, the whole shell in one
+// gzipped file (vite-plugin.ts writePack): one request instead of about 70, each counting against the
+// CloudFront plan's allowance. Should the pack fail, each file is fetched on its own.
 const CACHE = '__CACHE_PREFIX__-atlas-shell-v1';
 const TILES = '__CACHE_PREFIX__-atlas-tiles-v1';
 const TERRAIN = '__CACHE_PREFIX__-atlas-terrain-v1';
@@ -43,14 +46,40 @@ async function lastCopy() {
 async function carried(last, path, hash) {
   return last && last.hashes[path] === hash ? last.c.match(path) : undefined;
 }
+// A pack's files by path: [length][JSON list of [path, type, offset, length]][the files]
+function readPack(buf) {
+  const n = new DataView(buf).getUint32(0);
+  const list = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  return new Map(list.map(([path, type, at, len]) => [path, { type, bytes: buf.slice(4 + n + at, 4 + n + at + len) }]));
+}
+async function shellPack() {
+  const r = await fetch(FILES.pack);
+  if (!r.ok) throw new Error(`${FILES.pack}: ${r.status}`);
+  return readPack(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+// a page is in the pack under its .html name, and kept under its short address too
+const packName = path => path === './' ? 'index.html' : /^[^./]+$/.test(path) ? `${path}.html` : path;
+// what CloudFront adds to every file (domain-site.ts, the managed security-headers policy)
+const SECURITY = { 'strict-transport-security': 'max-age=31536000', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN', 'referrer-policy': 'strict-origin-when-cross-origin' };
+const fromPack = f => new Response(f.bytes, { headers: { 'content-type': f.type, ...SECURITY } });
+
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), last = await lastCopy();
+  const need = [];
   await Promise.all(Object.entries(FILES.shell).map(async ([path, hash]) => {
     const kept = await carried(last, path, hash);
     if (kept) return c.put(path, kept);
-    const r = await fetch(path, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`${path}: ${r.status}`);
-    await c.put(path, await plain(r));
+    need.push(path);
+  }));
+  // a page's two addresses are one file: fetched once, kept under both
+  const files = new Map();
+  for (const path of need) files.set(packName(path), [...(files.get(packName(path)) || []), path]);
+  const pack = files.size > 3 && FILES.pack ? await shellPack().catch(() => null) : null;
+  await Promise.all([...files].map(async ([name, paths]) => {
+    const f = pack?.get(name);
+    const r = f ? fromPack(f) : await plain(await fetch(paths[0], { cache: 'no-cache' }));
+    if (!r.ok) throw new Error(`${paths[0]}: ${r.status}`);
+    await Promise.all(paths.map((path, i) => c.put(path, i < paths.length - 1 ? r.clone() : r)));
   }));
   await Promise.all(Object.entries(FILES.onUse).map(async ([path, hash]) => {
     const kept = await carried(last, path, hash);

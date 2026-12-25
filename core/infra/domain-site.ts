@@ -26,6 +26,7 @@ import * as pulumi from "@pulumi/pulumi";
 import type { AtlasConfig, DomainConfig } from "../config.ts";
 import { MANAGED, privateBucket, viewerRequestCode } from "./common.ts";
 import { zoneFor } from "./env.ts";
+import { usageDashboard } from "./usage.ts";
 
 export interface DomainOptions {
     domain: DomainConfig;
@@ -295,6 +296,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
             });
         }
     }
+
+    // the owner's view of the plan's allowance (usage.ts; yarn usage for this month's exact totals)
+    usageDashboard({ region: domain.aws.region, distributionId: distribution.id, webAcl: `${name}-web-acl`, fnName: fn.name });
 
     return { distributionId: distribution.id, redirectDistributionId: redirect?.id, webAclArn: webAcl.arn, functionName: fn.name };
 }

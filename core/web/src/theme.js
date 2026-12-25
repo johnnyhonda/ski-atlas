@@ -130,6 +130,8 @@
   } else if ('serviceWorker' in navigator) {
     const updating = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && performance.now() < 15000) location.reload(); });
-    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    // updateViaCache 'all': checking for a new sw.js may use the browser's copy, kept an hour
+    // (infra/sync.ts), so each page opened doesn't ask CloudFront again
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'all' }).catch(() => {}));
   }
 })();
