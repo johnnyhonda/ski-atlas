@@ -130,6 +130,24 @@
   } else if ('serviceWorker' in navigator) {
     const updating = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && performance.now() < 15000) location.reload(); });
-    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    // The developer switch: ?update on any page turns it on for this device (every region: the key is the
+    // domain's), ?update=off turns it off. On, the device asks for a new sw.js on every page, so a deploy shows
+    // at once; off (everyone else), the browser's copy is used for an hour (updateViaCache 'all', kept an
+    // hour by infra/sync.ts), saving a request a page. The address loses ?update once read.
+    let dev = false, asked = null;
+    try {
+      const q = new URLSearchParams(location.search);
+      asked = q.get('update');
+      if (asked !== null) {
+        if (asked === 'off') localStorage.removeItem('nca_update'); else localStorage.setItem('nca_update', '1');
+        q.delete('update');
+        history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+      }
+      dev = localStorage.getItem('nca_update') === '1';
+    } catch { /* storage unavailable: the switch stays off */ }
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: dev ? 'none' : 'all' })
+      // turned on just now: check at once (a new version then reloads the page, above)
+      .then(reg => { if (dev && asked !== null) return reg.update(); })
+      .catch(() => {}));
   }
 })();

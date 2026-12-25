@@ -20,8 +20,10 @@ describe("cacheControl", () => {
       expect(cacheControl(key)).toBe("public, max-age=0, must-revalidate, s-maxage=31536000");
     }
   });
-  it("has browsers check the service worker each time, so a deploy shows at once", () => {
-    expect(cacheControl("colorado/central/sw.js")).toBe("public, max-age=0, must-revalidate, s-maxage=31536000");
+  it("keeps the service worker an hour in browsers, so each page opened doesn't ask again", () => {
+    expect(cacheControl("colorado/central/sw.js")).toBe("public, max-age=3600, s-maxage=31536000");
+    expect(cacheControl("colorado/central/assets/sw.js")).toBe("public, max-age=31536000, immutable");
+    expect(cacheControl("colorado/central/mysw.js")).toBe("public, max-age=0, must-revalidate, s-maxage=31536000");
   });
   it("matches whole folder names only", () => {
     expect(cacheControl("colorado/central/myassets/x.js")).toBe("public, max-age=0, must-revalidate, s-maxage=31536000");

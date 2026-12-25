@@ -61,7 +61,7 @@ async function preview([arg]: string[]) {
 // path. Files go up first, so a route never points at a path that isn't there yet.
 async function deploy([arg]: string[]) {
     const { domain } = await loadAll();
-    const changed: string[] = [];
+    const changed: string[] = [], regions: string[] = [];
     for (const id of await sitesOf(arg)) {
         const site = await loadSite(id);
         console.log(`\n=== ${site.id} ===`);
@@ -71,6 +71,7 @@ async function deploy([arg]: string[]) {
         // files instead (index.html, favorites/, starred/, img/...). Hashed assets/ never need clearing.
         if (site.kind === "home") changed.push(...keys.filter(k => !k.startsWith("assets/")).map(k => `/${k}`));
         else changed.push(`${sitePath(site)}/*`);
+        if (site.kind === "region") regions.push(sitePath(site));
     }
     const result = await (await domainStack()).up(streamOutput);
     const distributionId = result.outputs.distributionId?.value;
@@ -79,6 +80,9 @@ async function deploy([arg]: string[]) {
         await invalidate(distributionId, changed);
     }
     console.log(`Done: https://${domain.domain}/ (distribution ${distributionId})`);
+    // a phone without the developer switch (theme.js) takes up to an hour to see a region's new version:
+    // one of these, opened on it, turns the switch on and updates that region now
+    if (regions.length) console.log(`New version now, on any device:\n${regions.map(p => `  https://${domain.domain}${p}/?update`).join("\n")}`);
 }
 
 // Run a Lambda job now and print its report: remake data files (`refresh [<region> [<file>]] [--force]`) or
