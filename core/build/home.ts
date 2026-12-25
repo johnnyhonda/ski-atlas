@@ -7,8 +7,8 @@
 // files are asked for from the root (/img/...).
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { BBox, Relief } from "../config.ts";
-import { placer, regionMarkers } from "./landing.ts";
+import type { Relief } from "../config.ts";
+import { type State, pathOf, placer, regionMarkers, usStates } from "./landing.ts";
 import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
 import { type HomeSite, coreDir, homeDir } from "./site.ts";
 
@@ -16,25 +16,8 @@ import { type HomeSite, coreDir, homeDir } from "./site.ts";
 /** "Colorado and Utah", "Colorado, Montana and Utah" */
 export const placesOf = (places: string[]) => places.length < 2 ? places.join("") : `${places.slice(0, -1).join(", ")} and ${places.at(-1)}`;
 
-interface State { id: string; name: string; rings: [number, number][][] }
 /** What a state links to, if it has an atlas */
 interface Link { href: string; note: string }
-
-/** SVG path data for rings projected onto a relief of `w` x `h` px covering `bounds`: whole pixels of the
- * relief (a fraction of a pixel on screen, where it's drawn smaller), each step relative to the last */
-function pathOf(rings: [number, number][][], bounds: BBox, w: number, h: number): string {
-  const { x, y } = placer(bounds);
-  return rings.map(ring => {
-    const pts = ring.map(([lon, lat]) => [Math.round(x(lon) * w / 100), Math.round(y(lat) * h / 100)]);
-    let d = `M${pts[0][0]} ${pts[0][1]}`, [px, py] = pts[0];
-    for (const [qx, qy] of pts.slice(1)) {
-      if (qx === px && qy === py) continue;
-      d += `l${qx - px} ${qy - py}`.replace(/ -/g, "-");
-      [px, py] = [qx, qy];
-    }
-    return d + "z";
-  }).join("");
-}
 
 /** A relief image with its states drawn over it, each a link to its atlas or a named, focusable shape */
 function reliefMap(relief: Relief, src: string, states: State[], links: Record<string, Link>, dots: string): string {
@@ -60,9 +43,7 @@ ${shapes}
 /** The domain's home page, the United States' map sheet (sheet.ts) */
 export function homeHtml(site: HomeSite): string {
   const { domain } = site, { home } = domain;
-  const statesFile = path.join(homeDir, "data", "us_states.json");
-  if (!fs.existsSync(statesFile)) throw new Error("no home/data/us_states.json: yarn tool home us_states.py");
-  const states: State[] = JSON.parse(fs.readFileSync(statesFile, "utf8")).states;
+  const states = usStates();
   const links: Record<string, Link> = {};
   for (const { atlas, regions } of site.atlases) {
     if (!states.some(s => s.id === atlas.state)) throw new Error(`atlases/${atlas.id}: state "${atlas.state}" is not in home/data/us_states.json`);
