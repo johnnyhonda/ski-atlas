@@ -23,7 +23,7 @@
 .shape .line { fill: none; stroke: var(--rule); stroke-width: 1.5px; stroke-opacity: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 /* layers, bottom up: the relief, its dark toning, the fade outside the state, the dots, then each tile's
    cartouche (the tile itself stays below the fade, so its hover tint keeps to the state) */
-.dots { position: absolute; inset: 0; z-index: 3; }
+.dots { position: absolute; inset: 0; z-index: 3; pointer-events: none; }   /* clicks go through to the tiles */
 .sheet .tile .cartouche { position: relative; z-index: 4; }
 /* dark: the relief in grey, toned night blue */
 :root:not([data-theme="paper"]) .relief img { filter: grayscale(1) brightness(.62) contrast(1.15); }
