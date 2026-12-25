@@ -74,6 +74,9 @@
 }
 .sheet .map { position: relative; overflow: hidden; background: var(--map-bg); }
 
+/* no tap flash on the map: iOS flashes the bounding box of a link drawn in SVG (a state, a region), which
+   reaches past its shape (Utah's takes in a corner of Wyoming); the shape lighting up is the feedback */
+.sheet .map { -webkit-tap-highlight-color: transparent; }
 /* a tile: a part of the map that's a link, with a cartouche naming where it goes */
 .sheet .tile {
   color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
