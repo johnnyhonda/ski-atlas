@@ -68,8 +68,8 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
 // landing page owns colorado/ but not the regions' colorado/<region>/)
 export interface SyncScope { prefix: string; exclude: string[] }
 
-// Upload new and changed files, delete ones of this site's scope no longer in it. Returns how many keys changed.
-export async function syncSite(bucket: string, files: SiteFile[], scope: SyncScope): Promise<number> {
+// Upload new and changed files, delete ones of this site's scope no longer in it. Returns the keys uploaded or deleted.
+export async function syncSite(bucket: string, files: SiteFile[], scope: SyncScope): Promise<string[]> {
     const s3 = new S3Client({});
     const remote = new Map<string, string>();
     let token: string | undefined;
@@ -99,7 +99,7 @@ export async function syncSite(bucket: string, files: SiteFile[], scope: SyncSco
         await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: stale.slice(i, i + 1000).map(Key => ({ Key })) } }));
     }
     console.log(`Site files: ${files.length} total, ${changed.length} uploaded, ${stale.length} deleted`);
-    return changed.length + stale.length;
+    return [...changed.map(f => f.key), ...stale];
 }
 
 export async function invalidate(distributionId: string, paths: string[]) {

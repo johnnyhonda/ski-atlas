@@ -63,7 +63,12 @@ async function deploy([arg]: string[]) {
     for (const id of await sitesOf(arg)) {
         const site = await loadSite(id);
         console.log(`\n=== ${site.id} ===`);
-        if (await syncSite(domain.aws.siteBucket, await built(site), scopeOf(site))) changed.push(site.kind === "home" ? "/index.html" : `${sitePath(site)}/*`);
+        const keys = await syncSite(domain.aws.siteBucket, await built(site), scopeOf(site));
+        if (!keys.length) continue;
+        // The home page owns the bucket's root, so a wildcard would clear every site: name its own changed
+        // files instead (index.html, favorites/, starred/, img/...). Hashed assets/ never need clearing.
+        if (site.kind === "home") changed.push(...keys.filter(k => !k.startsWith("assets/")).map(k => `/${k}`));
+        else changed.push(`${sitePath(site)}/*`);
     }
     const result = await (await domainStack()).up(streamOutput);
     const distributionId = result.outputs.distributionId?.value;
