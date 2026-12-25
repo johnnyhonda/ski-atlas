@@ -167,6 +167,10 @@ export interface LandingConfig {
    *  map is made no taller than fits it, and is centred on it. For a state as wide as it's tall (Wyoming),
    *  whose points reach its edges. Replaces phoneFocusX */
   keepInView?: [number, number];
+  /** A region the map cuts off (Utah's south, below its north and central), drawn whole in a small framed
+   *  map at the lower right of its part of the map, which links to it: the region, the inset's relief
+   *  (core/tools/landing_relief.py <region>) and its width as a share of the map's */
+  inset?: { region: string; relief: Relief; width: number };
   /** Where each region's cartouche sits in its part of the map, over open ground so the mountains stay in
    *  view: one spot for every region, or a default and a spot per region id. Default "e" (Colorado's
    *  plains). On phones the cartouches keep to the side in view, and only the n spots move up */

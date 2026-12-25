@@ -45,9 +45,14 @@ export default defineAtlas({
   landing: {
     description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Utah's mountains: the north, the central Wasatch and the Uintas, and the south.",
     // core/tools/landing_relief.py renders it over Utah's boundary box
-    relief: { image: "img/utah-relief.webp", bounds: [-114.06, 37.0, -109.04, 42.0], width: 2400, height: 3101 },
-    phoneFocusX: 0.45,   // keep the Wasatch in view
+    // the map stops at 39.75 N, just below the Wasatch, so the north and central regions, where most of Utah's
+    // skiing is, fill it and the south is its lowest quarter; the south region is drawn whole in the inset
+    // (Brian Head, the Skyline and the La Sals are below the map's edge)
+    relief: { image: "img/utah-relief-crop.webp", bounds: [-114.06, 39.75, -109.04, 42.0], width: 2400, height: 1423 },
+    // phones keep the Wasatch and the Uintas in view
+    keepInView: [0.34, 0.74],
+    inset: { region: "south", relief: { image: "img/utah-south-inset.webp", bounds: [-114.06, 37.0, -109.04, 40.3], width: 900, height: 758 }, width: 0.17 },
     // the cartouches over the west desert, so the Wasatch and the Uintas stay in view
-    cards: { default: "w", south: "nw" },
+    cards: "w",
   },
 });

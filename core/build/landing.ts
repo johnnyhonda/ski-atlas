@@ -110,7 +110,9 @@ export function landingHtml(site: LandingSite): string {
   if (!shape) throw new Error(`atlases/${atlas.id}: state "${atlas.state}" is not in home/data/us_states.json`);
   const outline = pathOf(shape.rings, relief.bounds, relief.width, relief.height);
   const markers = regions.flatMap(region => regionMarkers(region, path.join(site.atlasDir, "regions", region.id)));
-  const dots = markers.map(m => `          <i style="left:${round(x(m.lon), 2)}%;top:${round(y(m.lat), 2)}%" title="${esc(m.name)}"></i>`).join("\n");
+  // a cropped map leaves out the points beyond its edges (an inset may show them)
+  const inMap = (m: { lat: number; lon: number }, b: BBox) => m.lon >= b[0] && m.lon <= b[2] && m.lat >= b[1] && m.lat <= b[3];
+  const dots = markers.filter(m => inMap(m, relief.bounds)).map(m => `          <i style="left:${round(x(m.lon), 2)}%;top:${round(y(m.lat), 2)}%" title="${esc(m.name)}"></i>`).join("\n");
   const tiles = regions.map(region => {
     const [w, s, e, n] = region.landing.bounds;
     const left = Math.max(0, x(w)), right = Math.min(100, x(e)), top = Math.max(0, y(n)), bottom = Math.min(100, y(s));
@@ -150,8 +152,40 @@ export function landingHtml(site: LandingSite): string {
   const linked = regions.map(({ id }) => {
     const r = `[data-r="${id}"]`;
     return `.map:has(.regions a${r}:hover) .tile${r} .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
-.map:has(.tile${r} .cartouche:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }`;
+.map:has(.tile${r} .cartouche:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }`
+      // the inset (landing.inset) lights with its region, and lights it
+      + (atlas.landing.inset?.region === id ? `
+.map:has(.inset:is(:hover, :focus-visible)) .tile${r} .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
+.map:has(.inset:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }
+.map:has(.regions a${r}:hover, .tile${r} .cartouche:is(:hover, :focus-visible)) .inset { outline-color: var(--accent); }` : "");
   }).join("\n");
+  // a region the map cuts off (landing.inset), drawn whole in a small framed map that links to it; its own
+  // part of the state is dashed
+  function insetHtml(): string {
+    const ins = atlas.landing.inset;
+    if (!ins) return "";
+    const region = regions.find(r => r.id === ins.region);
+    if (!region) throw new Error(`atlases/${atlas.id}: landing.inset names "${ins.region}", which isn't one of its regions`);
+    const r = ins.relief, p = placer(r.bounds);
+    const line = pathOf(shape!.rings, r.bounds, r.width, r.height);
+    const own = pathOf(clipRings(shape!.rings, region.landing.bounds), r.bounds, r.width, r.height);
+    const idots = regionMarkers(region, path.join(site.atlasDir, "regions", region.id)).filter(m => inMap(m, r.bounds))
+      .map(m => `            <i style="left:${round(p.x(m.lon), 2)}%;top:${round(p.y(m.lat), 2)}%" title="${esc(m.name)}"></i>`).join("\n");
+    return `
+      <a class="inset" data-r="${region.id}" href="${region.id}/" aria-label="${esc(region.label)}" style="--inset-w:${round(ins.width * 100, 2)}%;--inset-ratio:${round(r.height / r.width, 5)}">
+        <span class="relief">
+          <img src="${esc(r.image)}" width="${r.width}" height="${r.height}" alt="" decoding="async">
+          <svg class="shape" viewBox="0 0 ${r.width} ${r.height}" preserveAspectRatio="none">
+            <path class="outside" d="M0 0H${r.width}V${r.height}H0Z${line}"/>
+            <path class="line" d="${line}"/>
+            <path class="own" d="${own}"/>
+          </svg>
+          <span class="dots">
+${idots}
+          </span>
+        </span>
+      </a>`;
+  }
   return reliefSheetHtml({
     title: atlas.name, place: atlas.place, url: `https://${domain.domain}/${atlas.id}`,
     description: atlas.landing.description,
@@ -175,7 +209,7 @@ ${areas}
 ${dots}
         </div>
       </div>
-${tiles}`,
+${tiles}${insetHtml()}`,
   });
 }
 

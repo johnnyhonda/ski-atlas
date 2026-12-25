@@ -18,7 +18,8 @@ from atlas_site import ATLAS, PUBLIC, CACHE as CACHE_DIR, UA  # noqa: E402
 
 RELIEF = ATLAS['landing']['relief']
 if len(sys.argv) > 1:
-    RELIEF = next(i['relief'] for i in ATLAS['landing'].get('insets', []) if i['state'] == sys.argv[1])
+    ins = ATLAS['landing'].get('insets') or ([ATLAS['landing']['inset']] if ATLAS['landing'].get('inset') else [])
+    RELIEF = next(i['relief'] for i in ins if i.get('state', i.get('region')) == sys.argv[1])
 OUT_FILE = PUBLIC / RELIEF['image']
 CACHE = CACHE_DIR / 'terrarium'
 Z = RELIEF.get('zoom', 10)

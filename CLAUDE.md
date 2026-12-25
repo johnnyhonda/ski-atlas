@@ -86,6 +86,10 @@ commits and deploys. The app, its design and its engineering ship without them.
    exact `{ x, y }` (0–1 across the region's part of the map) for awkward shapes. Colorado uses the default
    (east, on the plains), Utah the west desert. Each region's part of the map is its `landing.bounds` cut to
    the state's outline, and the whole shape is the link.
+   A region with little skiing over a lot of ground can be cut off the map and drawn whole in an inset
+   (`landing.inset`, rendered with `yarn tool <id> landing_relief.py <region>`): Utah's map stops at 39.75 N
+   so the north and central fill it, and the south is a strip with the inset. For a state about as wide as
+   it's tall, `landing.keepInView` sets the part of the width phones always show (Wyoming, Utah).
 3. Add the atlas to `domain.config.ts` `atlases`. The home page highlights its state automatically.
 4. The avalanche center's logo in `atlases/<id>/public/logos/<center>.png` (from its official site).
 
