@@ -24,10 +24,11 @@ export const TAGLINE = "Snowfall forecasts, avalanche conditions & backcountry t
 
 const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
 
-/** A sheet's head: back link, title, line, scale bar and the light / dark switch */
-export function sheetHead(title: string, sub: string, up?: Up): string {
+/** A sheet's head: back link, title, line, scale bar and the light / dark switch, with any other buttons
+ *  (HTML) beside the switch */
+export function sheetHead(title: string, sub: string, up?: Up, tools = ""): string {
   const back = up ? `\n    <a class="up" href="${esc(up.href)}" data-up>${CHEVRON}<span class="up-arrow" aria-hidden="true">← </span>${esc(up.label)}</a>` : "";
-  return `  <header class="sheet-head">${back}
+  return `  <header class="sheet-head">${back}${tools ? `\n    ${tools}` : ""}
     <button class="look" data-theme-toggle aria-label="Dark mode"></button>
     <h1>${esc(title)}</h1>
     <p class="sub">${esc(sub)}</p>
@@ -69,6 +70,8 @@ export interface ReliefSheet {
   css?: string; script?: string;
   /** styles written for this page alone (after the shared ones) */
   extraCss?: string;
+  /** buttons beside the light / dark switch (HTML) */
+  tools?: string;
 }
 
 const read = (...p: string[]) => fs.readFileSync(path.join(coreDir, "web", ...p), "utf8");
@@ -79,7 +82,7 @@ export function reliefSheetHtml(s: ReliefSheet): string {
   const raw: Record<string, string> = {
     LOOK: lookScript(s.domain, true),
     CSS: css,
-    HEAD: sheetHead(s.title, s.sub, s.up),
+    HEAD: sheetHead(s.title, s.sub, s.up, s.tools),
     MAP: s.map,
     FOOT: s.foot,
     SCRIPT: s.script ? `<script>\n${read("sheet", s.script)}</script>` : "",

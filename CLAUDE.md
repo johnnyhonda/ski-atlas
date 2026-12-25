@@ -36,6 +36,9 @@ down, and a foot (links, then sources).
 - `core/build/sheet.ts` writes the head and foot of every sheet, and whole pages for the US and a state
   (`core/web/sheet/page.html` + `sheet/relief.css`; the US adds `sheet/us.css` and `sheet/us.js`).
 - `core/web/css/sheet.css` styles all three levels; `core/web/css/home.css` adds a region's two-tile map.
+- A state's sheet adds an (i) button beside the light / dark switch (`core/web/sheet/state.js`): it shrinks
+  the region cartouches to their names so the map shows on phones, kept on the device (localStorage
+  `nca_cards`).
 - A region's sheet is `core/web/pages/index.html`, built by Vite with the region's app; `vite-plugin.ts`
   fills its `<!--sheet-head-->` and `<!--sheet-foot-->` from sheet.ts.
 - `core/web/src/look.js` is the light / dark theme on every page (cookie `nca_look` on the domain; light is

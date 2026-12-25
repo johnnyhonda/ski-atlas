@@ -81,3 +81,10 @@
   .sheet .tile.short.toward-e .tile-title, .sheet .tile.short.toward-w .tile-title { font-size: 14px; letter-spacing: .12em; }
   .sheet .tile.short.toward-e .go, .sheet .tile.short.toward-w .go { font-size: 10px; letter-spacing: .04em; }
 }
+
+/* a state's (i) button (sheet/state.js), beside the light / dark switch: shrinks each cartouche to its name */
+.sheet .look.info { right: 54px; }
+.sheet .look.info[aria-pressed="true"] { color: var(--ink); }
+.sheet.state.cards-min .tile .places, .sheet.state.cards-min .tile .go { display: none; }   /* over the phone rules above */
+.state.cards-min .tile .cartouche { padding: .4em .7em .42em; outline-offset: 2px; }
+.state.cards-min .tile .tile-title { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: .16em; }
