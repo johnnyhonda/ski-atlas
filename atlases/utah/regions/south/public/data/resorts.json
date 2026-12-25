@@ -1,5 +1,5 @@
 {
-  "what": "Forecast points: Sundance (Provo Canyon) for now. Brian Head and two backcountry points (Skyline Drive on the Wasatch Plateau, the Geyser Pass winter trailhead in the La Sals) wait in tools/pending-points.json for their forecast calibration. Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cam page",
+  "what": "Forecast points: Sundance (Provo Canyon) and Brian Head for now. Two backcountry points (Skyline Drive on the Wasatch Plateau, the Geyser Pass winter trailhead in the La Sals) wait in tools/pending-points.json for their forecast calibration. Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cam page",
   "sources": {
     "base_peak_ft": "Sundance: summit 8,250 ft (sundanceresort.com/activities/skiing-snowboarding); base 6,100 ft from Ski Utah (skiutah.com/members/sundance), which the resort's page doesn't give. Brian Head: base 9,600 ft, summit 10,920 ft (Brian Head's winter 2024-25 press kit, brianhead.com; its fact table says 9,780 ft for the base, and Ski Utah agrees with 9,600 / 10,920). Read 2026-12-24",
     "point": "Sundance (OpenStreetMap way 1117698962, 7,167 ft) and Brian Head (way 1230308747, 10,253 ft): on the resort's ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre. Skyline: where Skyline Drive (FR 0150) meets SR-264, OpenStreetMap node 83790818 (mountain_pass, ele 2682 m). La Sal: the Geyser Pass Winter Trailhead, OpenStreetMap node 9173583443 (on Geyser Pass Road). Heights from AWS Terrain Tiles (Terrarium z14). Read 2026-12-24",
@@ -43,6 +43,40 @@
       "logo": "logos/sundance.png",
       "cams": {
         "page": "https://www.sundanceresort.com/webcams/",
+        "youtube": []
+      }
+    },
+    {
+      "id": "brian-head",
+      "name": "Brian Head",
+      "canyon": "Brian Head · Cedar City",
+      "kind": "resort",
+      "initials": "BH",
+      "base_ft": 9600,
+      "peak_ft": 10920,
+      "point": {
+        "lat": 37.688,
+        "lon": -112.8446,
+        "ft": 10253
+      },
+      "snotel": {
+        "triplet": "1154:UT:SNTL",
+        "name": "Brian Head",
+        "ft": 10040,
+        "lat": 37.67994,
+        "lon": -112.85674,
+        "km": 1.4
+      },
+      "nws": "SLC/49,42",
+      "nwsZones": [
+        "UTZ125",
+        "UTC021"
+      ],
+      "opening": "2026-11-17",
+      "site": "https://www.brianhead.com",
+      "logo": "logos/brian-head.png",
+      "cams": {
+        "page": "https://www.brianhead.com/weather-conditions-webcams/webcams/",
         "youtube": []
       }
     }

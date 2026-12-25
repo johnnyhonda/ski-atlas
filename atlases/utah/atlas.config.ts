@@ -6,7 +6,7 @@
 //   north        Logan and Ogden (UAC), Ogden Valley and Northern Utah (Ski Utah)
 //   cottonwoods  the Cottonwood Canyons and Mill Creek: UAC Salt Lake, Ski Utah Salt Lake
 //   park-city    Park City (Ski Utah; UAC Salt Lake's east side) and the Uintas (UAC)
-//   south        Provo, Skyline, Southwest and Moab (UAC): Sundance, Brian Head and the La Sals (Brian Head, Skyline
+//   south        Provo, Skyline, Southwest and Moab (UAC): Sundance, Brian Head and the La Sals (Skyline
 //                and La Sal wait in regions/south/tools/pending-points.json for calibration)
 // Ported from wasatch-bc-atlas (Matt Sanford, MIT), whose Cottonwoods data the cottonwoods region reuses.
 import { defineAtlas } from "../../core/config.ts";

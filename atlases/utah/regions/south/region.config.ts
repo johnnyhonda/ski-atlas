@@ -1,6 +1,6 @@
 // South: Sundance (Provo Canyon), Brian Head, the Wasatch Plateau's Skyline and the La Sal Mountains: the
-// Utah Avalanche Center's Provo, Skyline, Southwest and Moab regions. Brian Head, Skyline and La Sal wait in
-// tools/pending-points.json for their calibration; until then the text below names Sundance only for
+// Utah Avalanche Center's Provo, Skyline, Southwest and Moab regions. Skyline and La Sal wait in
+// tools/pending-points.json for their calibration; until then the text below names only the resorts for
 // forecasts, while the map, terrain and avalanche zones already cover the whole region.
 import { defineRegion } from "../../../../core/config.ts";
 
@@ -8,15 +8,15 @@ export default defineRegion({
   id: "south",
   name: "Central & South Utah Ski Atlas",
   label: "Central & South",
-  description: "Snowfall forecasts for Sundance, with avalanche conditions and backcountry terrain for the Skyline and the La Sal Mountains.",
+  description: "Snowfall forecasts for Sundance and Brian Head, with avalanche conditions and backcountry terrain for the Skyline and the La Sal Mountains.",
   cachePrefix: "sut",
   home: {
-    resorts: "Sundance",
+    resorts: "Sundance · Brian Head",
     backcountry: "Skyline · La Sal Mountains",
   },
   landing: {
     bounds: [-114.06, 37.0, -109.04, 40.43],
-    resorts: "Sundance",
+    resorts: "Sundance · Brian Head",
     backcountry: "the Skyline & the La Sals",
   },
   forecast: {
