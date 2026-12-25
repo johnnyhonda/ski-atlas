@@ -60,12 +60,18 @@ commits and deploys. The app, its design and its engineering ship without them.
 - The ship policy: what ships today, and what follows as updates.
 
 ### 1. Start the slow jobs first
-- Calibration (`yarn tool <state>/<region> calibrate.py <point>`) downloads years of Open-Meteo archive data
-  per point. Twenty points back to back hit the free hourly limit, and the last few then wait 40–50 minutes
-  each. Start calibrations as soon as each point's location and SNOTEL station are known, paced, in the
-  background, and keep building while they run.
-- Terrain (`terrain.py`), reliefs (`resort_relief.py`, `home_topo.py`, `landing_relief.py`) take minutes;
-  run them in the background too.
+- Calibration downloads years of Open-Meteo archive data per point (about 160 weighted calls a point, under
+  100 for a second point on the same SNOTEL station). As soon as a region's points have their location and
+  SNOTEL station, start its queue: `yarn tool <state>/<region> calibrate_queue.py --background` (or
+  `yarn tool <state> calibrate_queue.py --background` for every region of the state). It calibrates every
+  point without a calibration file, one at a time, paced under Open-Meteo's free limits (a ledger in
+  `.build/cache/calibration/` shared by every calibration on the machine), logs to
+  `.build/cache/calibration/queue-<site>.log`, and resumes where it stopped: finished points are skipped and
+  downloads are cached for good. `--list` shows what's left. Keep building while it runs; nothing waits on it.
+- `yarn setup-region <state>/<region>` starts that queue, then runs the region's data tools in order
+  (`nws_zones.mjs`, `terrain.py`, `resort_relief.py`, `home_topo.py`, the link preview `og.jpg`), skipping any
+  whose output is already there (`--force` redoes them). They take minutes; run it in the background when
+  there's other work.
 
 ### 2. The atlas
 1. `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, USPS `state`, time zone, bounds, the
@@ -79,17 +85,21 @@ commits and deploys. The app, its design and its engineering ship without them.
 1. `yarn new-region <state>/<region>`, then fill `region.config.ts` (primary point, SNOTEL, wind stations,
    avalanche centers most specific first, map areas, treeline bands, terrain boxes, `landing.bounds`).
 2. `public/data/resorts.json`: each point's location, SNOTEL station and NWS grid, each from its source.
-   Then `yarn tool <state>/<region> nws_zones.mjs`.
-3. Resort logos: `regions/<region>/public/logos/<id>.png`, from each resort's official site icon, padded
-   square and run through oxipng.
-4. `tools/tours.json` where a backcountry source exists, then the terrain and relief tools.
-5. `yarn check` names anything left from the template.
+   Start the calibration queue now (step 1).
+3. `tools/tours.json` where a backcountry source exists and `tools/home_topo.json`, then
+   `yarn setup-region <state>/<region>` (NWS zones, terrain, reliefs, home map, link preview).
+4. Resort logos: `yarn tool <state>/<region> logos.py` takes each resort's icon from its own site
+   (apple-touch-icon, then `link rel=icon`, then og:image), padded square and recompressed losslessly into
+   `public/logos/<id>.png`, and lists what it couldn't get (robots.txt, bot protection, SVG only). Look at each
+   logo; an og:image is often a photo. Never commit `logos/`.
+5. `yarn check` names anything left from the template, and warns about points without a calibration.
 
 ### 4. Ship what's ready
-- `yarn check` refuses a region whose points lack a calibration. A point still calibrating moves to the
-  region's `tools/pending-points.json`, with its full sourced entry, so the rest ships now. Re-add it later
-  as its own commit: move the entry back into `resorts.json` (same order), run its calibration, put its
-  name back in the region's text, re-render `og.jpg`, check, build, commit, deploy.
+- A point still calibrating ships with the rest: `yarn check` only warns, and the point's forecast is the raw
+  model blend (no per-model factors, equal weights, no temperature bias) with a "Not calibrated yet" pill on
+  its forecast and resorts cards (`SiteConfig.uncalibrated`, set at build time). When its
+  `<id>_calibration.json` lands, commit it on its own, rebuild and deploy: the point switches over with no
+  other change. Never stand in a neighbouring point's calibration (the owner's call, not approved).
 - Before deploying: `yarn check && yarn typecheck && yarn test`, `yarn build all`, `yarn budget` (the high
   end must stay under the Open-Meteo cap), then serve the built pages and load home, the state, each region,
   a forecast, resorts, backcountry and scorecard in a headless browser with the CSP on: no violations, no
@@ -98,7 +108,8 @@ commits and deploys. The app, its design and its engineering ship without them.
   data file of one point per region (it's made on that first request).
 
 ### 5. Follow-ups
-- Each pending point, as calibrations land: one commit and one short deploy each.
+- Each calibration as it lands (the queue's log says when): one commit and one short deploy, or one for
+  several.
 - Region home-tile photos (`logos/tile-resorts-photo.webp`, `logos/tile-backcountry-photo.webp`) come from
   the owner; until then the tiles show without photos.
 - List for the owner every value that came from a secondary source, or is only scheduled (opening dates),
@@ -110,12 +121,15 @@ Utah took over two hours, though the mechanical work (research, configs, terrain
 calibrations) was done in about one. The rest went on:
 
 - **Calibration held up the whole state.** Four points were throttled by Open-Meteo for 40–53 minutes each,
-  and `yarn check` refused to ship until every point had a calibration. Fix: start calibrations first and
-  ship without the pending points (above). A paid Open-Meteo plan would raise the limit, but calibration
-  runs only when a state is added, so the free fixes below come first.
-- **Calibration does wasted work.** The temperature loop fetches seven forecast leads but uses only the
-  first, and points that share a SNOTEL station and model grid cell compute the same calibration (several
-  Utah pairs came out identical).
+  and `yarn check` refused to ship until every point had a calibration. Fixed: the paced background queue,
+  and points ship uncalibrated, labelled (above). A paid Open-Meteo plan would raise the limit, but
+  calibration runs only when a state is added.
+- **Calibration did wasted work.** The temperature loop fetched seven forecast leads but used only the
+  first, and points sharing a SNOTEL station computed the same temperature correction (several Utah pairs
+  came out identical). Fixed: temperature comes for the first lead only, in the same request as
+  precipitation (a point went from 361 weighted Open-Meteo calls to 163, and to 93 on a station already done), points on one station share one
+  temperature computation, and archive downloads are cached for good (`.build/cache/calibration/`), with
+  the output unchanged byte for byte.
 - **Design changed mid-build.** The home page went from two state cards to the lower 48 to the lower 48 with
   Alaska. Settle the design before building.
 - **Instructions to the build agent flip-flopped** (stop, don't stop, defer points). Settle the ship policy
@@ -124,8 +138,8 @@ calibrations) was done in about one. The rest went on:
   header, theme and styles, so a back link added to one leaked a gap into another. They now share
   sheet.ts and sheet.css (Page structure, above).
 
-Planned, not built yet: a paced, resumable calibration queue; one calibration shared by points with the same
-station and grid cell; temperature fetched for the first lead only, in the same request as precipitation; a
-permanent download cache; shipping a point uncalibrated (labelled, on the raw model blend) and switching it
-over when its calibration lands; one `yarn setup-region` command running the tools in order; a logo tool.
-Until they exist, follow the playbook above by hand.
+Built since: the paced, resumable calibration queue (`calibrate_queue.py`); temperature for the first lead
+only, in the precipitation request; one temperature computation per SNOTEL station; the permanent download
+cache (`calib_fetch.py`); shipping a point uncalibrated, labelled; `yarn setup-region`; the logo tool
+(`logos.py`). Not built: sharing the precipitation part between points in the same model grid cells. No two
+points so far had the same precipitation data, so it would save nothing yet.

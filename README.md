@@ -27,7 +27,7 @@ core/                      everything shared
   build/                   site loader and checks, Vite build, map sheets (sheet.ts, home.ts, landing.ts), `yarn tool`
   infra/                   the domain stack, deploy, CLI, request budget
   templates/region/        what `yarn new-region` copies
-  tools/                   data tools: terrain, calibration, relief images (Python and Node)
+  tools/                   data tools: terrain, calibration (and its queue and download cache), reliefs, logos
 atlases/<atlas>/           one state or area, at skieratlas.com/<atlas>/
   atlas.config.ts          name, time zone, bounds, avalanche centers, regions, landing map
   public/                  files every region serves (icons, center logos)
@@ -63,9 +63,12 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn sites` | list every site |
 | `yarn check` | load and check every atlas and region together |
 | `yarn new-region <atlas>/<id>` | start a region from the template |
+| `yarn setup-region <atlas>/<id> [--force]` | start its calibration queue in the background, then run its data tools in order, skipping finished ones |
 | `yarn dev <site>` / `yarn serve <site>` | from source, or the built files, with the API, locally |
 | `yarn build [<site>\|all]` | build into `.build/<site>/dist` |
 | `yarn tool <site> <script> [args]` | run one of `core/tools` for a site (see each script's header) |
+| `yarn tool <atlas>[/<id>] calibrate_queue.py [--background\|--list]` | calibrate every point still without a calibration, paced and resumable |
+| `yarn tool <atlas>/<id> logos.py [--force]` | resort logos from each resort's own site icon (git-ignored `logos/`) |
 | `yarn test` / `yarn test:e2e` / `yarn typecheck` | unit tests; browser screenshots; types |
 | `yarn budget` | the most the site can ask of each public source per day |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
@@ -154,13 +157,20 @@ Config and data only: no infrastructure changes.
    - `avalancheCenters`, most specific first (each must be in the atlas config)
    - `map.areas`, `map.photoBounds`, `bands.ft` (treeline), `terrain.boxes` and `terrain.areas`
    - `landing.bounds`, where the tile sits on the atlas map
-3. Fill `public/data/resorts.json`: each point's location, SNOTEL station and NWS grid. Then
-   `yarn tool <atlas>/<id> nws_zones.mjs` (each point's NWS zones, for its alerts), and for each
-   point: `yarn tool <atlas>/<id> calibrate.py <point>`.
-4. Fill `tools/tours.json`, then run `terrain.py`, `resort_relief.py` and `home_topo.py` with `yarn tool`.
-5. Add the home tile photos to `public/logos/` (git-ignored). Strip EXIF first.
-6. `yarn check` until it passes: it names any TODO left from the template, a missing calibration, a
-   duplicate `cachePrefix`. Then `yarn build <atlas>/<id> && yarn serve <atlas>/<id>` and check every page.
+3. Fill `public/data/resorts.json`: each point's location, SNOTEL station and NWS grid. Then start the
+   calibration queue: `yarn tool <atlas>/<id> calibrate_queue.py --background`. It calibrates each point
+   without a `data/<point>_calibration.json` (`calibrate.py`), one at a time, paced under Open-Meteo's free
+   limits, logging to `.build/cache/calibration/queue-<site>.log`; stopped, it resumes where it left off.
+4. Fill `tools/tours.json` and `tools/home_topo.json`, then `yarn setup-region <atlas>/<id>`: it starts the
+   queue if it isn't running, then runs `nws_zones.mjs` (each point's NWS zones, for its alerts),
+   `terrain.py`, `resort_relief.py`, `home_topo.py` and the link preview (`og_image.py`), skipping those
+   whose files are there already (`--force` to redo).
+5. `yarn tool <atlas>/<id> logos.py` for the resort logos, and the home tile photos, in `public/logos/`
+   (git-ignored). Strip EXIF from photos first.
+6. `yarn check` until it passes: it names any TODO left from the template or a duplicate `cachePrefix`,
+   and warns about points without a calibration yet. Those ship on the raw model blend with a "Not
+   calibrated yet" label, and switch over when their file lands and the region is rebuilt and deployed.
+   Then `yarn build <atlas>/<id> && yarn serve <atlas>/<id>` and check every page.
 7. `yarn preview`: read the budget it prints. Then `yarn deploy` (this region's files, the atlas's landing
    page with its new tile, and the Lambda with the new module). Its data files are made the first time
    someone opens its pages.
