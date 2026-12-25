@@ -23,9 +23,9 @@ home/data/                 the home page's state outlines (us_states.json)
 core/                      everything shared
   config.ts                the config types (defineDomain, defineAtlas, defineRegion)
   forecast/                the snowfall engine (browser and server share it)
-  web/                     pages, styles, browser code, service worker, landing and home templates
+  web/                     pages, styles, browser code, service worker; sheet/ is the US and state map pages
   server/                  a region's API, its data files (made on request) and nightly job (one module per region in the Lambda)
-  build/                   site loader and checks, Vite build, landing and home builds, `yarn tool`
+  build/                   site loader and checks, Vite build, map sheets (sheet.ts, home.ts, landing.ts), `yarn tool`
   infra/                   the domain stack, deploy, CLI, request budget
   templates/region/        what `yarn new-region` copies
   tools/                   data tools: terrain, calibration, relief images (Python and Node)
@@ -42,6 +42,13 @@ atlases/<atlas>/           one state or area, at skieratlas.com/<atlas>/
 
 Sites are the domain's home page (`home`), an atlas's landing page (`colorado`) or a region
 (`colorado/north`). Regions are any shape: a region's `landing.bounds` places its tile on the atlas map.
+
+Each level opens on a map sheet with the same parts: a back link to the level above (none on the United
+States), the title, a map in a double-ruled frame with a link per place one level down, and a foot with
+links and sources. `core/build/sheet.ts` writes the head and foot of all three and the whole page for the
+United States and a state (`core/web/sheet/page.html`); `core/web/css/sheet.css` styles all three, and
+`core/web/src/look.js` is the light / dark theme every page shares. A region's sheet is
+`core/web/pages/index.html`, built by Vite with the rest of the region's app.
 Avalanche forecasts come from avalanche.org; each region lists its centers from most specific to most
 general, so a small center's zones take priority where it has them.
 
@@ -168,8 +175,7 @@ Config and data only: no infrastructure changes.
 3. Add it to `domain.config.ts` `atlases`. With two or more, `/` shows the home page: a relief map of the
    United States (`domain.config.ts` `home`: the lower 48, Alaska in an inset, drawn like a landing page)
    with every state outlined (`home/data/us_states.json`, from the Census Bureau by `yarn tool home
-   us_states.py`). The atlas's state (`state`) is highlighted there and opens it, and it gets a cartouche;
-   nothing else to do. Re-render the link preview with `yarn tool home og_image.py` if its subtitle names
+   us_states.py`). The atlas's state (`state`) is highlighted there and opens it; nothing else to do. Re-render the link preview with `yarn tool home og_image.py` if its subtitle names
    the states. The reliefs are `yarn tool home landing_relief.py` and `yarn tool home landing_relief.py AK`.
 4. Add its regions as above, then `yarn deploy`.
 

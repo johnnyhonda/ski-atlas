@@ -1,11 +1,9 @@
-// Shared by every page, loaded in <head> before the CSS paints (a classic script, not a module, so it
-// runs before first paint; the build fills in __COOKIE_DOMAIN__ and __CACHE_PREFIX__ from the config):
-// 1. the theme: light "paper", the landing page's map-sheet colours and the default, or dark; one
-//    setting per device, shared by the landing page and every region (one domain)
-// 2. stroke icons as inline SVG, so nothing depends on emoji or a remote icon font (the app runs offline)
-// 3. the tab bar (Snowfall, Backcountry, Accuracy) on every page with <body data-sec="...">
-// 4. a "No signal" bar when the phone goes offline
-// 5. what an image that fails to load does (data-fail), in place of inline onerror handlers, which the
+// Shared by a region's pages, inlined in <head> after look.js (the theme, which every page of the domain
+// shares) as a classic script, so it runs before first paint; the build fills in __CACHE_PREFIX__:
+// 1. stroke icons as inline SVG, so nothing depends on emoji or a remote icon font (the app runs offline)
+// 2. the tab bar (Snowfall, Backcountry, Accuracy) on every page with <body data-sec="...">
+// 3. a "No signal" bar when the phone goes offline
+// 4. what an image that fails to load does (data-fail), in place of inline onerror handlers, which the
 //    pages' security policy refuses (core/build/csp.ts)
 // The app shows numbers, not explanations: how each one is made, and its source, lives in the code
 // and the README.
@@ -21,46 +19,6 @@
     else if (how === 'cam') img.closest('.cam')?.classList.add('down');
     else if (how === 'initials') img.replaceWith(Object.assign(document.createElement('b'), { className: 'am-mono', textContent: img.dataset.initials || '' }));
   }, true);
-  // One setting for every site of the atlas: a cookie on its domain (skieratlas.com), read by the landing
-  // page and every region. Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for
-  // a cookie that's blocked, and holds older choices. ?look=dark|paper (from a region's old address, whose
-  // cookie this domain can't read) sets it.
-  const KEY = 'nca.look';
-  const SHARED = '__COOKIE_DOMAIN__';
-  const DOMAIN = location.hostname === SHARED || location.hostname.endsWith(`.${SHARED}`) ? SHARED : '';
-  const get = () => {
-    const m = document.cookie.match(/(?:^|;\s*)nca_look=(dark|paper)/);
-    if (m) return m[1];
-    try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'paper'; } catch { return 'paper'; }
-  };
-  const save = t => {
-    document.cookie = `nca_look=${t}; Path=/; Max-Age=31536000; SameSite=Lax${DOMAIN ? `; Domain=${DOMAIN}; Secure` : ''}`;
-    try { localStorage.setItem(KEY, t); } catch { /* blocked: the cookie carries it */ }
-  };
-  let shown = null;
-  const handed = /[?&]look=(dark|paper)(?:&|$)/.exec(location.search);
-  if (handed) {
-    save(handed[1]);
-    const rest = location.search.slice(1).split('&').filter(p => !p.startsWith('look=')).join('&');
-    try { history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash); } catch { /* keep the address */ }
-  }
-  const apply = t => {
-    shown = t;
-    const root = document.documentElement;
-    if (t === 'dark') delete root.dataset.theme; else root.dataset.theme = 'paper';
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = t === 'dark' ? '#05080d' : '#f3e8cc';
-    document.querySelectorAll('[data-theme-toggle]').forEach(b => {
-      b.setAttribute('aria-pressed', String(t === 'dark'));
-      b.title = t === 'dark' ? 'Switch to light' : 'Switch to dark';
-      // a menu row (the map's menu) also says which theme is on; elsewhere it's an icon button
-      b.innerHTML = b.dataset.themeToggle === 'row'
-        ? `<i>${ICON[t === 'dark' ? 'moon' : 'sun']}</i><span>Theme</span><em>${t === 'dark' ? 'Dark' : 'Light'}</em>`
-        : ICON[t === 'dark' ? 'sun' : 'moon'];
-    });
-    document.dispatchEvent(new CustomEvent('themechange', { detail: t }));
-  };
-
   const P = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = window.ICON = {
     back: P('<path d="M15 18l-6-6 6-6"/>'),
@@ -116,32 +74,7 @@
     rain: P('<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 2A3 3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>'),
   };
 
-  apply(get());
-  // A page can come back without loading again: Back / Forward (and the tab bar and back arrows, which step
-  // back through history) restore it from the browser's cache as it was, and a tab left open in the
-  // background keeps the theme it had. Each time a page is shown again, it catches up with the setting.
-  // pagereveal fires before the restored page is drawn (Chrome 123+, Safari 18.2+); pageshow is the fallback.
-  const sync = () => { const t = get(); if (t !== shown) apply(t); };
-  addEventListener('pagereveal', sync);
-  addEventListener('pageshow', sync);
-  addEventListener('focus', sync);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   document.addEventListener('DOMContentLoaded', () => {
-    apply(get());
-    document.addEventListener('click', e => {
-      const b = e.target.closest('[data-theme-toggle]');
-      if (!b) return;
-      const next = get() === 'dark' ? 'paper' : 'dark';
-      save(next);
-      // a quick cross-fade between the two themes where the browser can, else a plain switch
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (document.startViewTransition && !still) {
-        const root = document.documentElement;
-        root.classList.add('theme-fade');
-        document.startViewTransition(() => apply(next)).finished.finally(() => root.classList.remove('theme-fade'));
-      }
-      else apply(next);
-    });
     // static icons written as <i data-icon="name"></i> in the HTML
     document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICON[el.dataset.icon] || ''; });
     // Bars stuck under the top bar (the forecast's jump nav) follow its real height, which grows

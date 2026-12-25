@@ -14,7 +14,6 @@ export function siteJson(site: Site): string {
   // the home page's map tools (landing_relief.py, og_image.py) see it as an atlas whose landing page is the
   // home page: domain.config.ts home, the atlases' places, files in home/public
   if (site.kind === "home") {
-    if (!site.domain.home) throw new Error("domain.config.ts has no home map: tools run for an atlas or a region");
     const json = {
       id: site.id, kind: site.kind,
       atlas: { id: site.id, name: site.domain.name, place: site.atlases.map(a => a.atlas.place).join(", "), landing: site.domain.home, bounds: site.domain.home.relief.bounds },

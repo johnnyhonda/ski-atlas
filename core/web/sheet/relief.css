@@ -1,0 +1,54 @@
+/* A map sheet with a shaded-relief map (the United States and each state; on sheet.css): one image under
+   the whole map, scaled to the map's height and cropped only from the sides, with a dot per forecast point
+   and, on a state's sheet, a tile per region placed over the part of the map its bounds cover
+   (core/build/landing.ts). The page sets --ratio (the relief's height / width) and --phone-focus-x. */
+.sheet {
+  --map-h: max(calc(var(--frame-w) * var(--ratio)), 78svh);
+  --focus-x: 0.3;                         /* where a cropped map keeps its centre: the mountains */
+}
+.sheet .map { height: var(--map-h); }
+.relief {
+  position: absolute; top: 0; height: 100%;
+  width: calc(var(--map-h) / var(--ratio));
+  left: calc((100% - var(--map-h) / var(--ratio)) * var(--focus-x));
+}
+.relief img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.dots i {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+  background: var(--dot); border: 1.5px solid var(--dot-edge); box-shadow: 0 0 0 1px var(--dot-halo);
+}
+/* dark: the relief in grey, toned night blue, with the dots and tiles above the toning */
+:root:not([data-theme="paper"]) .relief img { filter: grayscale(1) brightness(.62) contrast(1.15); }
+:root:not([data-theme="paper"]) .relief::after { content: ""; position: absolute; inset: 0; background: #1b4b7e; mix-blend-mode: color; pointer-events: none; }
+:root:not([data-theme="paper"]) .dots { position: absolute; inset: 0; z-index: 1; }
+:root:not([data-theme="paper"]) .sheet .tile { z-index: 2; }
+
+/* a region's tile: a band across the map, or a box beside others (a patchwork) */
+.sheet .tile {
+  position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: flex-end;
+  padding: 0 clamp(10px, 4%, 56px); border-top: 1px solid var(--tile-line);
+}
+.sheet .tile.top { border-top: 0; }
+.sheet .tile:active .cartouche { transform: none; }
+/* tiles side by side: a rule between them, and on phones, where the map is cropped, each cartouche sits
+   on the side of its tile nearest the part kept in view */
+.sheet .tile.side { border-left: 1px solid var(--tile-line); }
+.sheet .tile.toward-e .cartouche, .sheet .tile.toward-w .cartouche { max-width: min(380px, 86%); }
+
+/* phones: the map is cropped to the mountains, so the cartouches sit low-left and drop the long lists */
+@media (max-width: 640px) {
+  .sheet { --focus-x: var(--phone-focus-x); }   /* the part of the map kept in view (landing.phoneFocusX) */
+  .sheet .tile { justify-content: flex-start; align-items: flex-end; padding: 8px; }
+  .sheet .cartouche { max-width: 72%; padding: .45em .65em .5em; gap: .12em; background: var(--cart-sm); }
+  .sheet .tile-title { font-size: 17px; }
+  .sheet .places { font-size: 12px; }
+  .sheet .places.bc { display: none; }
+  .sheet .tile.short .places:not(.bc) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .sheet .go { font-size: 10.5px; }
+  .sheet .tile.toward-e { justify-content: flex-end; }
+  .sheet .tile.toward-w { justify-content: flex-start; }
+  /* a short tile beside another has room for its name and link only */
+  .sheet .tile.short.toward-e .places, .sheet .tile.short.toward-w .places { display: none; }
+  .sheet .tile.short.toward-e .tile-title, .sheet .tile.short.toward-w .tile-title { font-size: 14px; letter-spacing: .12em; }
+  .sheet .tile.short.toward-e .go, .sheet .tile.short.toward-w .go { font-size: 10px; letter-spacing: .04em; }
+}

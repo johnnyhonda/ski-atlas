@@ -1,7 +1,7 @@
 // The Vite plugin that turns core/web into one region's site:
 // - virtual:site: the region's config (atlas + region) for the browser code
 // - the page templates' {{TOKENS}} and <!--if:videos--> blocks, filled from the config
-// - theme.js inlined into each page's <head> (it must run before first paint), with the atlas's
+// - look.js and theme.js inlined into each page's <head> (they must run before first paint), with the
 //   atlas's domain (for the theme cookie) and the region's cache prefix filled in
 // - sw.js written next to the pages with the list of files to keep offline
 import * as fs from "node:fs";
@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { transformSync } from "esbuild";
 import type { Plugin } from "vite";
 import type { RegionSite } from "./site.ts";
+import { TAGLINE, sheetFoot, sheetHead } from "./sheet.ts";
 import { coreDir } from "./site.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -41,11 +42,17 @@ export function fillTemplate(html: string, tokens: Record<string, string>, flags
   });
 }
 
+/** look.js (the theme every page of the domain shares) and theme.js (a region's icons, tab bar, offline
+ * bar and offline copy), inlined together at the top of each region page's <head> */
 export function themeScript(site: RegionSite, minify: boolean) {
-  const src = fs.readFileSync(path.join(coreDir, "web", "src", "theme.js"), "utf8")
-    // every site shares the domain (skieratlas.com), and with it the theme cookie
-    .replaceAll("__COOKIE_DOMAIN__", site.config.atlas.domain)
+  const src = (lookScript(site.config.atlas.domain, false) + "\n" + fs.readFileSync(path.join(coreDir, "web", "src", "theme.js"), "utf8"))
     .replaceAll("__CACHE_PREFIX__", site.config.region.cachePrefix);
+  return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
+}
+
+/** look.js for a domain: the theme, with its cookie on that domain (shared by every site on it) */
+export function lookScript(domain: string, minify: boolean) {
+  const src = fs.readFileSync(path.join(coreDir, "web", "src", "look.js"), "utf8").replaceAll("__COOKIE_DOMAIN__", domain);
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
 }
 
@@ -100,7 +107,11 @@ export function atlasPlugin(site: RegionSite, { dev = false } = {}): Plugin {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        html = fillTemplate(html, tokens, flags);
+        html = fillTemplate(html, tokens, flags)
+          // a region's map sheet: the head and foot every level's sheet has (sheet.ts)
+          .replace("<!--sheet-head-->", () => sheetHead(tokens.SITE_NAME, TAGLINE, { href: tokens.ATLAS_URL, label: `All ${tokens.ATLAS_PLACE} regions` }))
+          .replace("<!--sheet-foot-->", () => sheetFoot(`<a href="scorecard">Forecast accuracy</a> · <a href="${esc(tokens.ATLAS_URL)}">${esc(tokens.ATLAS_NAME)}</a>`,
+            "Shaded relief rendered from USGS 3DEP elevation (AWS Terrain Tiles)."));
         return html.replace('<script src="theme.js"></script>', `<script>${themeScript(site, !dev)}</script>`);
       },
     },

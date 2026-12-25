@@ -65,9 +65,8 @@ export interface DomainConfig {
   atlases: string[];
   /** The home page's map (shown at / once there's more than one atlas): a relief of the country, rendered by
    * core/tools/landing_relief.py into home/public, with every state drawn from home/data/us_states.json
-   * (core/tools/us_states.py) and each atlas's state (AtlasConfig.state) opening its atlas. Without it the
-   * home page is a plain list. */
-  home?: HomeConfig;
+   * (core/tools/us_states.py) and each atlas's state (AtlasConfig.state) opening its atlas. */
+  home: HomeConfig;
   /** How long fetched data stays fresh. Data files are made when someone asks for one after it expires
    * (core/server/files.js), so these set the most each source is asked per point, and nobody looking
    * means no requests at all. */

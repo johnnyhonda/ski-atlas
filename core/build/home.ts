@@ -1,19 +1,17 @@
-// Builds the domain's home page into .build/home/dist: a shaded-relief map of the United States (domain.config.ts
-// home: the lower 48, and Alaska in an inset) in the atlases' landing-page style, with every state drawn from
+// Builds the domain's home page into .build/home/dist: the United States' map sheet (sheet.ts), a shaded-relief
+// map (domain.config.ts home: the lower 48, and Alaska in an inset) with every state drawn from
 // home/data/us_states.json. A state with an atlas (AtlasConfig.state) is highlighted and opens it; any other
 // shows its name and that it isn't covered yet. A dot marks each forecast point. There are no cards over the
-// map: once the West is filled in they would cover the states. Without a home map it's a plain list of cards.
-// It's served at / once the domain has more than one atlas (with one, / goes straight to it), and for any
-// address that doesn't exist, so its own files are asked for from the root (/img/...).
+// map: once the West is filled in they would cover the states. It's served at / once the domain has more
+// than one atlas (with one, / goes straight to it), and for any address that doesn't exist, so its own
+// files are asked for from the root (/img/...).
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { BBox, HomeConfig, Relief } from "../config.ts";
+import type { BBox, Relief } from "../config.ts";
 import { placer, regionMarkers } from "./landing.ts";
-import { type HomeSite, coreDir, homeDir } from "./site.ts";
-import { fillTemplate } from "./vite-plugin.ts";
+import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
+import { type HomeSite, homeDir } from "./site.ts";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const r = (v: number, d: number) => String(Math.round(v * 10 ** d) / 10 ** d);
 
 /** "Colorado and Utah", "Colorado, Montana and Utah" */
 export const placesOf = (places: string[]) => places.length < 2 ? places.join("") : `${places.slice(0, -1).join(", ")} and ${places.at(-1)}`;
@@ -59,19 +57,9 @@ ${shapes}
       </div>`;
 }
 
+/** The domain's home page, the United States' map sheet (sheet.ts) */
 export function homeHtml(site: HomeSite): string {
-  const { domain } = site;
-  if (domain.home) return usMapHtml(site, domain.home);
-  const cards = site.atlases.map(({ atlas }) => `    <a class="atlas" href="/${atlas.id}/" style="background-image:url('/${atlas.id}/${atlas.landing.relief.image}')">
-      <span><b>${esc(atlas.place)}</b><small>${esc(atlas.regions.length === 1 ? "1 region" : `${atlas.regions.length} regions`)}</small></span>
-    </a>`).join("\n");
-  const template = fs.readFileSync(path.join(coreDir, "web", "home", "index.html"), "utf8").replace("{{ATLASES}}", "@@ATLASES@@");
-  return fillTemplate(template, { NAME: domain.name, DESCRIPTION: domain.description, DOMAIN: domain.domain, REPO: domain.repo }, {})
-    .replace("@@ATLASES@@", cards);
-}
-
-function usMapHtml(site: HomeSite, home: HomeConfig): string {
-  const { domain } = site;
+  const { domain } = site, { home } = domain;
   const statesFile = path.join(homeDir, "data", "us_states.json");
   if (!fs.existsSync(statesFile)) throw new Error("no home/data/us_states.json: yarn tool home us_states.py");
   const states: State[] = JSON.parse(fs.readFileSync(statesFile, "utf8")).states;
@@ -83,42 +71,29 @@ function usMapHtml(site: HomeSite, home: HomeConfig): string {
   const inInset = new Set((home.insets || []).map(i => i.state));
   const { x, y } = placer(home.relief.bounds);
   const dots = site.atlases.flatMap(({ atlasDir, regions }) => regions.flatMap(region => regionMarkers(region, path.join(atlasDir, "regions", region.id))))
-    .map(m => `          <i style="left:${r(x(m.lon), 2)}%;top:${r(y(m.lat), 2)}%" title="${esc(m.name)}"></i>`).join("\n");
+    .map(m => `          <i style="left:${round(x(m.lon), 2)}%;top:${round(y(m.lat), 2)}%" title="${esc(m.name)}"></i>`).join("\n");
   const main = reliefMap(home.relief, `/${home.relief.image}`, states.filter(s => !inInset.has(s.id)), links, dots);
-  const insets = (home.insets || []).map(i => `      <div class="inset" style="--inset-w:${r(i.width * 100, 2)}%;--inset-ratio:${r(i.relief.height / i.relief.width, 5)}">
+  const insets = (home.insets || []).map(i => `      <div class="inset" style="--inset-w:${round(i.width * 100, 2)}%;--inset-ratio:${round(i.relief.height / i.relief.width, 5)}">
 ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state), links, "").replace(/^/gm, "  ")}
       </div>`).join("\n");
-
-  // the landing page's head (theme switch, palette and frame styles), with the US map's own styles
-  // and body
-  const template = fs.readFileSync(path.join(coreDir, "web", "landing", "index.html"), "utf8");
-  const headEnd = template.indexOf("</style>");
-  const css = fs.readFileSync(path.join(coreDir, "web", "home", "us.css"), "utf8");
-  const body = fs.readFileSync(path.join(coreDir, "web", "home", "us.html"), "utf8");
-  const page = template.slice(0, headEnd) + css + "</style>\n</head>\n" + body;
-  const raw: Record<string, string> = { MAP: main, INSETS: insets };
-  const html = fillTemplate(page.replace(/\{\{(MAP|INSETS)\}\}/g, "@@$1@@"), {
-    ATLAS_NAME: domain.name,
-    ATLAS_PLACE: "the United States",
-    ATLAS_DOMAIN: domain.domain,
-    ATLAS_URL_BASE: `https://${domain.domain}`,
-    DESCRIPTION: domain.description,
-    CHOOSE: home.choose,
-    RELIEF_IMAGE: `/${home.relief.image}`,
-    RELIEF_W: String(home.relief.width),
-    RELIEF_H: String(home.relief.height),
-    RELIEF_RATIO: r(home.relief.height / home.relief.width, 5),
-    PHONE_FOCUS_X: String(home.phoneFocusX),
-    PLACES: placesOf(site.atlases.map(a => a.atlas.place)),
-    REPO: domain.repo,
-  }, { SIDE_TILES: false });
-  return html.replace(/@@(MAP|INSETS)@@/g, (_, k: string) => raw[k]);
+  return reliefSheetHtml({
+    title: domain.name, place: "the United States", url: `https://${domain.domain}`,
+    description: domain.description,
+    sub: `${TAGLINE}. ${home.choose}`,
+    domain: domain.domain,
+    relief: home.relief, reliefSrc: `/${home.relief.image}`, phoneFocusX: home.phoneFocusX,
+    bodyClass: "us", navLabel: "States",
+    map: `${main}\n${insets}\n      <p class="hint" aria-live="polite" hidden></p>`,
+    foot: sheetFoot(`<a href="${esc(domain.repo)}">Source</a>`,
+      `Shaded relief rendered from USGS 3DEP and global elevation (AWS Terrain Tiles); state outlines from the US Census Bureau's cartographic boundary files. ${placesOf(site.atlases.map(a => a.atlas.place))} so far.`),
+    css: "us.css", script: "us.js",
+  });
 }
 
 export function buildHome(site: HomeSite) {
   fs.rmSync(site.outDir, { recursive: true, force: true });
   fs.mkdirSync(site.outDir, { recursive: true });
   const pub = path.join(homeDir, "public");
-  if (site.domain.home && fs.existsSync(pub)) fs.cpSync(pub, site.outDir, { recursive: true, filter: src => path.basename(src) !== ".DS_Store" });
+  if (fs.existsSync(pub)) fs.cpSync(pub, site.outDir, { recursive: true, filter: src => path.basename(src) !== ".DS_Store" });
   fs.writeFileSync(path.join(site.outDir, "index.html"), homeHtml(site));
 }

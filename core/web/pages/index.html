@@ -25,16 +25,11 @@
   <style>@view-transition{navigation:auto}</style>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/sheet.css">
   <link rel="stylesheet" href="../css/home.css">
 </head>
-<body class="page home paper">
-  <header class="sheet-head">
-    <a class="up" href="{{ATLAS_URL}}"><i class="up-icon" data-icon="back" aria-hidden="true"></i><span class="up-arrow" aria-hidden="true">← </span>All {{ATLAS_PLACE}} regions</a>
-    <button class="icon-btn look" data-theme-toggle aria-label="Dark mode"></button>
-    <h1>{{SITE_NAME}}</h1>
-    <p class="sub">Snowfall forecasts, avalanche conditions &amp; backcountry terrain</p>
-    <span class="scale" aria-hidden="true"></span>
-  </header>
+<body class="page home sheet">
+<!--sheet-head-->
   <main class="frame">
     <nav class="map" aria-label="Sections">
       <picture class="topo" aria-hidden="true"><source media="(max-width: 819px), (max-aspect-ratio: 4/3)" srcset="img/home-topo-tall.webp"><img src="img/home-topo.webp" alt="" decoding="async" fetchpriority="high"></picture>
@@ -54,9 +49,6 @@
       </a>
     </nav>
   </main>
-  <footer class="sheet-foot">
-    <a href="scorecard">Forecast accuracy</a> · <a href="{{ATLAS_URL}}">{{ATLAS_NAME}}</a>
-    <span>Shaded relief rendered from USGS 3DEP elevation (AWS Terrain Tiles).</span>
-  </footer>
+<!--sheet-foot-->
 </body>
 </html>
