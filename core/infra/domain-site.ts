@@ -109,7 +109,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 { Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject"], Resource: ["kv/*", "cache/*", "public/*"].map(p => pulumi.interpolate`${data.arn}/${p}`) },
                 // a data file's remake lock is deleted when the remake succeeds (lambda-handler.mjs)
                 { Effect: "Allow", Action: "s3:DeleteObject", Resource: pulumi.interpolate`${data.arn}/cache/*` },
-                { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*"] } } },
+                // listing is also what makes S3 answer a read of a missing object with "no such key" rather than
+                // "access denied": a data file that doesn't exist yet (public/) is then made, not an error
+                { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*", "public/*"] } } },
                 // a data file's remake runs separately, so the visitor gets the old copy without waiting
                 { Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${domain.aws.accountId}:function:${fnName}` },
             ],
