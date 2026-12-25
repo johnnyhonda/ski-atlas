@@ -109,7 +109,8 @@ commits and deploys. The app, its design and its engineering ship without them.
   `<id>_calibration.json` lands, commit it on its own, rebuild and deploy: the point switches over with no
   other change. Never stand in a neighbouring point's calibration (the owner's call, not approved).
 - Before deploying: `yarn check && yarn typecheck && yarn test`, `yarn build all`, `yarn budget` (the high
-  end must stay under the Open-Meteo cap), then serve the built pages and load home, the state, each region,
+  end may exceed the Open-Meteo cap: the cap protects the free tier, and the budget prints the share of the
+  worst case it covers; the owner accepted this with Wyoming, and a paid plan may come later), then serve the built pages and load home, the state, each region,
   a forecast, resorts, backcountry and scorecard in a headless browser with the CSP on: no violations, no
   page errors. Screenshot the new pages for the owner.
 - `yarn preview`, push, then the owner approves `yarn deploy`. Afterwards check the live pages, and the first
@@ -151,3 +152,30 @@ only, in the precipitation request; one temperature computation per SNOTEL stati
 cache (`calib_fetch.py`); shipping a point uncalibrated, labelled; `yarn setup-region`; the logo tool
 (`logos.py`). Not built: sharing the precipitation part between points in the same model grid cells. No two
 points so far had the same precipitation data, so it would save nothing yet.
+
+## Lessons from Wyoming (2026-12-25)
+
+Wyoming (two regions, 13 points) went from an empty atlas to built, tested and screenshotted in about an hour,
+with every calibration landed: the queue took about 12 minutes for all 13 points and never blocked anything.
+
+- **Settled up front, nothing flip-flopped**: regions = the two avalanche centers, ship uncalibrated, the
+  budget over the cap accepted. Keep doing this.
+- **`yarn new-region` doesn't give a region everything it needs.** Before `yarn setup-region`, add by hand
+  (copy a Utah region's and rename): `public/badge.svg` and `public/manifest.webmanifest` (the region's
+  name), `public/data/avalanche_paths.geojson` (empty with a note, unless a sourced path layer exists) and
+  `public/data/avalanche_zones.geojson` (the offline snapshot of the center's map-layer zones); for a new
+  state also `atlases/<id>/public/icon-*.png` and `atlases/<id>/data/avalanche_deaths.json` (empty with a
+  note). terrain.py stops without the paths and deaths files. Worth folding into the template and scaffold.
+- **Many ski areas have no ridgetop wind station.** A point's wind is its nearest station's only within 50 km
+  (`core/server/index.js` WIND_MAX_KM), else none. The first station is the primary's wind correction, so
+  pick a primary with a close SNOTEL *and* a close wind station (Wyoming east's is Hogadon for that reason).
+- **Not every resort has an OpenStreetMap outline or published base and peak.** Pine Creek's point is on its
+  chairlift at mid height; Meadowlark's and Hogadon's at the middle of the ground inside their outline. Say
+  which in resorts.json `sources.point`, and leave `base_ft`/`peak_ft` null where no source gives them (the
+  app doesn't use them).
+- **Some resort sites refuse automated readers** (Snow King, White Pine, Antelope Butte gave 403s). Don't get
+  around it: leave the value out or use a named secondary source, and list it for the owner.
+- **Wide states crop hard on phones**: the phone map shows about a fifth of Wyoming's width, so
+  `phoneFocusX` has to keep the line between regions in view or a cartouche falls off the screen. Screenshot
+  phone and desktop after each `landing.cards` change; an exact `{x, y}` spot falls back to its compass
+  quarter on phones.
