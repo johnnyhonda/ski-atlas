@@ -112,7 +112,9 @@ export function landingHtml(site: LandingSite): string {
     const [w, s, e, n] = region.landing.bounds;
     const left = Math.max(0, x(w)), right = Math.min(100, x(e)), top = Math.max(0, y(n)), bottom = Math.min(100, y(s));
     const fullWidth = left < 0.05 && right > 99.95;
-    const style = `${fullWidth ? "" : `left:${round(left, 3)}%;width:${round(right - left, 3)}%;`}top:${round(top, 3)}%;height:${round(bottom - top, 3)}%`;
+    // a tile beside others gives its west and east edges as fractions of the relief (--l, --r): relief.css
+    // places it over the relief as cropped, so it meets the regions' line on phones too
+    const style = `${fullWidth ? "" : `--l:${round(left / 100, 5)};--r:${round(right / 100, 5)};`}top:${round(top, 3)}%;height:${round(bottom - top, 3)}%`;
     // classes: edges with no border, and short tiles whose phone cartouche keeps one line of places; tiles
     // side by side get a rule on their west edge and, on phones, a cartouche toward the part of the map kept
     // in view (landing.phoneFocusX)
@@ -123,7 +125,7 @@ export function landingHtml(site: LandingSite): string {
     // an exact spot falls back to its compass quarter on phones
     const spot: CardSpot = at ? `${at.y < 0.34 ? "n" : at.y > 0.66 ? "s" : ""}${at.x < 0.5 ? "w" : "e"}` as CardSpot : place as CardSpot;
     const west = fullWidth && spot.endsWith("w");
-    const cls = ["tile", region.id, ...(at ? ["card-at"] : []), ...(west ? ["card-w"] : []), ...(spot.startsWith("n") ? ["card-n"] : spot.startsWith("s") ? ["card-s"] : []), ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
+    const cls = ["tile", region.id, ...(fullWidth ? [] : ["part"]), ...(at ? ["card-at"] : []), ...(west ? ["card-w"] : []), ...(spot.startsWith("n") ? ["card-n"] : spot.startsWith("s") ? ["card-s"] : []), ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
     // a cartouche set against the east side stays inside the state (Utah's north band ends at Wyoming)
     const inset = west ? 0 : Math.max(0, right - eastEdge(shape.rings, relief.bounds, top, bottom));
     const style2 = (inset > 0.5 && !at ? `${style};--inset-e:${round(inset, 2)}%` : style) + (at ? `;--cx:${at.x};--cy:${at.y}` : "");   // padding %: of the map's width

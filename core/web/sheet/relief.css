@@ -48,6 +48,14 @@
   /* --inset-e: how much of the band's east end lies outside the state, so its cartouche stays inside */
   padding-right: calc(clamp(10px, 4%, 56px) + var(--inset-e, 0%));
 }
+/* a tile beside others (.part): its edges --l, --r (0-1 across the relief) over the relief as it is cropped
+   and shifted (--focus-x), cut to the part of the map in view, so its cartouche stays inside its region */
+.sheet .tile.part {
+  --relief-w: calc(var(--map-h) / var(--ratio));
+  --relief-x: calc((100% - var(--relief-w)) * var(--focus-x));
+  left: max(0%, calc(var(--relief-x) + var(--l) * var(--relief-w)));
+  right: max(0%, calc(100% - var(--relief-x) - var(--r) * var(--relief-w)));
+}
 /* where a cartouche sits in its tile (landing.cards): west, and at the top or bottom, rather than east and
    in the middle */
 .sheet .tile.card-w { justify-content: flex-start; padding-right: clamp(10px, 4%, 56px); }
