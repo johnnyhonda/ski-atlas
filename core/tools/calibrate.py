@@ -14,14 +14,20 @@ past 700 mb wind direction from Open-Meteo's archived short-range GFS. Wind can'
 here (SNOTELs don't measure wind); for the primary resort the nightly run learns it from its ridgetop station instead.
 Writes data/<resort>_calibration.json.
 
+Downloads go through calib_fetch.py: Open-Meteo archive replies are kept on disk for good
+(.build/cache/calibration), and Open-Meteo requests are paced under its free limits, shared with every other
+calibration running on this machine. Points that share a SNOTEL station share its temperature computation
+(kept beside the downloads), so the second one fetches nothing for it.
+
 Run: yarn tool <region> calibrate.py [resort id]    (default: the region's primary resort)
 """
-import hashlib, json, math, os, sys, time, urllib.request, datetime as dt, pathlib
+import json, math, os, sys, datetime as dt, pathlib
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # core/tools, which -I leaves off the path
-from atlas_site import ATLAS, PUBLIC, REGION, UA  # noqa: E402
+from atlas_site import ATLAS, PUBLIC, REGION  # noqa: E402
+from calib_fetch import STATS, derived, get  # noqa: E402
 
 ROOT = PUBLIC                  # data/resorts.json, data/<resort>_calibration.json
 RESORT = next(r for r in json.loads((ROOT / 'data' / 'resorts.json').read_text())['resorts']
@@ -44,25 +50,6 @@ _winter = dt.datetime(2025, 1, 15, 12, tzinfo=ZoneInfo(RESORT.get('tz') or ATLAS
 ZONE, STD = _winter.tzname(), _winter.utcoffset()
 TEMP_START = dt.date(2024, 3, 1)  # Previous Runs archive start, near enough
 SHRINK_DAYS = 15              # a direction needs about this many wet days before its multiplier counts fully
-
-
-def get(url, tries=5):
-    # CAL_CACHE=<dir> keeps each reply on disk, so trial fits rerun without refetching
-    cache = os.environ.get('CAL_CACHE') and pathlib.Path(os.environ['CAL_CACHE']) / (hashlib.sha1(url.encode()).hexdigest() + '.json')
-    if cache and cache.exists():
-        return json.loads(cache.read_text())
-    for k in range(tries):
-        try:
-            req = urllib.request.Request(url, headers=UA)
-            with urllib.request.urlopen(req, timeout=300) as r:
-                j = json.load(r)
-            if cache:
-                cache.parent.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(j))
-            return j
-        except Exception:
-            if k == tries - 1:
-                raise
-            time.sleep(5 * (k + 1))
 
 
 def snotel(element, duration, start, end):
@@ -192,47 +179,60 @@ for m in MODELS:
         direction_detail[m][s] = {'raw': round(raw, 3), 'wet_days': round(wet), 'observed_in': round(o / 3, 2)}
 
 # ---------- temperature ----------
-# Every month in the archive, in ~2-month chunks (USDA's hourly endpoint errors on long ranges)
-temp_err = {m: defaultdict(list) for m in MODELS}   # (month, 3-hour block) -> observed − forecast
-# Storm hours (the model has 0.01"+ that hour), November to April: the sensor reads closer to the
-# models while it snows than on clear nights, and those are the hours that decide rain or snow
-wet_err = {m: [] for m in MODELS}                     # (month, block, observed − forecast)
-WET_MONTHS = {11, 12, 1, 2, 3, 4}
+# It depends only on the SNOTEL station (and the dates), so points that share a station share one
+# computation: the first one keeps it beside the downloads (calib_fetch.derived), the others read it.
 # Leave out the last 45 days: the rolling correction covers recent weeks, and it keeps the scorecard's
 # reconstructed days (tools/backfill_scorecard.mjs) out of the data they're tested against
-a, last = TEMP_START, dt.date.today() - dt.timedelta(days=45)
-while a <= last:
-    b = min(a + dt.timedelta(days=60), last)
-    tobs = observed_temps(a.isoformat(), b.isoformat())
-    h = previous_runs(ST_LAT, ST_LON, ST_ELEV_M, 'temperature_2m', a.isoformat(), b.isoformat(), '&temperature_unit=fahrenheit')
-    hp = get('https://previous-runs-api.open-meteo.com/v1/forecast'
-             f'?latitude={ST_LAT}&longitude={ST_LON}&elevation={ST_ELEV_M}&start_date={a}&end_date={b}'
-             f'&hourly=precipitation_previous_day1&models={",".join(MODELS)}&precipitation_unit=inch&timezone=GMT')['hourly']
-    for i, t in enumerate(h['time']):
-        o = tobs.get(t)
-        if o is None:
-            continue
-        local = dt.datetime.fromisoformat(t) + STD
-        for m in MODELS:
-            f = h[f'temperature_2m_previous_day1_{m}'][i]
-            if f is not None:
-                temp_err[m][(local.month, local.hour // 3)].append(o - f)
-                p = hp[f'precipitation_previous_day1_{m}'][i]
-                if p is not None and p >= 0.01 and local.month in WET_MONTHS:
-                    wet_err[m].append((local.month, local.hour // 3, o - f))
-    a = b + dt.timedelta(days=1)
-print('temperature done')
-temp_bias, temp_mae = {}, {}
-for m in MODELS:
-    temp_bias[m] = {str(mo): [round(sum(e) / len(e), 2) if (e := temp_err[m][(mo, blk)]) else 0.0 for blk in range(8)] for mo in range(1, 13)}
-    allE = [x for e in temp_err[m].values() for x in e]
-    after = [x - temp_bias[m][str(mo)][blk] for (mo, blk), e in temp_err[m].items() for x in e]
-    temp_mae[m] = {'before': round(sum(map(abs, allE)) / len(allE), 2), 'after': round(sum(map(abs, after)) / len(after), 2), 'hours': len(allE)}
-# What's left after the month table in storm hours: added on top of it whenever the model has precipitation
-wet_adjust = {}
-for m in MODELS:
-    left = [e - temp_bias[m][str(mo)][blk] for mo, blk, e in wet_err[m]]
-    wet_adjust[m] = {'adjust': round(sum(left) / len(left), 2) if len(left) >= 50 else 0.0, 'hours': len(left)}
+TEMP_LAST = dt.date.today() - dt.timedelta(days=45)
+
+
+def temperature():
+    """Every month in the archive, in ~2-month chunks (USDA's hourly endpoint errors on long ranges)."""
+    temp_err = {m: defaultdict(list) for m in MODELS}   # (month, 3-hour block) -> observed − forecast
+    # Storm hours (the model has 0.01"+ that hour), November to April: the sensor reads closer to the
+    # models while it snows than on clear nights, and those are the hours that decide rain or snow
+    wet_err = {m: [] for m in MODELS}                     # (month, block, observed − forecast)
+    WET_MONTHS = {11, 12, 1, 2, 3, 4}
+    a, last = TEMP_START, TEMP_LAST
+    while a <= last:
+        b = min(a + dt.timedelta(days=60), last)
+        tobs = observed_temps(a.isoformat(), b.isoformat())
+        # 1-day-ahead temperature and precipitation (to mark storm hours) in one request: no other lead is used
+        h = hp = get('https://previous-runs-api.open-meteo.com/v1/forecast'
+                     f'?latitude={ST_LAT}&longitude={ST_LON}&elevation={ST_ELEV_M}&start_date={a}&end_date={b}'
+                     f'&hourly=temperature_2m_previous_day1,precipitation_previous_day1&models={",".join(MODELS)}'
+                     '&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=GMT')['hourly']
+        for i, t in enumerate(h['time']):
+            o = tobs.get(t)
+            if o is None:
+                continue
+            local = dt.datetime.fromisoformat(t) + STD
+            for m in MODELS:
+                f = h[f'temperature_2m_previous_day1_{m}'][i]
+                if f is not None:
+                    temp_err[m][(local.month, local.hour // 3)].append(o - f)
+                    p = hp[f'precipitation_previous_day1_{m}'][i]
+                    if p is not None and p >= 0.01 and local.month in WET_MONTHS:
+                        wet_err[m].append((local.month, local.hour // 3, o - f))
+        a = b + dt.timedelta(days=1)
+    print('temperature done')
+    temp_bias, temp_mae = {}, {}
+    for m in MODELS:
+        temp_bias[m] = {str(mo): [round(sum(e) / len(e), 2) if (e := temp_err[m][(mo, blk)]) else 0.0 for blk in range(8)] for mo in range(1, 13)}
+        allE = [x for e in temp_err[m].values() for x in e]
+        after = [x - temp_bias[m][str(mo)][blk] for (mo, blk), e in temp_err[m].items() for x in e]
+        temp_mae[m] = {'before': round(sum(map(abs, allE)) / len(allE), 2), 'after': round(sum(map(abs, after)) / len(after), 2), 'hours': len(allE)}
+    # What's left after the month table in storm hours: added on top of it whenever the model has precipitation
+    wet_adjust = {}
+    for m in MODELS:
+        left = [e - temp_bias[m][str(mo)][blk] for mo, blk, e in wet_err[m]]
+        wet_adjust[m] = {'adjust': round(sum(left) / len(left), 2) if len(left) >= 50 else 0.0, 'hours': len(left)}
+    return temp_bias, temp_mae, wet_adjust
+
+
+TEMP_KEY = {'station': STATION, 'at': [ST_LAT, ST_LON, ST_ELEV_M], 'models': MODELS, 'from': TEMP_START.isoformat(),
+            'to': TEMP_LAST.isoformat(), 'std_offset_s': STD.total_seconds()}
+temp_bias, temp_mae, wet_adjust = derived('temperature', TEMP_KEY, temperature)
 
 out = {
     'what': f"How each model misses at {RESORT['name']}, per lead day (forecast made N days ahead).",
@@ -265,3 +265,4 @@ for m in MODELS:
     print(' ' * 17 + 'flow ' + ' '.join(f'{s}:×{direction[m][s]:.2f}(raw {direction_detail[m][s]["raw"]:.2f}, {direction_detail[m][s]["wet_days"]}d)' for s in direction[m]))
     print(' ' * 17 + 'temp Jan ' + ' '.join(f'{v:+.1f}' for v in temp_bias[m]['1']) + ' | Oct ' + ' '.join(f'{v:+.1f}' for v in temp_bias[m]['10'])
           + f'  MAE {temp_mae[m]["before"]}→{temp_mae[m]["after"]}  storm hours {wet_adjust[m]["adjust"]:+.1f} ({wet_adjust[m]["hours"]} h)')
+print(STATS.summary())
