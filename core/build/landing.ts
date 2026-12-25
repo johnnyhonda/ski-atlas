@@ -3,7 +3,7 @@
 // bands, columns or a patchwork), and a dot for each of its forecast points and marked areas.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { BBox, RegionConfig } from "../config.ts";
+import type { BBox, CardPlace, CardSpot, RegionConfig } from "../config.ts";
 import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
 import { type LandingSite, homeDir } from "./site.ts";
 
@@ -97,6 +97,9 @@ export function regionMarkers(region: RegionConfig, regionDir: string): Marker[]
  *  region's own bounds, and a dot per forecast point and marked area */
 export function landingHtml(site: LandingSite): string {
   const { atlas, regions, domain } = site;
+  const { cards } = atlas.landing;
+  if (cards && typeof cards === "object" && !("x" in cards)) for (const k of Object.keys(cards))
+    if (k !== "default" && !regions.some(r => r.id === k)) throw new Error(`atlases/${atlas.id}: landing.cards names "${k}", which isn't one of its regions`);
   const { relief } = atlas.landing;
   const { x, y } = placer(relief.bounds);
   // the state's own outline: the map fades outside it, and its line is drawn
@@ -114,11 +117,16 @@ export function landingHtml(site: LandingSite): string {
     // side by side get a rule on their west edge and, on phones, a cartouche toward the part of the map kept
     // in view (landing.phoneFocusX)
     const side = fullWidth ? [] : [...(left > 0.05 ? ["side"] : []), (left + right) / 200 < atlas.landing.phoneFocusX ? "toward-e" : "toward-w"];
-    const west = atlas.landing.cards === "west" && fullWidth;
-    const cls = ["tile", region.id, ...(west ? ["west"] : []), ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
+    const place: CardPlace = !cards ? "e" : typeof cards === "string" || "x" in cards ? cards as CardPlace : cards[region.id] ?? cards.default ?? "e";
+    const at = typeof place === "object" ? place : undefined;
+    if (at && [at.x, at.y].some(v => !(v >= 0 && v <= 1))) throw new Error(`atlases/${atlas.id}: landing.cards for ${region.id}: x and y run from 0 to 1`);
+    // an exact spot falls back to its compass quarter on phones
+    const spot: CardSpot = at ? `${at.y < 0.34 ? "n" : at.y > 0.66 ? "s" : ""}${at.x < 0.5 ? "w" : "e"}` as CardSpot : place as CardSpot;
+    const west = fullWidth && spot.endsWith("w");
+    const cls = ["tile", region.id, ...(at ? ["card-at"] : []), ...(west ? ["card-w"] : []), ...(spot.startsWith("n") ? ["card-n"] : spot.startsWith("s") ? ["card-s"] : []), ...(top < 0.05 ? ["top"] : []), ...(bottom - top < 25 ? ["short"] : []), ...side].join(" ");
     // a cartouche set against the east side stays inside the state (Utah's north band ends at Wyoming)
     const inset = west ? 0 : Math.max(0, right - eastEdge(shape.rings, relief.bounds, top, bottom));
-    const style2 = inset > 0.5 ? `${style};--inset-e:${round(inset, 2)}%` : style;   // padding %: of the map's width
+    const style2 = (inset > 0.5 && !at ? `${style};--inset-e:${round(inset, 2)}%` : style) + (at ? `;--cx:${at.x};--cy:${at.y}` : "");   // padding %: of the map's width
     return `      <div class="${cls}" data-r="${region.id}" style="${style2}">
         <a class="cartouche" href="${region.id}/">
           <span class="tile-title">${esc(region.label)}</span>

@@ -48,8 +48,16 @@
   /* --inset-e: how much of the band's east end lies outside the state, so its cartouche stays inside */
   padding-right: calc(clamp(10px, 4%, 56px) + var(--inset-e, 0%));
 }
-/* cartouches on the west side of the map (landing.cards), where a state's open ground lies to the west */
-.sheet .tile.west { justify-content: flex-start; padding-right: clamp(10px, 4%, 56px); }
+/* where a cartouche sits in its tile (landing.cards): west, and at the top or bottom, rather than east and
+   in the middle */
+.sheet .tile.card-w { justify-content: flex-start; padding-right: clamp(10px, 4%, 56px); }
+.sheet .tile.card-n { align-items: flex-start; padding-top: clamp(10px, 4%, 56px); }
+.sheet .tile.card-s { align-items: flex-end; padding-bottom: clamp(10px, 4%, 56px); }
+/* an exact spot: --cx, --cy from 0 to 1 across the tile, the cartouche's own point at the same fractions */
+.sheet .tile.card-at .cartouche {
+  position: absolute; left: calc(var(--cx) * 100%); top: calc(var(--cy) * 100%);
+  translate: calc(var(--cx) * -100%) calc(var(--cy) * -100%);
+}
 /* tiles side by side: on phones, where the map is cropped, each cartouche sits on the side of its tile
    nearest the part kept in view */
 .sheet .tile.toward-e .cartouche, .sheet .tile.toward-w .cartouche { max-width: min(380px, 86%); }
@@ -64,6 +72,8 @@
   .sheet .places.bc { display: none; }
   .sheet .tile.short .places:not(.bc) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .sheet .go { font-size: 10.5px; }
+  .sheet .tile.card-n { align-items: flex-start; padding-top: 8px; }
+  .sheet .tile.card-at .cartouche { position: relative; left: auto; top: auto; translate: none; }
   .sheet .tile.toward-e { justify-content: flex-end; }
   .sheet .tile.toward-w { justify-content: flex-start; }
   /* a short tile beside another has room for its name and link only */

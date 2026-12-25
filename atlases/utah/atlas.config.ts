@@ -47,6 +47,7 @@ export default defineAtlas({
     // core/tools/landing_relief.py renders it over Utah's boundary box
     relief: { image: "img/utah-relief.webp", bounds: [-114.06, 37.0, -109.04, 42.0], width: 2400, height: 3101 },
     phoneFocusX: 0.45,   // keep the Wasatch in view
-    cards: "west",       // over the west desert, so the Wasatch and the Uintas stay in view
+    // the cartouches over the west desert, so the Wasatch and the Uintas stay in view
+    cards: { default: "w", south: "nw" },
   },
 });

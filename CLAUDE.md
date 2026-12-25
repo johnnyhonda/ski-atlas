@@ -72,6 +72,11 @@ commits and deploys. The app, its design and its engineering ship without them.
    avalanche centers (avalanche.org ids, and a `pointLink` template if the center has point pages), the
    landing map, and any non-NWS wind feed (`windFeeds`).
 2. `landing.relief.bounds` and width, then `yarn tool <id> landing_relief.py` (it prints the height to set).
+   Then `landing.cards`: where each region's cartouche sits, over open ground so the mountains stay in view.
+   A compass spot (`nw w sw ne e se`) for all regions, or `{ default: "w", south: "nw" }` per region, or an
+   exact `{ x, y }` (0–1 across the region's part of the map) for awkward shapes. Colorado uses the default
+   (east, on the plains), Utah the west desert. Each region's part of the map is its `landing.bounds` cut to
+   the state's outline, and the whole shape is the link.
 3. Add the atlas to `domain.config.ts` `atlases`. The home page highlights its state automatically.
 4. The avalanche center's logo in `atlases/<id>/public/logos/<center>.png` (from its official site).
 
