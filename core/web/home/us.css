@@ -1,6 +1,6 @@
 
-  /* The home page's map of the United States (core/build/home.ts): the landing page's relief, frame and
-     cartouches, with the states drawn over the relief. Atlas states are links; the rest name themselves. */
+  /* The home page's map of the United States (core/build/home.ts): the landing page's relief and frame,
+     with the states drawn over the relief. Atlas states are links; the rest name themselves. */
   .us .states { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
   .us .states path { vector-effect: non-scaling-stroke; }
   .us .outside { fill: var(--paper); fill-opacity: .42; fill-rule: evenodd; stroke: none; pointer-events: none; }
@@ -30,25 +30,11 @@
   }
   .hint.on { font-style: normal; color: var(--accent); }
 
-  /* the atlases' cartouches: lower right over the Atlantic on a wide screen, under the map on a phone */
-  .atlases {
-    position: absolute; right: 1.6%; bottom: 2.4%; z-index: 3; display: flex; flex-direction: column; gap: 12px;
-    width: min(300px, 26%);
-  }
-  .atlases .cartouche { max-width: none; color: inherit; text-decoration: none; }
-  .atlases .cartouche:hover, .atlases .cartouche:focus-visible { transform: translateY(-2px); background: var(--cart-hi); outline-color: var(--tile-ring); }
-  .atlases .region { font-size: clamp(16px, 1.9vw, 22px); }
-  .atlases .places { font-size: clamp(12px, 1.1vw, 13.5px); }
   :root[data-theme="dark"] .us .relief::after { z-index: 0; }
 
   @media (max-width: 640px) {
     .inset { width: 30%; left: 8px; bottom: 8px; outline-width: 1px; outline-offset: 2px; }
     .hint { font-size: 13px; top: 8px; }
-    .atlases { position: static; width: auto; padding: 18px 0 0; gap: 14px; }
-    .atlases .cartouche { padding: .7em .9em .75em; gap: .2em; background: var(--cart); }
-    .atlases .places.bc { display: block; }
-    .atlases .region { font-size: 18px; }
-    .atlases .go { font-size: 11px; }
   }
   @media (max-width: 640px) { .us .frame { outline: 0; border: 0; box-shadow: none; } .us .map { border: 1px solid var(--rule); outline: 3px solid var(--rule); outline-offset: 4px; box-shadow: 0 14px 40px -18px var(--drop); } }
   @media (prefers-reduced-motion: reduce) { .us .state, .us .state path { transition: none; } }
