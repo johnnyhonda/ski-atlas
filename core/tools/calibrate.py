@@ -20,6 +20,7 @@ calibration running on this machine. Points that share a SNOTEL station share it
 (kept beside the downloads), so the second one fetches nothing for it.
 
 Run: yarn tool <region> calibrate.py [resort id]    (default: the region's primary resort)
+     yarn tool <region|state> calibrate_queue.py      every point still without a calibration, paced
 """
 import json, math, os, sys, datetime as dt, pathlib
 from collections import defaultdict
