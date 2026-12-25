@@ -47,8 +47,8 @@
 @keyframes pow-snow { to { background-position: 10px 180px, 10px 180px, -6px 120px, -6px 120px, 4px 90px, 4px 90px; } }
 @media (prefers-reduced-motion: reduce) { .rcard .tl-col.pow::after { animation: none; } }
 :root[data-theme="paper"] .rcard.nx::before { display: none; }
-/* paper: the same snowfall, in slate blue so the flakes show on cream */
-:root[data-theme="paper"] .rcard .tl-col.pow::after { opacity: 1; --fk1: rgba(52, 88, 132, 0.8); --fk2: rgba(52, 88, 132, 0.6); --fk3: rgba(52, 88, 132, 0.42); }
+/* paper: the same white snowfall, with a faint shadow so the flakes show on cream */
+:root[data-theme="paper"] .rcard .tl-col.pow::after { opacity: 1; filter: drop-shadow(0 0 1px rgba(70, 45, 20, 0.55)); }
 /* paper: the same ground in the home page's topo colours (img/relief-paper), laid in as is and faded toward
    the name like the dark relief, so the cards and the home map read as one sheet; a supplied photo stays,
    faded further so the text stays readable */
