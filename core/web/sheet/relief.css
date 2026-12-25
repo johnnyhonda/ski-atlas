@@ -99,7 +99,7 @@
 
 /* a state's (i) button (sheet/state.js), beside the light / dark switch: shrinks each cartouche to its name.
    Pressed (names only), it fills in, so the change shows */
-.sheet .look.info { right: 54px; }
+.sheet .look.info, .sheet .look.star { right: 54px; }
 .sheet .look.info svg circle, .sheet .look.info svg path { transition: fill .2s, stroke .2s; }
 .sheet .look.info[aria-pressed="true"] { color: var(--accent); }
 .sheet .look.info[aria-pressed="true"] svg circle { fill: var(--accent); }
@@ -120,7 +120,7 @@
 .sheet { justify-content: center; position: relative; }
 .sheet > .sheet-head { position: static; }
 .sheet > .sheet-head .look { top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); }
-.sheet > .sheet-head .look.info { right: calc(env(safe-area-inset-right) + 54px); }
+.sheet > .sheet-head :is(.look.info, .look.star) { right: calc(env(safe-area-inset-right) + 54px); }
 @media (max-width: 819px) {
   .sheet > .sheet-head .up { top: env(safe-area-inset-top); left: calc(env(safe-area-inset-left) + 4px); }
 }
@@ -138,3 +138,7 @@
 .sheet .inset .dots { position: absolute; inset: 0; }
 .sheet .inset:hover, .sheet .inset:focus-visible { outline-color: var(--accent); }
 @media (max-width: 640px) { .sheet .inset { right: 8px; bottom: 6px; outline-width: 1px; outline-offset: 2px; } }
+
+/* the US sheet's star button (starred.ts): opens /starred/, and fills in once anything is starred (us.js) */
+.sheet .look.star.on { color: var(--accent); }
+.sheet .look.star.on svg { fill: currentColor; }

@@ -1,0 +1,31 @@
+/* /starred/ (core/build/starred.ts, sheet/starred.js): the starred points in the sheet's frame, as a list of
+   cartouches by state and region, on the map sheets' paper (sheet.css) */
+.sheet.starred { --frame-max: 760px; }
+.starred .frame { background: var(--cart); padding: clamp(14px, 3vw, 28px) clamp(14px, 3vw, 32px); min-height: 200px; }
+.star-state + .star-state { margin-top: 26px; }
+.star-state h2 { margin: 0 0 10px; font-weight: 400; text-transform: uppercase; letter-spacing: .16em; font-size: 15px; color: var(--ink-soft);
+  padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.star-region { margin: 14px 0 0; }
+.star-region h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 18px; font-weight: 400; }
+.star-region h3 a { color: var(--ink); text-decoration: none; }
+.star-region h3 a:hover { text-decoration: underline; }
+.star-region h3 .star-all { flex: none; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.star-region ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.star-card { display: flex; align-items: center; border: 1px solid var(--cart-ring); background: var(--cart-sm); }
+.star-card:hover { background: var(--cart-hi); border-color: var(--rule); }
+.star-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.star-go:focus-visible, .star-btn:focus-visible, .star-region a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.star-badge { position: relative; flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: 10px;
+  font: 700 13px/1 -apple-system, system-ui, sans-serif; letter-spacing: .02em; color: #fff; background: #8a4b2a; }
+.star-badge.pass { background: #2f6b43; }
+.star-badge img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; }
+.star-name { min-width: 0; display: grid; gap: 2px; }
+.star-name b { font-weight: 400; font-size: 17px; }
+.star-name small { font-style: italic; font-size: 13px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.star-arrow { margin-left: auto; color: var(--accent); }
+.star-btn { flex: none; width: 48px; height: 48px; margin-right: 4px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; color: var(--accent); -webkit-tap-highlight-color: transparent; }
+.star-btn svg, .star-empty svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.star-empty svg { width: 16px; height: 16px; vertical-align: -2px; color: var(--accent); }
+.star-empty { text-align: center; padding: 24px 8px; color: var(--ink-soft); line-height: 1.5; }
+.star-empty b { color: var(--ink); font-weight: 400; font-size: 18px; }
+.star-empty a { color: var(--accent); }

@@ -19,3 +19,22 @@
   });
   document.querySelector('.map').addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') show(null); });
 })();
+
+// The star button fills in when anything is starred, in any region (its points' stars are kept at
+// "<region prefix>.favResorts": resorts.js)
+(function () {
+  var btn = document.querySelector('.look.star');
+  if (!btn) return;
+  var mark = function () {
+  var any = false;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (/\.favResorts$/.test(k) && (JSON.parse(localStorage.getItem(k)) || []).length) { any = true; break; }
+    }
+  } catch (e) { /* private mode */ }
+  btn.classList.toggle('on', any);
+  };
+  mark();
+  window.addEventListener('pageshow', mark);   // back from a region, where a star may have changed
+})();
