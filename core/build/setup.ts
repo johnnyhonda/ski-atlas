@@ -6,11 +6,13 @@
 //   terrain.py        tiles/runout/, data/tours.geojson (and the streams)
 //   resort_relief.py  img/relief/<id>.jpg, img/relief-paper/<id>.jpg
 //   home_topo.py      img/home-topo.webp, img/home-topo-tall.webp (needs tools/home_topo.json)
-//   og_image.py       img/og.jpg, the link preview, from the home map with the region's name and resorts
+//   og_image.py       img/og.jpg, the link preview, from the home map with the region's name and resorts, and
+//                     img/og-<page>.jpg, each page's own (previews.ts)
 // A tool that fails stops the run; run it again and the finished steps are skipped.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { type RegionSite, loadSite } from "./site.ts";
+import { pagePreviews } from "./previews.ts";
 import { runTool } from "./tools.ts";
 
 interface Step { name: string; script: string; args?: () => string[]; done: () => boolean; needs?: () => string | null }
@@ -37,6 +39,12 @@ export function setupSteps(site: RegionSite): Step[] {
       needs: () => has("img", "home-topo.webp") ? null : "img/home-topo.webp (home_topo.py)",
       args: () => [at("img", "home-topo.webp"), at("img", "og.jpg"), "--title", region.name, "--subtitle", region.home.resorts, "--url", `${domain.domain}${config.path}`],
     },
+    // each page's own link preview (previews.ts): its name over the region's map
+    ...pagePreviews(region, config.atlas.avalancheCenters[region.avalancheCenters.at(-1)!].name).map(p => ({
+      name: `link preview: ${p.title}`, script: "og_image.py", done: () => has("img", `og-${p.page}.jpg`),
+      needs: () => has("img", "home-topo.webp") ? null : "img/home-topo.webp (home_topo.py)",
+      args: () => [at("img", "home-topo.webp"), at("img", `og-${p.page}.jpg`), "--title", p.title, "--subtitle", p.subtitle, "--url", `${domain.domain}${config.path}/${p.page}`],
+    })),
   ];
 }
 

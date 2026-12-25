@@ -72,7 +72,7 @@ commits and deploys. The app, its design and its engineering ship without them.
   `.build/cache/calibration/queue-<site>.log`, and resumes where it stopped: finished points are skipped and
   downloads are cached for good. `--list` shows what's left. Keep building while it runs; nothing waits on it.
 - `yarn setup-region <state>/<region>` starts that queue, then runs the region's data tools in order
-  (`nws_zones.mjs`, `terrain.py`, `resort_relief.py`, `home_topo.py`, the link preview `og.jpg`), skipping any
+  (`nws_zones.mjs`, `terrain.py`, `resort_relief.py`, `home_topo.py`, the link previews: the region's `og.jpg` and each page's `og-<page>.jpg`, from `core/build/previews.ts`), skipping any
   whose output is already there (`--force` redoes them). They take minutes; run it in the background when
   there's other work.
 

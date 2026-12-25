@@ -11,6 +11,7 @@ import type { Plugin } from "vite";
 import type { RegionSite } from "./site.ts";
 import { TAGLINE, sheetHead } from "./sheet.ts";
 import { coreDir } from "./site.ts";
+import { pagePreviews } from "./previews.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -31,6 +32,8 @@ export function pageTokens(site: RegionSite): Record<string, string> {
     AVY_CENTER: general.id,
     AVY_CENTER_NAME: general.name,
     AVY_VIDEOS_LABEL: general.videos?.label ?? "",
+    // each page's own link-preview description (previews.ts): DESC_FORECAST, DESC_RESORTS, ...
+    ...Object.fromEntries(pagePreviews(region, general.name).map(p => [`DESC_${p.page.toUpperCase()}`, p.description])),
   };
 }
 

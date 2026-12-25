@@ -40,10 +40,25 @@ track = 9
 tw = spaced(d, title, tf, track)
 while tw > W - 200:
     tf = font(tf.size - 4); track = max(4, track - 1); tw = spaced(d, title, tf, track)
-sw = d.textlength(a.subtitle, font=sf) if a.subtitle else 0
+# the subtitle wraps at its " · " (or spaces) to at most two lines, smaller if it must, to fit the panel
+def wrap(text, f, width):
+    sep = ' · ' if ' · ' in text else ' '
+    lines, cur = [], ''
+    for w in text.split(sep):
+        t = cur + sep + w if cur else w
+        if cur and d.textlength(t, font=f) > width: lines.append(cur + (sep.rstrip() if sep != ' ' else '')); cur = w
+        else: cur = t
+    return lines + [cur] if cur else lines
+sub_lines = []
+if a.subtitle:
+    while True:
+        sub_lines = wrap(a.subtitle, sf, W - 200)
+        if len(sub_lines) <= 2 and all(d.textlength(l, font=sf) <= W - 200 for l in sub_lines) or sf.size <= 18: break
+        sf = font(sf.size - 2, italic=True)
+sw = max((d.textlength(l, font=sf) for l in sub_lines), default=0)
 uw = spaced(d, a.url.upper(), uf, 4) if a.url else 0
 bw = round(max(tw, sw, uw) + 90)
-bh = 50 + tf.size + (sf.size + 18 if a.subtitle else 0) + (uf.size + 18 if a.url else 0) + 34
+bh = 50 + tf.size + (len(sub_lines) * (sf.size + 8) + 10 if sub_lines else 0) + (uf.size + 18 if a.url else 0) + 34
 bx, by = (W - bw) // 2, H - bh - 64   # low on the sheet, so the map shows above
 
 # soft shadow, panel, double rule
@@ -65,8 +80,9 @@ def draw_spaced(y, text, f, track, fill):
 
 y = by + 36
 draw_spaced(y, title, tf, track, INK); y += tf.size + 18
-if a.subtitle:
-    d.text(((W - sw) / 2, y), a.subtitle, font=sf, fill=(107, 74, 44)); y += sf.size + 18
+for l in sub_lines:
+    d.text(((W - d.textlength(l, font=sf)) / 2, y), l, font=sf, fill=(107, 74, 44)); y += sf.size + 8
+if sub_lines: y += 10
 if a.url:
     draw_spaced(y, a.url.upper(), uf, 4, (138, 59, 23))
 
