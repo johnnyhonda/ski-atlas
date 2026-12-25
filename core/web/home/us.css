@@ -52,3 +52,5 @@
   }
   @media (max-width: 640px) { .us .frame { outline: 0; border: 0; box-shadow: none; } .us .map { border: 1px solid var(--rule); outline: 3px solid var(--rule); outline-offset: 4px; box-shadow: 0 14px 40px -18px var(--drop); } }
   @media (prefers-reduced-motion: reduce) { .us .state, .us .state path { transition: none; } }
+  /* the home page has no back link above its title (the states' pages do), so no room is kept for one */
+  @media (max-width: 819px) { .us header { padding-top: clamp(18px, 4vw, 44px); } }
