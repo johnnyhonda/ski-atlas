@@ -5,6 +5,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as esbuild from "esbuild";
 import { build as viteBuild, type InlineConfig } from "vite";
+import { addCsp } from "./csp.ts";
 import { buildHome } from "./home.ts";
 import { buildLanding } from "./landing.ts";
 import { type LandingSite, type RegionSite, type Site, coreDir, publicLayers, repoRoot } from "./site.ts";
@@ -49,9 +50,10 @@ export function viteConfig(site: RegionSite, { dev = false } = {}): InlineConfig
 }
 
 export async function buildSite(site: Site) {
-  if (site.kind === "home") return buildHome(site);
-  if (site.kind === "landing") return buildLanding(site);
-  await viteBuild(viteConfig(site));
+  if (site.kind === "home") await buildHome(site);
+  else if (site.kind === "landing") await buildLanding(site);
+  else await viteBuild(viteConfig(site));
+  addCsp(site.outDir);   // every page's security policy (csp.ts), from its built inline scripts
 }
 
 const calibFiles = (dir: string) => fs.readdirSync(dir).filter(f => f.endsWith("_calibration.json")).sort();

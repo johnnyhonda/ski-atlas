@@ -49,7 +49,9 @@ const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 export async function handle(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/sw.js') return stampedServiceWorker(env);
-  if (url.pathname === '/api/scorecard') return cachedJson(request, '/api/scorecard', 600, () => scorecard(env));
+  // the scorecard is a data file (fc/scorecard.json, remade by the nightly job); this older name serves
+  // the same file, for pages a browser still has from before 2026-12-24
+  if (url.pathname === '/api/scorecard') return serveFile(env, FILES, 'scorecard');
   // Avalanche answers: today's come from the data files (avalanche.json, zones.json), so this route asks
   // avalanche.org nothing the files don't already; a past day (a saved tour's date) is looked up once,
   // ever, and kept (pastDay), since it never changes
@@ -125,11 +127,14 @@ export async function nightly(env) {
   const today = dateOf(localKey(new Date()));
   await env.budget?.spend(NIGHTLY_OM);
   const settle = async (name, p) => { try { report[name] = await p; } catch (e) { report[name] = `failed: ${e.message || e}`; } };
+  /** @type {Record<string, any>} */
   const report = {};
   // The temperature correction is re-learned first so this morning's snapshot uses it
   await Promise.all([settle('temperature', learnTemp(env, today)), settle('observed', observed(env, today)), settle('wind', windObs(env))]);
   await settle('snapshot', snapshot(env, today));
   await settle('corrections', learnWind(env));
+  // last, from this morning's records: the scorecard file, so the page shows them as soon as they're saved
+  await settle('scorecard', refreshFile(env, FILES, 'scorecard', { force: true }).then(r => r.text ? { kB: r.kB } : r));
   return report;
 }
 
@@ -140,6 +145,8 @@ export async function nightly(env) {
 //                       with its alerts, discussion and SNOTEL readings
 //   fc/avalanche.json   each point's avalanche rating, 8-day history and ridgetop wind (as /api/avalanche)
 //   fc/zones.json       today's avalanche zones for the map (as /api/zones)
+//   fc/scorecard.json   the primary resort's forecast accuracy, from the region's record (no source asked):
+//                       remade by the nightly job, and lasting until just after the next one
 // Pages read these first (forecast-data.js siteFile, avalanche.js, app.js) and ask a source themselves
 // only when a file can't be had. A new kind of file is one more entry here. What the makers ask the
 // sources is shared through sources.js, each answer asked as often as it changes upstream.
@@ -152,7 +159,18 @@ export const FILES = new Map([
   ...resortsCfg.resorts.map(r => [r.id, { hours: F.forecastH, openMeteo: OM_WEIGHT.fast + OM_WEIGHT.global, make: env => forecastFile(env, r) }]),
   ['avalanche', { hours: F.avalancheH, until: body => avyUntil(body, Object.values(body.points || {}).map(p => p?.zone?.end)), make: env => avalancheFile(env) }],
   ['zones', { hours: F.avalancheH, until: body => avyUntil(body, (body.features || []).map(f => f.properties?.end)), make: env => avalancheZones(env, dateOf(localKey(new Date()))) }],
+  ['scorecard', { hours: 25, until: body => afterNightly(Date.parse(body.at)), make: env => scorecard(env) }],
 ]);
+
+// Just after the first nightly run (freshness.nightlyUtc) that starts after `at`: when a new scorecard file is out
+const NIGHTLY_DONE_MS = 30 * 60e3;   // the nightly job takes a few minutes; this leaves it room
+function afterNightly(at) {
+  const [h, m] = F.nightlyUtc.split(':').map(Number);
+  const day = new Date(at);
+  let start = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m);
+  if (start <= at) start += 864e5;   // made by (or after) today's run: the next is tomorrow's
+  return start + NIGHTLY_DONE_MS;
+}
 
 // An avalanche file expires when the first forecast in it ends, so the next day's shows once it's out. A
 // forecast that had already ended when the file was made (the next one wasn't out yet) is looked for

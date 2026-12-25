@@ -94,6 +94,10 @@ The data bucket holds every region under its path: `kv/` (the region's record: s
 corrections), `cache/` (working copies, remake locks, the shared source copies, the daily Open-Meteo count) and `public/` (data
 files and aerial tiles). CloudFront reads only `public/`.
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
+Every built page carries a Content Security Policy (`core/build/csp.ts`): scripts only from the site
+and the page's own inline script by hash, data requests only to the site and the public sources pages
+ask themselves; images and frames (cams, YouTube) from any https host. A page that loads from a new
+source host needs it added there.
 
 ## Requests and cost
 
@@ -105,7 +109,8 @@ visit.
   zones are files (`<region>/fc/<point>.json`, `avalanche.json`, `zones.json`) that the server makes on
   the first request after they expire (`core/server/files.js`). Until then, CloudFront answers every
   request from its copy. Nobody looking at a region means no requests to its sources: nights, summer and
-  little-used regions cost nothing.
+  little-used regions cost nothing. The accuracy scorecard (`scorecard.json`) is a file too, made from the
+  region's record by the nightly job (`freshness.nightlyUtc`) and kept until just after the next one.
 - **Expiry is the rate limit.** A file is remade at most once per lifetime, under a lock, however many
   people ask: `domain.config.ts` `freshness` (forecasts 1 h; avalanche files 3 h, or sooner when a
   forecast in them ends). An expired file up to `staleH` old is served at once while it's remade; older,

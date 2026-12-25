@@ -32,8 +32,13 @@ export interface DomainOptions {
     enabled: boolean;
 }
 
-// 12:30 UTC, after the overnight model runs and SNOTEL's midnight reading
-const NIGHTLY_CRON = "cron(30 12 * * ? *)";
+
+// domain.config.ts freshness.nightlyUtc ("12:30") as an EventBridge schedule
+function nightlyCron(hhmm: string) {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+    if (!m) throw new Error(`freshness.nightlyUtc must be HH:MM (UTC), not "${hhmm}"`);
+    return `cron(${+m[2]} ${+m[1]} * * ? *)`;
+}
 
 export function domainProgram(opts: DomainOptions) {
     return async () => {
@@ -104,7 +109,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 { Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject"], Resource: ["kv/*", "cache/*", "public/*"].map(p => pulumi.interpolate`${data.arn}/${p}`) },
                 // a data file's remake lock is deleted when the remake succeeds (lambda-handler.mjs)
                 { Effect: "Allow", Action: "s3:DeleteObject", Resource: pulumi.interpolate`${data.arn}/cache/*` },
-                { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*"] } } },
+                // listing is also what makes S3 answer a read of a missing object with "no such key" rather than
+                // "access denied": a data file that doesn't exist yet (public/) is then made, not an error
+                { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*", "public/*"] } } },
                 // a data file's remake runs separately, so the visitor gets the old copy without waiting
                 { Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${domain.aws.accountId}:function:${fnName}` },
             ],
@@ -134,7 +141,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
     // Only CloudFront can call the URL: AWS_IAM auth, signed by the distribution's origin access control
     const fnUrl = new aws.lambda.FunctionUrl("api-url", { functionName: fn.name, authorizationType: "AWS_IAM" });
     // the one timer: the scorecard's daily snapshot, observations and corrections
-    const nightly = new aws.cloudwatch.EventRule("nightly", { name: `${fnName}-nightly`, scheduleExpression: NIGHTLY_CRON });
+    const nightly = new aws.cloudwatch.EventRule("nightly", { name: `${fnName}-nightly`, scheduleExpression: nightlyCron(domain.freshness.nightlyUtc) });
     new aws.cloudwatch.EventTarget("nightly-target", { rule: nightly.name, arn: fn.arn, input: JSON.stringify({ job: "nightly" }) });
     new aws.lambda.Permission("nightly-invoke", { function: fn.name, action: "lambda:InvokeFunction", principal: "events.amazonaws.com", sourceArn: nightly.arn });
 

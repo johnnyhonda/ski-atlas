@@ -46,6 +46,9 @@ export default defineDomain({
     // Open-Meteo's free tier is 10,000 calls a day: past this many, files stay as they are until tomorrow
     // (UTC), leaving room for the nightly run and the pages' own fallbacks
     openMeteoPerDay: 8000,
+    // the nightly job (scorecard snapshot, observations, corrections, then the scorecard file): after the
+    // overnight model runs and SNOTEL's midnight reading
+    nightlyUtc: "12:30",
     // `yarn refresh`: a region's files remade this many at a time
     atOnce: 4,
   },

@@ -10,3 +10,6 @@ atlases/*/regions/*/public/logos/
 .build/
 .env
 .pulumi/
+
+# Claude Code agents' working copies (git worktrees)
+.claude/worktrees/
