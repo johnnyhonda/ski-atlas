@@ -150,7 +150,7 @@ costs one or two requests, a first visit about a dozen (measured 2026-12-25, Col
 - Browsers keep `sw.js` an hour (`updateViaCache: 'all'`), so opening pages doesn't keep asking whether
   the app changed: a deploy reaches returning visitors within the hour.
   **Developer switch:** open any region page with `?update` and that device asks on every page, in every
-  region, so each deploy shows at once (it reloads into the new version); `?update=off` turns it off. It's
+  region, so each deploy shows at once (it reloads into the new version); `?update=off` (or `=0`, `=false`) turns it off. It's
   kept on the device (localStorage `nca_update`). `yarn deploy` ends by listing each region's `?update` link.
 - Forecasts come in one file per region (Requests and cost, below).
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
