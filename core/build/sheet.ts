@@ -67,13 +67,15 @@ export interface ReliefSheet {
   foot: string;
   /** core/web/sheet/<name>: the page's own styles and script, if it has them */
   css?: string; script?: string;
+  /** styles written for this page alone (after the shared ones) */
+  extraCss?: string;
 }
 
 const read = (...p: string[]) => fs.readFileSync(path.join(coreDir, "web", ...p), "utf8");
 
 /** A whole sheet with a shaded-relief map: the United States or a state */
 export function reliefSheetHtml(s: ReliefSheet): string {
-  const css = [read("css", "sheet.css"), read("sheet", "relief.css"), ...(s.css ? [read("sheet", s.css)] : [])].join("\n");
+  const css = [read("css", "sheet.css"), read("sheet", "relief.css"), ...(s.css ? [read("sheet", s.css)] : []), ...(s.extraCss ? [s.extraCss] : [])].join("\n");
   const raw: Record<string, string> = {
     LOOK: lookScript(s.domain, true),
     CSS: css,

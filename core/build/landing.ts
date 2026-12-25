@@ -42,6 +42,26 @@ export function pathOf(rings: [number, number][][], bounds: BBox, w: number, h: 
   }).join("");
 }
 
+/** A state's rings cut to a box (Sutherland–Hodgman, in lon/lat): the part of the state a region covers */
+function clipRings(rings: [number, number][][], [w, s, e, n]: BBox): [number, number][][] {
+  type P = [number, number];
+  const edges: [(p: P) => boolean, (a: P, b: P) => P][] = [
+    [p => p[0] >= w, (a, b) => [w, a[1] + (w - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]],
+    [p => p[0] <= e, (a, b) => [e, a[1] + (e - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]],
+    [p => p[1] >= s, (a, b) => [a[0] + (s - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), s]],
+    [p => p[1] <= n, (a, b) => [a[0] + (n - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), n]],
+  ];
+  return rings.map(ring => edges.reduce((pts: P[], [inside, cut]) => {
+    const out: P[] = [];
+    pts.forEach((b, i) => {
+      const a = pts[(i + pts.length - 1) % pts.length];
+      if (inside(b)) { if (!inside(a)) out.push(cut(a, b)); out.push(b); }
+      else if (inside(a)) out.push(cut(a, b));
+    });
+    return out;
+  }, ring)).filter(r => r.length >= 3);
+}
+
 /** How far east the state reaches across a band of the map (top to bottom, % of the map's height), as a %
  * of its width: the least of its east edge along the band, so a cartouche set against it stays inside */
 function eastEdge(rings: [number, number][][], bounds: BBox, top: number, bottom: number): number {
@@ -98,14 +118,25 @@ export function landingHtml(site: LandingSite): string {
     // a cartouche set against the east side stays inside the state (Utah's north band ends at Wyoming)
     const inset = Math.max(0, right - eastEdge(shape.rings, relief.bounds, top, bottom));
     const style2 = inset > 0.5 ? `${style};--inset-e:${round(inset, 2)}%` : style;   // padding %: of the map's width
-    return `      <a class="${cls}" href="${region.id}/" style="${style2}">
-        <span class="cartouche">
+    return `      <div class="${cls}" data-r="${region.id}" style="${style2}">
+        <a class="cartouche" href="${region.id}/">
           <span class="tile-title">${esc(region.label)}</span>
           <span class="places">${esc(region.landing.resorts)}</span>
           <span class="places bc">${esc(region.landing.backcountry)}</span>
           <span class="go">${esc(`Open the ${region.label.toLowerCase()} atlas →`)}</span>
-        </span>
-      </a>`;
+        </a>
+      </div>`;
+  }).join("\n");
+  // each region's part of the state, cut to its outline: the whole shape is the link (the tiles above only
+  // place the cartouches), and hovering a shape or its cartouche lights both
+  const areas = regions.map(region => {
+    const d = pathOf(clipRings(shape.rings, region.landing.bounds), relief.bounds, relief.width, relief.height);
+    return `          <a href="${region.id}/" data-r="${region.id}" tabindex="-1"><path d="${d}"/></a>`;
+  }).join("\n");
+  const linked = regions.map(({ id }) => {
+    const r = `[data-r="${id}"]`;
+    return `.map:has(.regions a${r}:hover) .tile${r} .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
+.map:has(.tile${r} .cartouche:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }`;
   }).join("\n");
   return reliefSheetHtml({
     title: atlas.name, place: atlas.place, url: `https://${domain.domain}/${atlas.id}`,
@@ -114,12 +145,15 @@ export function landingHtml(site: LandingSite): string {
     up: { href: "/", label: "All states" },
     domain: domain.domain,
     relief, reliefSrc: relief.image, phoneFocusX: atlas.landing.phoneFocusX,
-    bodyClass: "state", navLabel: "Regions",
+    bodyClass: "state", navLabel: "Regions", extraCss: linked,
     map: `      <div class="relief" aria-hidden="true">
         <img src="${esc(relief.image)}" width="${relief.width}" height="${relief.height}" alt="" decoding="async" fetchpriority="high">
         <svg class="shape" viewBox="0 0 ${relief.width} ${relief.height}" preserveAspectRatio="none">
           <path class="outside" d="M0 0H${relief.width}V${relief.height}H0Z${outline}"/>
           <path class="line" d="${outline}"/>
+        </svg>
+        <svg class="regions" viewBox="0 0 ${relief.width} ${relief.height}" preserveAspectRatio="none">
+${areas}
         </svg>
         <div class="dots">
 ${dots}
