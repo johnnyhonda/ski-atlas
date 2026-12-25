@@ -191,7 +191,8 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         webAclId: webAcl.arn,
         httpVersion: "http2and3",
         isIpv6Enabled: true,
-        priceClass: "PriceClass_100",
+        // every edge location: a Free-plan distribution can't be held to a cheaper price class
+        priceClass: "PriceClass_All",
         viewerCertificate: { acmCertificateArn: certificate.certificateArn, sslSupportMethod: "sni-only", minimumProtocolVersion: "TLSv1.2_2021" },
         origins: [
             { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
@@ -202,6 +203,8 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 // a data file nobody asked for lately is made while the visitor waits: avalanche.org's map
                 // layer can take most of a minute, and 60 s is the longest CloudFront allows by default
                 customOriginConfig: { httpPort: 80, httpsPort: 443, originProtocolPolicy: "https-only", originSslProtocols: ["TLSv1.2"], originReadTimeout: 60 },
+                // off, said outright (left out, the provider keeps it on): Origin Shield is Premium only
+                originShield: { enabled: false, originShieldRegion: domain.aws.region },
             },
         ],
         orderedCacheBehaviors: [

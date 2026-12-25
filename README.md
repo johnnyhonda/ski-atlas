@@ -98,13 +98,37 @@ regions or atlases changes no infrastructure:
 |---|---|
 | `/` | the home page, or with one atlas a redirect to it |
 | `/<atlas>/…`, `/<atlas>/<region>/…` | built files in the site bucket, under the same path |
-| `/*/api/*` | the Lambda, which loads that region's server module |
+| `/*/api/*` | the Lambda, which loads that region's server module (the query it reads is folded into the path first) |
 | `/*/fc/*` | the Lambda, which serves the region's data file, remaking it first if it has expired |
-| `/*/photo/*` | a saved aerial tile in the data bucket, else the Lambda, which fetches it once and saves it |
+| `/*/photo/*` | the Lambda, which serves the saved aerial tile, or fetches it from USGS once and saves it |
 
 The data bucket holds every region under its path: `kv/` (the region's record: scorecard history,
 corrections), `cache/` (working copies, remake locks, the shared source copies, the daily Open-Meteo count) and `public/` (data
-files and aerial tiles). CloudFront reads only `public/`.
+files and aerial tiles). Only the Lambda reads it.
+
+### Flat-rate plan
+
+The distribution is on CloudFront's Free flat-rate plan: $0 a month, with no charge however far traffic
+goes past its allowance (1M requests and 100 GB a month). Past it AWS may serve from fewer or more distant
+edge locations; a first spike up to 3× the allowance doesn't, and lasting excess is judged over 2–3
+months. The plan covers CloudFront, the WAF web ACL and its requests; the Lambda and S3 stay
+pay-as-you-go, and the Lambda's concurrency cap bounds them. To fit the plan the stack uses:
+
+- the managed CachingOptimized cache policy on every route. The viewer-request function folds the
+  query parameters `/api` reads into the path (`/_q<hex>`), dropping any others, and the Lambda reads them
+  back, so a made-up parameter can't skip the cache.
+- no Origin Shield or origin failover (Premium only): the Lambda serves saved photo tiles itself.
+- a WAF web ACL (AWS's baseline managed rules and a high per-address ceiling).
+- every edge location (`PriceClass_All`): a Free-plan distribution can't be held to a cheaper price class.
+- Origin Shield set off outright: left out of the config, the provider keeps it on, and AWS then refuses
+  the plan with only "not eligible for this subscription tier".
+- one apex domain: coloradoskiatlas.com has its own small pay-as-you-go distribution that only redirects.
+
+The subscription isn't in the stack (Pulumi has no resource for it); it was made once with
+`aws pricing-plan-manager create-subscription --plan-family CloudFront --plan-tier FREE --resource-arns
+<distribution ARN> <web ACL ARN>`. An account can hold three Free plans. A larger plan (Pro $15, Business
+$200, Premium $1,000) is an `update-subscription`; Business allows custom cache policies again, and
+Premium Origin Shield and origin failover.
 Browser storage keys carry the region's `cachePrefix` (`nco.trips`), since every site shares the domain.
 Every built page carries a Content Security Policy (`core/build/csp.ts`): scripts only from the site
 and the page's own inline script by hash, data requests only to the site and the public sources pages
@@ -140,7 +164,7 @@ visit.
 - **A page asks a source itself only when the server can't give it a file**, missing or more than
   `staleH + 1` hours old.
 - **What's left on the Lambda is bounded.** `/api/*` answers are cached by CloudFront on only the query
-  parameters the API reads. Avalanche lookups accept only the region's forecast points. The Open-Meteo
+  parameters the API reads (folded into the path; see Flat-rate plan). Avalanche lookups accept only the region's forecast points. The Open-Meteo
   and NWS fallbacks take only a point id. Data files have fixed names. Aerial tiles are fetched from USGS
   once, ever. The Lambda runs at most `aws.maxConcurrency` at once, a ceiling on cost.
 - **Storage stays small.** Data files are overwritten; their old versions are kept a day. Only aerial

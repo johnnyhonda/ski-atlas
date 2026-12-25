@@ -25,6 +25,10 @@ before changing anything structural.
   git-ignored (`logos/`) and published from the local copy; strip EXIF from photos first.
 - **Every page passes its Content Security Policy** (`core/build/csp.ts`): no inline event handlers (use
   `data-fail` or `addEventListener`); inline scripts are hashed at build time.
+- **The distribution is on CloudFront's Free flat-rate plan** (README "Flat-rate plan"): no charge past its
+  allowance. Keep it eligible: managed cache policies only, no Origin Shield or origin failover, no price
+  class below `PriceClass_All`, the WAF web ACL attached, one apex domain. A change AWS refuses for a plan
+  distribution fails the deploy.
 - Don't delete files or stop processes you didn't start without asking.
 
 ## Page structure
