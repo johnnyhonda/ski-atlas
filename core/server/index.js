@@ -38,6 +38,13 @@ const WIND_STATIONS = SITE.region.forecast.windStations;
 const WIND_STATION = WIND_STATIONS[0];
 const WIND_MIN_DAYS = 14;       // matched days before the wind correction switches on
 const KMH_TO_MPH = 0.621371;
+// A point's wind is its nearest station's, if that's within this distance (Colorado's farthest, Beaver Creek
+// from KCCU, is 36 km; Wyoming's White Pine, Pine Creek and Snowy Range points have none within 80 km)
+const WIND_MAX_KM = 50;
+const kmBetween = (st, lat, lon) => {
+  const r = Math.PI / 180, a = Math.sin((st.lat - lat) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(st.lat * r) * Math.sin((st.lon - lon) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+};
 
 const json = (body, maxAge = 0) => new Response(JSON.stringify(body), {
   headers: { 'content-type': 'application/json', 'cache-control': maxAge ? `public, max-age=${maxAge}` : 'no-store' },
@@ -805,11 +812,13 @@ async function avalanche(env, asOf, lat = POINT.lat, lon = POINT.lon) {
     warning: f.properties.warning?.product || null, areaId: f.id,
   } : { center: GENERAL.id, name: GENERAL.id, level: null, link: avyLink(GENERAL, null, lat, lon, null) };
 
-  // The nearest ridgetop station: daily max wind, max gust, hours at or above the loading speed and their mean direction
-  const st = WIND_STATIONS.reduce((a, b) => Math.hypot(b.lat - lat, b.lon - lon) < Math.hypot(a.lat - lat, a.lon - lon) ? b : a);
+  // The nearest ridgetop station: daily max wind, max gust, hours at or above the loading speed and their mean
+  // direction. None past WIND_MAX_KM: a station that far off says nothing about the point's ridges
+  const near = WIND_STATIONS.reduce((a, b) => kmBetween(b, lat, lon) < kmBetween(a, lat, lon) ? b : a);
+  const st = kmBetween(near, lat, lon) <= WIND_MAX_KM ? near : null;
   const wind = [];
-  const stored = await Promise.all(days.map(d => env.store.get(`wind:${st.id}:${d}`, 'json')));
-  days.forEach((d, i) => {
+  const stored = st ? await Promise.all(days.map(d => env.store.get(`wind:${st.id}:${d}`, 'json'))) : [];
+  if (st) days.forEach((d, i) => {
     const hrs = Object.values(stored[i] || {});
     if (!hrs.length) { wind.push({ date: d, hours: 0 }); return; }
     let x = 0, y = 0, loading = 0;
@@ -828,10 +837,10 @@ async function avalanche(env, asOf, lat = POINT.lat, lon = POINT.lon) {
   });
 
   return {
-    asOf: end, point: { lat, lon }, zone, history, wind, windStation: st.name,
+    asOf: end, point: { lat, lon }, zone, history, wind, windStation: st?.name ?? null,
     sources: {
       danger: `${center.name} via avalanche.org public API`,
-      wind: `${st.name}, saved nightly`,
+      wind: st ? `${st.name}, saved nightly` : null,
       windLoading: `${WIND_LOADING_MPH} mph+ (Avalanche Canada glossary, wind transport)`,
     },
   };
