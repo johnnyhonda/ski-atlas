@@ -19,6 +19,7 @@
     "budget": "tsx core/infra/cli.ts budget",
     "check": "tsx core/infra/cli.ts check",
     "new-region": "tsx core/infra/cli.ts new-region",
+    "setup-region": "tsx core/infra/cli.ts setup-region",
     "logs": "tsx core/infra/cli.ts logs",
     "kv-put": "tsx core/infra/cli.ts kv-put",
     "teardown": "tsx core/infra/cli.ts teardown",

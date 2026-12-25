@@ -6,11 +6,13 @@
 //   yarn check                     load and check every atlas and region
 //   yarn new-region <atlas>/<id>   start a region from the template (core/templates/region)
 //   yarn tool <site> <script> [args]   one of core/tools, for that site
+//   yarn setup-region <atlas>/<id> [--force]   a region's data tools in order (core/build/setup.ts)
 //   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|pulumi   AWS (core/infra/deploy.ts)
 // Deploys are local only (there is no CI): AWS credentials come from the profile in domain.config.ts,
 // Pulumi's token from the git-ignored .env at the repo root.
 import { buildSite } from "../build/build.ts";
 import { listSites, loadAll, loadSite } from "../build/site.ts";
+import { setupRegion } from "../build/setup.ts";
 import { runTool } from "../build/tools.ts";
 import { serve } from "./dev.ts";
 import { newRegion } from "./scaffold.ts";
@@ -32,6 +34,10 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
         console.log(`ok: ${atlases.length} atlas(es), ${sites.filter(s => s.includes("/")).length} regions`);
     },
     async "new-region"([id]) { await newRegion(id); },
+    async "setup-region"([id, ...args]) {
+        if (!id) throw new Error("usage: yarn setup-region <atlas>/<region> [--force]");
+        await setupRegion(id, args);
+    },
     async dev([id, ...args]) { await serve(await loadSite(id), portOf(args)); },
     async serve([id, ...args]) { await serve(await loadSite(id), portOf(args), { built: true }); },
     async tool([id, script, ...args]) {
