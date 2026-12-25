@@ -11,7 +11,6 @@
   "focus_lon": -106.25,
   "tall_aspect": 0.56,
   "tall_height": 2400,
-  "tint_shift_ft": 1200,
   "shadow": 0.8,
-  "_tuning": "Central is nearly all high country, so it rendered darker than north and south (mean brightness 78 vs ~110 on phones); tint_shift_ft and shadow bring it level."
+  "_tuning": "Central is nearly all high country; tinting by the range each image shows (home_topo.py TINT_BAND) brings it level with the other regions. shadow 0.8 keeps its many steep slopes from going too dark."
 }

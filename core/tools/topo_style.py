@@ -28,7 +28,15 @@ def hillshade(d, cs, az, alt, zf):
     return np.clip(np.sin(altr) * np.cos(slope) + np.cos(altr) * np.sin(slope) * np.cos(azr - aspect), 0, 1)
 
 
-def colour(dem, cs, K, tint_shift_ft=0, shadow=1.0):
+def colour(dem, cs, K, tint_shift_ft=0, shadow=1.0, stretch=None):
+    """stretch = (lo_ft, hi_ft, to_lo_ft, to_hi_ft): colour elevations as if lo..hi were to_lo..to_hi, to tint
+    by the range a view shows rather than by absolute height (home_topo.py)"""
+    def feet(d):
+        f = d * 3.28084
+        if stretch is None:
+            return f
+        lo, hi, a, b = stretch
+        return a + (f - lo) / (hi - lo) * (b - a)
     cs = np.asarray(cs, dtype=np.float64)
     if cs.ndim == 1:
         cs = cs[:, None]
@@ -41,7 +49,7 @@ def colour(dem, cs, K, tint_shift_ft=0, shadow=1.0):
     hb = hillshade(broad, cs, 315, 25, 6.0)
     shade = np.clip(0.66 * hs + 0.34 * hb, 0, 1)
 
-    ft = dem * 3.28084 - tint_shift_ft
+    ft = feet(dem) - tint_shift_ft
     ex = np.array([s[0] for s in STOPS], float)
     tint = np.stack([np.interp(ft, ex, [s[1][i] for s in STOPS]) for i in range(3)], -1)
 
@@ -50,5 +58,5 @@ def colour(dem, cs, K, tint_shift_ft=0, shadow=1.0):
     dark = np.clip((0.66 - s) / 0.66, 0, 1)
     col = tint * (1 - 0.30 * lit) + np.array([255, 246, 218]) * 0.30 * lit
     col = col * (1 - 0.9 * shadow * dark ** 0.95) + np.array([40, 18, 6]) * 0.9 * shadow * dark ** 0.95
-    flat = np.clip((dem * 3.28084 - 4500) / 3000, 0.35, 1)[..., None]
+    flat = np.clip((feet(dem) - 4500) / 3000, 0.35, 1)[..., None]
     return tint * (1 - flat) * 0.12 + col * (1 - (1 - flat) * 0.12)

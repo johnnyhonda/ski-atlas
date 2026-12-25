@@ -21,6 +21,15 @@ ROOT = PUBLIC                  # the region's served files: data/, img/
 CFG = json.loads((TOOLS / 'home_topo.json').read_text())
 CACHE = CACHE_DIR / 'terrarium'
 OUT = ROOT / 'img'
+# Each image is tinted by the elevations it shows, not by absolute height: its 2nd to 98th percentile is
+# coloured as if it spanned TINT_BAND, so every region runs from pale valleys to dark peaks (Colorado's
+# regions, nearly all high country, came out dark brown beside Utah's and Wyoming's). The band sits
+# between North Utah's and West Wyoming's own ranges; home_topo.json tint_band overrides it.
+# HOME_TOPO_OUT writes the images somewhere else (for trying settings).
+import os
+TINT_BAND = CFG.get('tint_band', [4800, 10800])
+if os.environ.get('HOME_TOPO_OUT'):
+    OUT = Path(os.environ['HOME_TOPO_OUT'])
 UA = SITE_UA
 Z = CFG['zoom']
 W_, S_, E_, N_ = CFG['bbox']
@@ -61,28 +70,36 @@ lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * rows / (2 ** Z * 256)))))
 cs = 40075016.686 * np.cos(np.radians(lat)) / (2 ** Z * 256)
 
 # the landing page's colourway (core/tools/topo_style.py, shared with the snowfall cards' light relief).
-# optional tuning (home_topo.json): tint_shift_ft colours the terrain as if it were that much lower (a
-# region that is nearly all high country otherwise comes out mostly dark brown); shadow scales how deep
-# the shaded slopes go (1 = as on the landing page)
-col = topo_style.colour(dem, cs, K, CFG.get('tint_shift_ft', 0), CFG.get('shadow', 1.0))
-col = col[pad:-pad, pad:-pad]
-
-full = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
+# optional tuning (home_topo.json): shadow scales how deep the shaded slopes go (1 = as on the landing page)
 rng = np.random.default_rng(7)
+
+def render(view):
+    # view: the columns of the cropped map (after the margin) this image shows
+    seen = dem[pad:-pad, pad + view.start:pad + view.stop] * 3.28084
+    lo, hi = np.percentile(seen, [2, 98])
+    print(f'  elevations shown: {lo:,.0f}-{hi:,.0f} ft (2nd-98th percentile)')
+    col = topo_style.colour(dem, cs, K, 0, CFG.get('shadow', 1.0), (lo, hi, TINT_BAND[0], TINT_BAND[1]))
+    return Image.fromarray(np.clip(col[pad:-pad, pad:-pad], 0, 255).astype(np.uint8))
 
 def save(img, name):
     grain = rng.normal(0, 4.0, (img.height, img.width, 1))   # paper grain, added at output size
     img = Image.fromarray(np.clip(np.asarray(img, float) + grain, 0, 255).astype(np.uint8))
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     img.save(OUT / name, quality=80, method=6)
     print(f'img/{name}: {img.width}x{img.height}, {(OUT / name).stat().st_size // 1024} KB')
 
+# the map's size without the margin, for the crops
+fh, fw = dem.shape[0] - 2 * pad, dem.shape[1] - 2 * pad
+print('wide (tiles side by side):')
+full = render(range(0, fw))
 w = min(CFG['width'], full.width)
 save(full.resize((w, round(full.height * w / full.width)), Image.LANCZOS), 'home-topo.webp')
 # tall crop: tall_aspect = width / height, centred on focus_lon, at most tall_height px high
-tw = min(full.width, round(full.height * CFG['tall_aspect']))
+tw = min(fw, round(fh * CFG['tall_aspect']))
 cx = round(lon2x(CFG['focus_lon']) - px0)
-x0 = max(0, min(full.width - tw, cx - tw // 2))
-tall = full.crop((x0, 0, x0 + tw, full.height))
+x0 = max(0, min(fw - tw, cx - tw // 2))
+print('tall (phones):')
+tall = render(range(x0, x0 + tw))
+tall = tall.crop((x0, 0, x0 + tw, fh))
 h = min(CFG['tall_height'], tall.height)
 save(tall.resize((round(tall.width * h / tall.height), h), Image.LANCZOS), 'home-topo-tall.webp')
