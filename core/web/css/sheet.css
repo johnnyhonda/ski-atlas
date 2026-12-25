@@ -43,11 +43,13 @@
   position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
   border: 0; border-radius: 12px; background: transparent; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.sheet .look:hover { background: var(--tile-glow); color: var(--ink); }
+/* hover only where there's a pointer to hover with: on a phone a tapped link keeps :hover, and the page
+   still has it on coming back */
+@media (hover: hover) { .sheet .look:hover { background: var(--tile-glow); color: var(--ink); } }
 .sheet .look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet .look svg { width: 22px; height: 22px; }
 .sheet .up { display: inline-block; margin-bottom: .7em; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
-.sheet .up:hover { text-decoration: underline; }
+@media (hover: hover) { .sheet .up:hover { text-decoration: underline; } }
 .sheet .up:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet .up svg { display: none; width: 20px; height: 20px; }
 /* phones: the back link moves to the top left, where the other pages keep their back button, with a
@@ -82,7 +84,8 @@
   color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
   transition: background-color .25s, box-shadow .25s;
 }
-.sheet .tile:hover, .sheet .tile:focus-visible { background: var(--tile-glow); box-shadow: inset 0 0 0 2px var(--tile-ring); outline: none; }
+.sheet .tile:focus-visible { background: var(--tile-glow); box-shadow: inset 0 0 0 2px var(--tile-ring); outline: none; }
+@media (hover: hover) { .sheet .tile:hover { background: var(--tile-glow); box-shadow: inset 0 0 0 2px var(--tile-ring); outline: none; } }
 .sheet .cartouche {
   display: flex; flex-direction: column; gap: .3em; max-width: min(380px, 58%);
   padding: .8em 1.05em .85em; text-align: left;
@@ -90,7 +93,8 @@
   box-shadow: 0 6px 18px -10px var(--drop);
   transition: transform .25s, background-color .25s;
 }
-.sheet .tile:hover .cartouche, .sheet .tile:focus-visible .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
+.sheet .tile:focus-visible .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
+@media (hover: hover) { .sheet .tile:hover .cartouche { transform: translateY(-2px); background: var(--cart-hi); } }
 .sheet .tile:active .cartouche { transform: scale(.985); }
 .sheet .tile-title { text-transform: uppercase; letter-spacing: .2em; font-size: clamp(18px, 2.6vw, 28px); line-height: 1.1; }
 .sheet .places { font-size: clamp(12px, 1.3vw, 14.5px); line-height: 1.35; color: var(--ink); }

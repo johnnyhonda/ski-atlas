@@ -56,6 +56,8 @@
   const sync = () => { const t = get(); if (t !== shown) apply(t); };
   addEventListener('pagereveal', sync);
   addEventListener('pageshow', sync);
+  // and a link tapped to leave is let go of: on phones it kept its focus (and the map region its highlight)
+  addEventListener('pageshow', e => { const el = document.activeElement; if (e.persisted && el && el !== document.body) el.blur(); });
   addEventListener('focus', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   document.addEventListener('DOMContentLoaded', () => {

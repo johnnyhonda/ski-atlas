@@ -18,6 +18,8 @@
     el.addEventListener('blur', function () { if (shown === el) show(null); });
   });
   document.querySelector('.map').addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') show(null); });
+  // back from a state's page (the browser's back-forward cache keeps the page as it was): the tapped state unlit
+  window.addEventListener('pageshow', function (e) { if (e.persisted) show(null); });
 })();
 
 // The star button fills in when anything is starred, in any region (its points' stars are kept at

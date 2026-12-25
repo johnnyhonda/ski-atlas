@@ -149,16 +149,22 @@ export function landingHtml(site: LandingSite): string {
     const d = pathOf(clipRings(shape.rings, region.landing.bounds), relief.bounds, relief.width, relief.height);
     return `          <a href="${region.id}/" data-r="${region.id}" tabindex="-1"><path d="${d}"/></a>`;
   }).join("\n");
-  const linked = regions.map(({ id }) => {
+  // keyboard focus lights them always, hover only where there's a pointer to hover with: on a phone a tapped
+  // cartouche keeps :hover, and its region stayed lit on coming back to the page
+  const LIT_CART = "transform: translateY(-2px); background: var(--cart-hi);";
+  const LIT_AREA = "fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px;";
+  const lit = (state: string) => regions.map(({ id }) => {
     const r = `[data-r="${id}"]`;
-    return `.map:has(.regions a${r}:hover) .tile${r} .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
-.map:has(.tile${r} .cartouche:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }`
-      // the inset (landing.inset) lights with its region, and lights it
-      + (atlas.landing.inset?.region === id ? `
-.map:has(.inset:is(:hover, :focus-visible)) .tile${r} .cartouche { transform: translateY(-2px); background: var(--cart-hi); }
-.map:has(.inset:is(:hover, :focus-visible)) .regions a${r} path { fill-opacity: 1; stroke: var(--tile-ring); stroke-width: 2px; }
-.map:has(.regions a${r}:hover, .tile${r} .cartouche:is(:hover, :focus-visible)) .inset { outline-color: var(--accent); }` : "");
+    const rules = [`.map:has(.tile${r} .cartouche:${state}) .regions a${r} path { ${LIT_AREA} }`];
+    if (state === "hover") rules.push(`.map:has(.regions a${r}:hover) .tile${r} .cartouche { ${LIT_CART} }`);
+    // the inset (landing.inset) lights with its region, and lights it
+    if (atlas.landing.inset?.region === id) rules.push(
+      `.map:has(.inset:${state}) .tile${r} .cartouche { ${LIT_CART} }`,
+      `.map:has(.inset:${state}) .regions a${r} path { ${LIT_AREA} }`,
+      `.map:has(${state === "hover" ? `.regions a${r}:hover, ` : ""}.tile${r} .cartouche:${state}) .inset { outline-color: var(--accent); }`);
+    return rules.join("\n");
   }).join("\n");
+  const linked = `${lit("focus-visible")}\n@media (hover: hover) {\n${lit("hover")}\n}`;
   // a region the map cuts off (landing.inset), drawn whole in a small framed map that links to it; its own
   // part of the state is dashed
   function insetHtml(): string {

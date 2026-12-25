@@ -2,7 +2,7 @@
 .fav-region { display: grid; gap: var(--sp-3); }
 .fav-region + .fav-region { margin-top: var(--sp-3); }
 .fav-region .rgroup a { color: inherit; text-decoration: none; }
-.fav-region .rgroup a:hover { text-decoration: underline; }
+@media (hover: hover) { .fav-region .rgroup a:hover { text-decoration: underline; } }
 .fav-empty { text-align: center; padding: var(--sp-6) var(--sp-3); color: var(--muted); line-height: 1.5; }
 .fav-empty b { color: var(--text); font-size: 1.1em; }
 .fav-empty svg { width: 16px; height: 16px; vertical-align: -2px; color: var(--accent); }

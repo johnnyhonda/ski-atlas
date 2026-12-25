@@ -25,6 +25,10 @@ describe("Utah's state sheet", async () => {
 
   it("keeps the Wasatch and the Uintas in view on phones (keepInView), and links the inset's hover to its region", () => {
     expect(html).toMatch(/<body class="sheet state keep"/);
-    expect(html).toContain('.map:has(.inset:is(:hover, :focus-visible)) .regions a[data-r="south"] path');
+    expect(html).toContain('.map:has(.inset:focus-visible) .regions a[data-r="south"] path');
+    // hover lights only with a pointer: on phones a tapped cartouche kept its region lit on coming back
+    const hover = html.slice(html.indexOf("@media (hover: hover) {\n.map"));
+    expect(hover).toContain('.map:has(.inset:hover) .regions a[data-r="south"] path');
+    expect(html.slice(0, html.indexOf("@media (hover: hover) {\n.map"))).not.toMatch(/\.map:has\([^)]*:hover/);
   });
 });
