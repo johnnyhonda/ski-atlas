@@ -15,6 +15,7 @@ export default defineAtlas({
   id: "utah",
   name: "Utah Ski Atlas",
   place: "Utah",
+  state: "UT",
   // api.weather.gov/points (timeZone) for every point: America/Denver
   timeZone: "America/Denver",
   // Utah's boundary box (US Census state boundary: 37.0–42.0 N, 114.05–109.04 W)

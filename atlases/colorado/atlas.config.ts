@@ -7,6 +7,7 @@ export default defineAtlas({
   id: "colorado",
   name: "Colorado Ski Atlas",
   place: "Colorado",
+  state: "CO",
   timeZone: "America/Denver",
   // Colorado's boundary box
   bounds: [-109.06, 37.0, -102.04, 41.0],

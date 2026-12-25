@@ -3,21 +3,27 @@ colourway (cream plains through yellow and orange to red-brown peaks), rendered 
 (Terrarium encoding, USGS 3DEP). The box, output file and width come from the atlas config
 (landing.relief); the region tiles and dots are placed on it at build time (core/build/landing.ts).
 The tint stops and the 1000–4500 m clip were tuned for Colorado; another state may want its own.
+The relief's zoom, floorM and relief settings (core/config.ts Relief) let it draw a whole country too.
 usage: yarn tool <atlas> landing_relief.py      (e.g. yarn tool colorado landing_relief.py)
+       yarn tool home landing_relief.py [state]  the home page's map, or one of its insets (home.insets: AK)
 """
 import json, math, sys, time, urllib.request
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, label
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # core/tools, which -I leaves off the path
 from atlas_site import ATLAS, PUBLIC, CACHE as CACHE_DIR, UA  # noqa: E402
 
 RELIEF = ATLAS['landing']['relief']
+if len(sys.argv) > 1:
+    RELIEF = next(i['relief'] for i in ATLAS['landing'].get('insets', []) if i['state'] == sys.argv[1])
 OUT_FILE = PUBLIC / RELIEF['image']
 CACHE = CACHE_DIR / 'terrarium'
-Z = 10
+Z = RELIEF.get('zoom', 10)
+FLOOR = RELIEF.get('floorM', 1000)
+EXAG = RELIEF.get('relief', 1)
 W_, S_, E_, N_ = (float(v) for v in RELIEF['bounds'])
 
 lon2x = lambda lon: (lon + 180) / 360 * 2 ** Z * 256
@@ -48,7 +54,8 @@ c0, c1 = int(px0 - tx0 * 256), int(px1 - tx0 * 256)
 r0, r1 = int(py0 - ty0 * 256), int(py1 - ty0 * 256)
 pad = 6
 dem = dem[r0 - pad:r1 + pad, c0 - pad:c1 + pad]
-dem = np.clip(dem, 1000, 4500)
+sea = dem <= 0
+dem = np.clip(dem, FLOOR, 4500)
 
 # cell size (m) per row, Web Mercator
 rows = np.arange(dem.shape[0]) + r0 - pad + ty0 * 256
@@ -65,10 +72,10 @@ def hillshade(d, az, alt, zf):
     return np.clip(hs, 0, 1)
 
 smooth = gaussian_filter(dem.astype(np.float32), 1.0)
-hs = 0.6 * hillshade(smooth, 315, 35, 3.2) + 0.25 * hillshade(smooth, 270, 45, 3.2) + 0.15 * hillshade(smooth, 360, 50, 3.2)
+hs = 0.6 * hillshade(smooth, 315, 35, 3.2 * EXAG) + 0.25 * hillshade(smooth, 270, 45, 3.2 * EXAG) + 0.15 * hillshade(smooth, 360, 50, 3.2 * EXAG)
 # broad shadow from the big ranges, as in raised-relief prints
 broad = gaussian_filter(dem.astype(np.float32), 14)
-hb = hillshade(broad, 315, 25, 6.0)
+hb = hillshade(broad, 315, 25, 6.0 * EXAG)
 shade = np.clip(0.66 * hs + 0.34 * hb, 0, 1)
 
 # hypsometric tint, ft -> colour: cream plains, yellows, oranges, red-brown peaks
@@ -88,6 +95,12 @@ col = col * (1 - 0.9 * dark ** 0.95) + np.array([40, 18, 6]) * 0.9 * dark ** 0.9
 # flat plains keep less contrast
 flat = np.clip((ft - 4500) / 3000, 0.35, 1)[..., None]
 col = tint * (1 - flat) * 0.12 + col * (1 - (1 - flat) * 0.12)
+if FLOOR <= 0:
+    # the sea, when the lowlands are drawn: a flat, paler paper. Only below-sea-level ground reaching the
+    # picture's edge counts, so a deep lake's floor (Lake Superior's) isn't painted as a patch of sea
+    lab, _ = label(sea)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    col[np.isin(lab, edge[edge > 0])] = (226, 222, 200)
 col = col[pad:-pad, pad:-pad]
 img = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
 

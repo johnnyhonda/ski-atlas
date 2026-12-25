@@ -17,11 +17,16 @@ export default defineDomain({
   },
   repo: "https://github.com/johnnyhonda/ski-atlas",
   atlases: ["colorado", "utah"],
-  // The home page's map: both states' boxes (Utah's west edge to Colorado's east, their south edge to Utah's
-  // north), rendered by `yarn tool home landing_relief.py`; phones keep the Utah-Colorado line in view
+  // The home page's map: the lower 48 (US Census cartographic boundary extent, rounded out) and Alaska in an
+  // inset, rendered by `yarn tool home landing_relief.py` (and `... landing_relief.py AK`) from zoom-6 and
+  // zoom-5 terrain tiles, shading the lowlands too; states from `yarn tool home us_states.py`. Each atlas's
+  // state opens it. Phones keep the West in view, where the atlases are.
   home: {
-    relief: { image: "img/home-relief.webp", bounds: [-114.06, 37.0, -102.04, 42.0], width: 2400, height: 1295 },
-    phoneFocusX: 0.42,
+    relief: { image: "img/us-relief.webp", bounds: [-125.0, 24.4, -66.9, 49.5], width: 2600, height: 1431, zoom: 6, floorM: 0, relief: 4 },
+    insets: [
+      { state: "AK", relief: { image: "img/ak-relief.webp", bounds: [-179.5, 51.0, -129.5, 71.6], width: 900, height: 807, zoom: 5, floorM: 0, relief: 3 }, width: 0.17 },
+    ],
+    phoneFocusX: 0.2,
     choose: "Choose a state.",
   },
   // Data is fetched when someone asks for it, never on a timer: a region's forecast files are remade on

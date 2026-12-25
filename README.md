@@ -18,7 +18,8 @@ See [NOTICE](NOTICE) and [UPSTREAM.md](UPSTREAM.md).
 
 ```
 domain.config.ts           the domain (skieratlas.com): its atlases, other names, AWS account, data freshness
-home/public/               the home page's map and link-preview image (domain.config.ts home)
+home/public/               the home page's reliefs and link-preview image (domain.config.ts home)
+home/data/                 the home page's state outlines (us_states.json)
 core/                      everything shared
   config.ts                the config types (defineDomain, defineAtlas, defineRegion)
   forecast/                the snowfall engine (browser and server share it)
@@ -160,15 +161,16 @@ Config and data only: no infrastructure changes.
 
 ## Adding an atlas (another state or area)
 
-1. Create `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, time zone, bounds, avalanche
+1. Create `atlases/<id>/atlas.config.ts` with `defineAtlas`: name, place, its state's USPS code, time zone, bounds, avalanche
    centers (avalanche.org ids, with a `pointLink` template if the center has one) and the landing map.
 2. Set `landing.relief.bounds` and width, then run `yarn tool <id> landing_relief.py`. It prints the
    height to set. The tint was tuned for Colorado's elevations; adjust it in the script if needed.
-3. Add it to `domain.config.ts` `atlases`. With two or more, `/` shows the home page: a relief map of
-   every atlas (`domain.config.ts` `home`, drawn like a landing page) with a tile per atlas placed from its
-   `bounds`. Widen `home.relief.bounds` to take in the new atlas, then `yarn tool home landing_relief.py`
-   (it prints the height to set) and `yarn tool home og_image.py` for its link preview; the files go in
-   `home/public/`.
+3. Add it to `domain.config.ts` `atlases`. With two or more, `/` shows the home page: a relief map of the
+   United States (`domain.config.ts` `home`: the lower 48, Alaska in an inset, drawn like a landing page)
+   with every state outlined (`home/data/us_states.json`, from the Census Bureau by `yarn tool home
+   us_states.py`). The atlas's state (`state`) is highlighted there and opens it, and it gets a cartouche;
+   nothing else to do. Re-render the link preview with `yarn tool home og_image.py` if its subtitle names
+   the states. The reliefs are `yarn tool home landing_relief.py` and `yarn tool home landing_relief.py AK`.
 4. Add its regions as above, then `yarn deploy`.
 
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on

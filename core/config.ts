@@ -63,9 +63,10 @@ export interface DomainConfig {
   repo: string;
   /** Atlases in home-page order: folder names under atlases/ */
   atlases: string[];
-  /** The home page's map (shown at / once there's more than one atlas): a relief of every atlas's place,
-   * rendered by core/tools/landing_relief.py into home/public, with a tile per atlas placed from its bounds.
-   * Without it the home page is a plain list. */
+  /** The home page's map (shown at / once there's more than one atlas): a relief of the country, rendered by
+   * core/tools/landing_relief.py into home/public, with every state drawn from home/data/us_states.json
+   * (core/tools/us_states.py) and each atlas's state (AtlasConfig.state) opening its atlas. Without it the
+   * home page is a plain list. */
   home?: HomeConfig;
   /** How long fetched data stays fresh. Data files are made when someone asks for one after it expires
    * (core/server/files.js), so these set the most each source is asked per point, and nobody looking
@@ -119,6 +120,8 @@ export interface AtlasConfig {
   name: string;
   /** Place name used in copy: "All Colorado regions" */
   place: string;
+  /** The state the atlas covers, by its USPS code ("CO"): the home page map's state that opens it */
+  state: string;
   /** IANA time zone used for ski days and charts */
   timeZone: string;
   /** Avalanche centers by avalanche.org id; regions list which ones cover them */
@@ -135,18 +138,27 @@ export interface AtlasConfig {
 }
 
 export interface HomeConfig {
-  /** The relief image (in home/public) and the bounds it covers */
-  relief: LandingConfig["relief"];
+  /** The relief image (in home/public) and the bounds it covers: the lower 48 */
+  relief: Relief;
+  /** States drawn in a small framed map of their own, at the main map's lower left (Alaska): the state's
+   * USPS code, its relief, and the inset's width as a share of the main map's */
+  insets?: { state: string; relief: Relief; width: number }[];
   /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
   phoneFocusX: number;
   /** The line under the title: "Choose a state." */
   choose: string;
 }
 
+/** A shaded-relief image (core/tools/landing_relief.py) and the bounds it covers, in Web Mercator. zoom is
+ * the terrain tiles' zoom it's drawn from (default 10, for a state; a country wants about 6), floorM the
+ * lowest elevation shaded (default 1000 m; 0 shades the lowlands too, and paints the sea), relief the
+ * shading's vertical exaggeration (default 1; small-scale maps want more) */
+export interface Relief { image: string; bounds: BBox; width: number; height: number; zoom?: number; floorM?: number; relief?: number }
+
 export interface LandingConfig {
   description: string;
   /** The shaded-relief image the region tiles are cut from (in landing/public), and the bounds it covers */
-  relief: { image: string; bounds: BBox; width: number; height: number };
+  relief: Relief;
   /** Phones show a crop of the map: 0 keeps its west edge in view, 1 its east edge */
   phoneFocusX: number;
 }

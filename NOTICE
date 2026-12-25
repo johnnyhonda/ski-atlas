@@ -9,7 +9,8 @@ been ported since.
 
 Data shown by the sites comes from its publishers, credited on each page: NOAA/NWS, Open-Meteo,
 USDA NRCS SNOTEL, avalanche.org and the avalanche centers (CAIC, CBAC, UAC), USGS 3DEP and NHD, USFS/NLCD
-tree canopy, OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024). The Utah atlas's Cottonwoods
+tree canopy, the US Census Bureau's cartographic boundary files (the home page's state outlines),
+OpenStreetMap contributors, and AutoATES v2.0 (Toft et al. 2024). The Utah atlas's Cottonwoods
 region also reuses wasatch-bc-atlas's data: its tours (with their OpenStreetMap, USGS GNIS, WBSkiing.com and
 Powder Project sources), the State of Utah SGID avalanche-path layer and the WBSkiing.com avalanche-fatality
 list, each with its source in the file.
