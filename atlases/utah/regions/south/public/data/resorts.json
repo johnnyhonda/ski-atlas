@@ -1,51 +1,17 @@
 {
-  "what": "Forecast points: Sundance (Provo Canyon), Brian Head, and Skyline Drive on the Wasatch Plateau (backcountry). The Geyser Pass winter trailhead in the La Sals waits in tools/pending-points.json for its forecast calibration. Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cam page",
+  "what": "Forecast points: Brian Head, Skyline Drive on the Wasatch Plateau (backcountry) and the Geyser Pass winter trailhead in the La Sals (backcountry). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cam page",
   "sources": {
-    "base_peak_ft": "Sundance: summit 8,250 ft (sundanceresort.com/activities/skiing-snowboarding); base 6,100 ft from Ski Utah (skiutah.com/members/sundance), which the resort's page doesn't give. Brian Head: base 9,600 ft, summit 10,920 ft (Brian Head's winter 2024-25 press kit, brianhead.com; its fact table says 9,780 ft for the base, and Ski Utah agrees with 9,600 / 10,920). Read 2026-12-24",
-    "point": "Sundance (OpenStreetMap way 1117698962, 7,167 ft) and Brian Head (way 1230308747, 10,253 ft): on the resort's ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre. Skyline: where Skyline Drive (FR 0150) meets SR-264, OpenStreetMap node 83790818 (mountain_pass, ele 2682 m). La Sal: the Geyser Pass Winter Trailhead, OpenStreetMap node 9173583443 (on Geyser Pass Road). Heights from AWS Terrain Tiles (Terrarium z14). Read 2026-12-24",
+    "base_peak_ft": "Brian Head: base 9,600 ft, summit 10,920 ft (Brian Head's winter 2024-25 press kit, brianhead.com; its fact table says 9,780 ft for the base, and Ski Utah agrees with 9,600 / 10,920). Read 2026-12-24",
+    "point": "Brian Head (OpenStreetMap way 1230308747, 10,253 ft): on the resort's ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre. Skyline: where Skyline Drive (FR 0150) meets SR-264, OpenStreetMap node 83790818 (mountain_pass, ele 2682 m). La Sal: the Geyser Pass Winter Trailhead, OpenStreetMap node 9173583443 (on Geyser Pass Road). Heights from AWS Terrain Tiles (Terrarium z14). Read 2026-12-24",
     "snotel": "NRCS AWDB station list (stationTriplets=*:UT:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-24",
     "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-24. The La Sals are Grand Junction's (GJT); the rest Salt Lake City's (SLC)",
     "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county (yarn tool <region> nws_zones.mjs), read 2026-12-24",
     "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
-    "opening": "Sundance: Dec 4, 2026 (sundanceresort.com/events/opening-day). Brian Head: Nov 17, 2026, the first in Utah (brianhead.com/brian-head-difference). Read 2026-12-24",
+    "opening": "Brian Head: Nov 17, 2026, the first in Utah (brianhead.com/brian-head-difference). Read 2026-12-24",
     "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
-    "cams": "Sundance and Brian Head load their cams in their own pages (no picture addresses in them, read 2026-12-24), so the forecast page links there. The backcountry points have none"
+    "cams": "Brian Head loads its cams in its own page (no picture addresses in it, read 2026-12-24), so the forecast page links there. The backcountry points have none"
   },
   "resorts": [
-    {
-      "id": "sundance",
-      "name": "Sundance",
-      "canyon": "Provo Canyon",
-      "kind": "resort",
-      "initials": "SU",
-      "base_ft": 6100,
-      "peak_ft": 8250,
-      "point": {
-        "lat": 40.378,
-        "lon": -111.5887,
-        "ft": 7167
-      },
-      "snotel": {
-        "triplet": "820:UT:SNTL",
-        "name": "Timpanogos Divide",
-        "ft": 8180,
-        "lat": 40.42817,
-        "lon": -111.61633,
-        "km": 6.0
-      },
-      "nws": "SLC/109,157",
-      "nwsZones": [
-        "UTZ111",
-        "UTC049"
-      ],
-      "opening": "2026-12-04",
-      "site": "https://www.sundanceresort.com",
-      "logo": "logos/sundance.png",
-      "cams": {
-        "page": "https://www.sundanceresort.com/webcams/",
-        "youtube": []
-      }
-    },
     {
       "id": "brian-head",
       "name": "Brian Head",
@@ -111,6 +77,40 @@
       "logo": "logos/uac.png",
       "cams": {
         "page": "https://utahavalanchecenter.org/forecast/skyline",
+        "youtube": []
+      }
+    },
+    {
+      "id": "la-sal",
+      "name": "La Sal Mountains",
+      "canyon": "Geyser Pass · La Sals",
+      "kind": "pass",
+      "initials": "LS",
+      "base_ft": null,
+      "peak_ft": null,
+      "point": {
+        "lat": 38.4773,
+        "lon": -109.2773,
+        "ft": 9618
+      },
+      "snotel": {
+        "triplet": "572:UT:SNTL",
+        "name": "Lasal Mountain",
+        "ft": 9580,
+        "lat": 38.48226,
+        "lon": -109.27198,
+        "km": 0.7
+      },
+      "nws": "GJT/67,78",
+      "nwsZones": [
+        "UTZ028",
+        "UTC037"
+      ],
+      "opening": null,
+      "site": "https://utahavalanchecenter.org/forecast/moab",
+      "logo": "logos/uac.png",
+      "cams": {
+        "page": "https://utahavalanchecenter.org/forecast/moab",
         "youtube": []
       }
     }

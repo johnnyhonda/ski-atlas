@@ -32,8 +32,9 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => P
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   await c.put(path, await plain(r));
 }))).then(() => self.skipWaiting())));
+// drops this region's older caches only: every region shares the domain, and with it the cache storage
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== TILES && k !== TERRAIN).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('__CACHE_PREFIX__-atlas-') && k !== CACHE && k !== TILES && k !== TERRAIN).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
 let puts = 0;
 async function trim(c) {

@@ -15,8 +15,8 @@ check, then update the line above.
 - Powder alerts (`alerts.js`, `worker/push.js`, `tools/push_check.mjs`): web push for big snow mornings.
   These need a push backend (VAPID keys and a subscription store); a candidate for later.
 - Utah-specific tools: `tools/terrain_wasatch.py` became `core/tools/terrain.py`, which reads
-  its boxes from each region's config. Its data now serves the Utah atlas's `cottonwoods` region
-  (`atlases/utah/regions/cottonwoods`): the forecast points, cams, tours (`tools/tours.json`, areas renamed
+  its boxes from each region's config. Its data now serves the Utah atlas's `central` region
+  (`atlases/utah/regions/central`, the Cottonwoods): the forecast points, cams, tours (`tools/tours.json`, areas renamed
   to the names its app showed), slide paths, the fatality list (`atlases/utah/data/avalanche_deaths.json`),
   terrain box, wind station and Alta's measured snow ratios (`snow_ratio` in `alta_calibration.json`).
   Not ported: `alta_plot_history.py`, `snow_ratio.py`, `model_test.py`

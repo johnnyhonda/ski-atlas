@@ -155,10 +155,11 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
     const viewerRequest = new aws.cloudfront.Function("viewer-request", {
         name: `${name}-viewer-request`,
         runtime: "cloudfront-js-2.0",
-        comment: "Other names -> redirect; / -> home; extensionless page URLs -> .html",
+        comment: "Other names and merged regions -> redirect; / -> home; extensionless page URLs -> .html",
         publish: true,
-        // with one atlas, / goes straight to it
-        code: viewerRequestCode(canonical, domain.redirects, atlases.length === 1 ? `/${atlases[0].id}` : ""),
+        // with one atlas, / goes straight to it; a merged region's old path goes to the region it joined
+        code: viewerRequestCode(canonical, domain.redirects, atlases.length === 1 ? `/${atlases[0].id}` : "",
+            Object.fromEntries(atlases.flatMap(a => Object.entries(a.moved || {}).map(([from, to]) => [`/${a.id}/${from}`, `/${a.id}/${to}`])))),
     });
     // /api answers set their own Cache-Control (e.g. 30 min for avalanche data); CloudFront follows it,
     // keyed on (and passing on) only the query parameters the API reads, so ?anything=else can't skip the

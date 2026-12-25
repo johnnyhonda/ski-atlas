@@ -27,6 +27,6 @@ const code = (file: string, tokens: Record<string, string>) =>
     Object.entries(tokens).reduce((s, [k, v]) => s.replaceAll(k, v), fs.readFileSync(path.join(import.meta.dirname, file), "utf8"));
 
 /** The domain's viewer-request function (core/infra/viewer-request.js) */
-export const viewerRequestCode = (canonical: string, redirects: Record<string, string>, home: string) =>
-    code("viewer-request.js", { __CANONICAL_HOST__: canonical, __REDIRECTS__: JSON.stringify(redirects), __HOME__: home });
+export const viewerRequestCode = (canonical: string, redirects: Record<string, string>, home: string, moved: Record<string, string> = {}) =>
+    code("viewer-request.js", { __CANONICAL_HOST__: canonical, __REDIRECTS__: JSON.stringify(redirects), __HOME__: home, __MOVED__: JSON.stringify(moved) });
 

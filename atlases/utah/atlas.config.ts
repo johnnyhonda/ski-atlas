@@ -4,11 +4,11 @@
 // map-layer/UAC, read 2026-12-24) and Ski Utah's resort areas (skiutah.com/resorts, read 2026-12-24:
 // Salt Lake, Park City, Heber Valley, Ogden Valley, Northern Utah, Southern Utah, South Valley):
 //   north        Logan and Ogden (UAC), Ogden Valley and Northern Utah (Ski Utah)
-//   cottonwoods  the Cottonwood Canyons and Mill Creek: UAC Salt Lake, Ski Utah Salt Lake
-//   park-city    Park City (Ski Utah; UAC Salt Lake's east side) and the Uintas (UAC)
-//   south        Provo, Skyline, Southwest and Moab (UAC): Sundance, Brian Head and the La Sals (La Sal
-//                waits in regions/south/tools/pending-points.json for calibration)
-// Ported from wasatch-bc-atlas (Matt Sanford, MIT), whose Cottonwoods data the cottonwoods region reuses.
+//   central      the Wasatch from the Cottonwoods to Sundance, and the western Uintas: UAC Salt Lake, Provo's
+//                north end and Uintas; Ski Utah Salt Lake, Park City and Heber Valley (Sundance)
+//   south        Skyline, Southwest and Moab (UAC): Brian Head, the Skyline and the La Sals (La Sal waits in
+//                regions/south/tools/pending-points.json for calibration)
+// Ported from wasatch-bc-atlas (Matt Sanford, MIT), whose Cottonwoods data the central region reuses.
 import { defineAtlas } from "../../core/config.ts";
 
 export default defineAtlas({
@@ -40,9 +40,11 @@ export default defineAtlas({
     reddit: "Reddit", whitecloud: "White Cloud", "alta-uphill": "Alta", "alta-policy": "Alta policy",
     "slco-millcreek": "SL County", "trailsutah-millcreek": "Trails Utah", sgid: "SGID",
   },
-  regions: ["north", "cottonwoods", "park-city", "south"],
+  regions: ["north", "central", "south"],
+  // Regions merged into another (2026-12-24): their old addresses redirect to it
+  moved: { cottonwoods: "central", "park-city": "central" },
   landing: {
-    description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Utah's mountains: the north, the Cottonwoods, Park City and the Uintas, and the south.",
+    description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Utah's mountains: the north, the central Wasatch and the Uintas, and the south.",
     // core/tools/landing_relief.py renders it over Utah's boundary box
     relief: { image: "img/utah-relief.webp", bounds: [-114.06, 37.0, -109.04, 42.0], width: 2400, height: 3101 },
     phoneFocusX: 0.45,   // keep the Wasatch in view

@@ -10,7 +10,7 @@ import * as path from "node:path";
 import type { BBox, Relief } from "../config.ts";
 import { placer, regionMarkers } from "./landing.ts";
 import { TAGLINE, esc, reliefSheetHtml, round, sheetFoot } from "./sheet.ts";
-import { type HomeSite, homeDir } from "./site.ts";
+import { type HomeSite, coreDir, homeDir } from "./site.ts";
 
 
 /** "Colorado and Utah", "Colorado, Montana and Utah" */
@@ -96,4 +96,6 @@ export function buildHome(site: HomeSite) {
   const pub = path.join(homeDir, "public");
   if (fs.existsSync(pub)) fs.cpSync(pub, site.outDir, { recursive: true, filter: src => path.basename(src) !== ".DS_Store" });
   fs.writeFileSync(path.join(site.outDir, "index.html"), homeHtml(site));
+  // served as a merged region's old sw.js (atlas.config.ts moved; core/infra/viewer-request.js)
+  fs.copyFileSync(path.join(coreDir, "web", "retired-sw.js"), path.join(site.outDir, "retired-sw.js"));
 }

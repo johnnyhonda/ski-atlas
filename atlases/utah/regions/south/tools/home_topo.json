@@ -1,10 +1,10 @@
 {
-  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on skieratlas.com/utah (37.0-40.43 N, from Brian Head north); the longitudes keep Brian Head and the Tushars to the La Sals, wide enough for the tiles side by side.",
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: the latitude band is this site's band on skieratlas.com/utah (37.0-40.3 N, from Brian Head north); the longitudes keep Brian Head and the Tushars to the La Sals, wide enough for the tiles side by side.",
   "bbox": [
     -113.3,
     37.5,
     -109.0,
-    40.43
+    40.3
   ],
   "zoom": 11,
   "width": 2400,

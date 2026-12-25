@@ -61,6 +61,10 @@ export async function loadAtlas(atlasId: string): Promise<LoadedAtlas> {
     if (region.id !== r) throw new Error(`regions/${r}/region.config.ts: id "${region.id}" must match its folder`);
     regions.push(region);
   }
+  for (const [from, to] of Object.entries(atlas.moved || {})) {
+    if (atlas.regions.includes(from)) throw new Error(`atlases/${atlasId}: moved lists "${from}", which is still a region`);
+    if (!atlas.regions.includes(to)) throw new Error(`atlases/${atlasId}: moved sends "${from}" to "${to}", which is not one of its regions`);
+  }
   return { atlas, atlasDir, regions };
 }
 
@@ -97,6 +101,7 @@ export async function loadAll(finished = true): Promise<{ domain: DomainConfig; 
       for (const st of region.forecast.windStations) {
         if (st.feed !== "nws" && !atlas.windFeeds?.[st.feed]) throw new Error(`${id}: wind station ${st.id} reads feed "${st.feed}", which is neither "nws" nor in atlas.config.ts windFeeds`);
       }
+      for (const box of Object.keys(region.bands.boxes || {})) if (!region.terrain.boxes[box]) throw new Error(`${id}: bands.boxes names "${box}", which is not one of terrain.boxes`);
       const resorts: { id: string }[] = JSON.parse(resortsText).resorts;
       if (!resorts.some(r => r.id === region.forecast.primary)) throw new Error(`${id}: forecast.primary "${region.forecast.primary}" is not in data/resorts.json`);
       for (const r of resorts) {
@@ -137,6 +142,7 @@ export async function loadSite(id: string, finished = true): Promise<Site> {
   const config: SiteConfig = {
     atlas: { ...atlasPublic, domain: domain.domain, repo: domain.repo },
     region: regionPublic,
+    bandBoxes: Object.entries(region.bands.boxes || {}).map(([box, ft]) => ({ bounds: region.terrain.boxes[box], ft })),
     path: regionPath(atlas, region),
     freshness: domain.freshness,
     siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),

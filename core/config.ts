@@ -133,6 +133,9 @@ export interface AtlasConfig {
   windFeeds?: Record<string, WindFeed>;
   /** Regions in landing-page order: folder names under regions/ */
   regions: string[];
+  /** Regions merged into another: old folder name -> the region it joined. Their old addresses redirect
+   * to the same page there, and phones drop their offline copy (core/infra/viewer-request.js). */
+  moved?: Record<string, string>;
   landing: LandingConfig;
 }
 
@@ -193,8 +196,9 @@ export interface RegionConfig {
     /** Named backcountry areas with their centres; the first is the map's starting view */
     areas: { name: string; center: LngLat }[];
   };
-  /** Treeline bands in feet: [below|near, near|above] */
-  bands: { ft: [number, number] };
+  /** Treeline bands in feet: [below|near, near|above]. boxes: a terrain box's own bands (by its name in
+   * terrain.boxes), for a region spanning ranges whose treelines differ; the region's apply elsewhere */
+  bands: { ft: [number, number]; boxes?: Record<string, [number, number]> };
   /** What core/tools/terrain.py builds (tiles/runout, data/tours.geojson, data/nhd_streams.geojson):
    *  boxes, each built on its own DEM so the country between them isn't, and the box each tour's area
    *  (tools/tours.json) falls in. Not served. */
@@ -217,6 +221,9 @@ export const regionUrl = (domain: Pick<DomainConfig, "domain">, atlas: Pick<Atla
 export interface SiteConfig {
   atlas: Omit<AtlasConfig, "landing" | "regions"> & { domain: string; repo: string };
   region: Omit<RegionConfig, "terrain">;
+  /** Terrain boxes with their own treeline (region bands.boxes), by their bounds, as the browser has no
+   * terrain boxes */
+  bandBoxes: { bounds: BBox; ft: [number, number] }[];
   /** The region's path on the domain: "/colorado/north" */
   path: string;
   freshness: DomainConfig["freshness"];

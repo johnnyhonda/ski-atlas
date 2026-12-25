@@ -1,47 +1,44 @@
-// South: Sundance (Provo Canyon), Brian Head, the Wasatch Plateau's Skyline and the La Sal Mountains: the
-// Utah Avalanche Center's Provo, Skyline, Southwest and Moab regions. La Sal waits in
-// tools/pending-points.json for its calibration; until then the text below leaves the La Sals out of the
-// forecasts, while the map, terrain and avalanche zones already cover the whole region.
+// South: Brian Head, the Wasatch Plateau's Skyline and the La Sal Mountains: the Utah Avalanche Center's
+// Skyline, Southwest and Moab regions (Sundance, in its Provo region, is the Central region's).
 import { defineRegion } from "../../../../core/config.ts";
 
 export default defineRegion({
   id: "south",
-  name: "Central & South Utah Ski Atlas",
-  label: "Central & South",
-  description: "Snowfall forecasts for Sundance, Brian Head and the Skyline, with avalanche conditions and backcountry terrain for the La Sal Mountains too.",
+  name: "South Utah Ski Atlas",
+  label: "South",
+  description: "Snowfall forecasts, avalanche conditions and backcountry terrain for Brian Head, the Skyline and the La Sal Mountains.",
   cachePrefix: "sut",
   home: {
-    resorts: "Sundance · Brian Head · Skyline",
+    resorts: "Brian Head · Skyline · La Sal Mountains",
     backcountry: "Skyline · La Sal Mountains",
   },
   landing: {
-    bounds: [-114.06, 37.0, -109.04, 40.43],
-    resorts: "Sundance · Brian Head",
+    // from Utah's south line to the Central region's edge
+    bounds: [-114.06, 37.0, -109.04, 40.3],
+    resorts: "Brian Head",
     backcountry: "the Skyline & the La Sals",
   },
   forecast: {
-    primary: "sundance",
-    // Sundance's forecast point (data/resorts.json)
-    point: { name: "Sundance", lat: 40.378, lon: -111.5887, elevM: 2185, ft: 7167 },
-    // the nearest active SNOTEL (NRCS AWDB, read 2026-12-24)
-    station: { name: "Timpanogos Divide SNOTEL", triplet: "820:UT:SNTL", lat: 40.42817, lon: -111.61633, elevM: 2493, ft: 8180 },
+    primary: "brian-head",
+    // Brian Head's forecast point (data/resorts.json)
+    point: { name: "Brian Head", lat: 37.688, lon: -112.8446, elevM: 3125, ft: 10253 },
+    // the nearest active SNOTEL, 1.4 km away (NRCS AWDB, read 2026-12-24)
+    station: { name: "Brian Head SNOTEL", triplet: "1154:UT:SNTL", lat: 37.67994, lon: -112.85674, elevM: 3060, ft: 10040 },
     // Ridgetop wind, saved nightly (NWS keeps about a week); every one is listed by api.weather.gov
-    // (stations?state=UT, read 2026-12-24) and answered with wind readings that day. SND (Arrowhead Summit,
-    // 8,250 ft, the top of Sundance) is the primary resort's, used for its wind correction; SKY (Skyline,
-    // 9,330 ft) for the Skyline; LSL (La Sal, 11,705 ft) for the La Sals; PC675 (Blowhard Mountain,
-    // 10,606 ft) for Brian Head.
+    // (stations?state=UT, read 2026-12-24) and answered with wind readings that day. PC675 (Blowhard
+    // Mountain, 10,606 ft) is the primary resort's, Brian Head's, used for its wind correction; SKY (Skyline,
+    // 9,330 ft) for the Skyline; LSL (La Sal, 11,705 ft) for the La Sals.
     windStations: [
-      { id: "SND", name: "Sundance, Arrowhead Summit (SND), 8,250 ft", feed: "nws", lat: 40.3684, lon: -111.594 },
+      { id: "PC675", name: "Blowhard Mountain (PC675), 10,606 ft", feed: "nws", lat: 37.5931, lon: -112.8598 },
       { id: "SKY", name: "Skyline (SKY), 9,330 ft", feed: "nws", lat: 39.6362, lon: -111.3286 },
       { id: "LSL", name: "La Sal (LSL), 11,705 ft", feed: "nws", lat: 38.4566, lon: -109.2455 },
-      { id: "PC675", name: "Blowhard Mountain (PC675), 10,606 ft", feed: "nws", lat: 37.5931, lon: -112.8598 },
     ],
   },
   avalancheCenters: ["UAC"],
   map: {
-    // Provo Canyon, the Skyline and the La Sals; Brian Head is a resort only here
-    photoBounds: [-111.70, 38.38, -109.15, 40.45],
-    // the backcountry points' forecast points (data/resorts.json; La Sal's in tools/pending-points.json)
+    // the Skyline and the La Sals; Brian Head is a resort only here
+    photoBounds: [-111.45, 38.38, -109.15, 39.8],
+    // the backcountry points' forecast points (data/resorts.json)
     areas: [
       { name: "Skyline", center: [-111.3131, 39.6777] },
       { name: "La Sal Mountains", center: [-109.2773, 38.4773] },

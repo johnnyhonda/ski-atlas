@@ -3,7 +3,7 @@
  * for elevation, slope and aspect; the region's avalanche centers (via avalanche.org) for
  * forecast zones and danger; OpenStreetMap and cited guide pages for tours.
  */
-import { ASPECTS, ASPECT_COLORS, ATES_COLORS, ATES_NAMES, BAND_NAMES, BAND_RING, BAND_RING_LABEL, DEM_MAX_Z, DEM_URL, FT, MATCH_COLOR, RUNOUT_MAX_Z, RUNOUT_MIN_Z, RUNOUT_URL, SAFE_COLOR, SAFE_MAX_SLOPE, SAMPLE_Z, SLOPE_CLASSES, bandOf, cellSize, hornAt, paddedGrid, sectorOf, slopeColor, terrainTileRaw } from './dem.js';
+import { ASPECTS, ASPECT_COLORS, ATES_COLORS, ATES_NAMES, BAND_NAMES, BAND_RING, BAND_RING_LABEL, HAS_OWN_BANDS, bandNames, bandRing, bandsAt, DEM_MAX_Z, DEM_URL, FT, MATCH_COLOR, RUNOUT_MAX_Z, RUNOUT_MIN_Z, RUNOUT_URL, SAFE_COLOR, SAFE_MAX_SLOPE, SAMPLE_Z, SLOPE_CLASSES, bandOf, cellSize, hornAt, paddedGrid, sectorOf, slopeColor, terrainTileRaw } from './dem.js';
 import { initialsOf, loadResorts, siteFile } from '../../forecast/forecast-data.js';
 import SITE from 'virtual:site';
 import { avyCenters } from './site.js';
@@ -649,7 +649,7 @@ export function setMode(mode) {
 const popcount = m => { let n = 0; while (m) { n += m & 1; m >>>= 1; } return n; };
 
 /* ---------- rose ---------- */
-// 8 aspects × 3 elevation bands (BAND_FT / BAND_NAMES in dem.js; outer ring lowest). Tap a petal, or slide a finger across several, to mark where today's problems are; the
+// 8 aspects × 3 elevation bands (bands.ft, or a terrain box's own, in dem.js; outer ring lowest). Tap a petal, or slide a finger across several, to mark where today's problems are; the
 // map then shades those slopes (Rose) and the tour card counts the miles in them.
 function buildRose() {
   const svg = document.getElementById('rose');
@@ -661,12 +661,23 @@ function buildRose() {
     for (let s = 0; s < 8; s++) {
       const a0 = s * 45 - 22.5 + 1.2, a1 = s * 45 + 22.5 - 1.2;
       const [x0, y0] = toXY(r1, a0), [x1, y1] = toXY(r1, a1), [x2, y2] = toXY(r0 + 1.5, a1), [x3, y3] = toXY(r0 + 1.5, a0);
-      html += `<path data-bit="${band * 8 + s}" d="M${x0.toFixed(1)},${y0.toFixed(1)} A${r1},${r1} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${r0 + 1.5},${r0 + 1.5} 0 0 0 ${x3.toFixed(1)},${y3.toFixed(1)} Z"><title>${ASPECTS[s]} · ${BAND_NAMES[band]}</title></path>`;
+      html += `<path data-bit="${band * 8 + s}" d="M${x0.toFixed(1)},${y0.toFixed(1)} A${r1},${r1} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${r0 + 1.5},${r0 + 1.5} 0 0 0 ${x3.toFixed(1)},${y3.toFixed(1)} Z"><title data-aspect="${ASPECTS[s]}" data-band="${band}">${ASPECTS[s]} · ${BAND_NAMES[band]}</title></path>`;
     }
   }
   ASPECTS.forEach((a, s) => { const [x, y] = toXY(117, s * 45); html += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}"${s === 0 ? ' class="n"' : ''}>${a}</text>`; });
-  [[BAND_RING[1], 46], [BAND_RING[0], 78]].forEach(([t, r]) => { const [x, y] = toXY(r, 22.5); html += `<text class="ring" x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}">${t}</text>`; });
+  [[BAND_RING[1], 46, 1], [BAND_RING[0], 78, 0]].forEach(([t, r, k]) => { const [x, y] = toXY(r, 22.5); html += `<text class="ring" data-ring="${k}" x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}">${t}</text>`; });
   svg.innerHTML = html;
+  // a region whose terrain boxes have their own treelines (bands.boxes): the rose names the bands of the
+  // ground in the middle of the map
+  if (HAS_OWN_BANDS && map) {
+    const label = () => {
+      const c = map.getCenter(), ft = bandsAt(c.lng, c.lat), names = bandNames(ft), ring = bandRing(ft);
+      svg.querySelectorAll('title[data-band]').forEach(t => { t.textContent = `${t.dataset.aspect} · ${names[+t.dataset.band]}`; });
+      svg.querySelectorAll('text[data-ring]').forEach(t => { t.textContent = ring[+t.dataset.ring]; });
+    };
+    map.on('moveend', label);
+    label();
+  }
   // tap toggles; a drag paints every petal it crosses the same way as the first one
   let paint = null;
   const bitAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el?.closest?.('#rose path')?.dataset.bit; };
@@ -758,9 +769,10 @@ async function updateRoute() {
     if (s.slope > maxSlope) { maxSlope = s.slope; maxSlopeAt = dist; }
     bins[s.slope < 25 ? 0 : s.slope < 30 ? 1 : s.slope < 35 ? 2 : s.slope < 40 ? 3 : 4] += d;
     if (s.slope >= 27 && s.slope < 30) near30 += d;
-    bandD[bandOf(s.elev)] += d;
+    const bands = bandsAt(pts[i][0], pts[i][1]);
+    bandD[bandOf(s.elev, bands)] += d;
     if (s.slope >= 28 && !isNaN(s.aspect) && [3, 4, 5].includes(sectorOf(s.aspect))) southSteep += d;
-    if (state.mask && s.slope >= state.minSlope && !isNaN(s.aspect) && (state.mask >>> (bandOf(s.elev) * 8 + sectorOf(s.aspect))) & 1) roseHit += d;
+    if (state.mask && s.slope >= state.minSlope && !isNaN(s.aspect) && (state.mask >>> (bandOf(s.elev, bands) * 8 + sectorOf(s.aspect))) & 1) roseHit += d;
     if (tr) {
       covered += d; atesD[tr.ates] += d;
       // under slopes that can slide: inside the typical reach, not a start zone itself, and not

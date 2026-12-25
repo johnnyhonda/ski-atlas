@@ -4,14 +4,18 @@
 // 1. Other names (REDIRECTS: domain.config.ts redirects) answer with a
 //    permanent redirect to the same path on the domain, placed under the name's path if it has one
 //    (coloradoskiatlas.com/img/og.jpg -> skieratlas.com/colorado/img/og.jpg), so old links keep working.
-// 2. / is the home page, or with one atlas (HOME) a temporary redirect to it.
-// 3. An atlas's or region's root without its slash (/colorado, /colorado/north: one or two parts, no
+// 2. A region merged into another (MOVED: atlas.config.ts moved, as old path -> new path) redirects to the
+//    same page there (/utah/cottonwoods/forecast?r=alta -> /utah/central/forecast?r=alta). Its sw.js is
+//    /retired-sw.js instead, which takes the old region's offline copy off phones that saved it.
+// 3. / is the home page, or with one atlas (HOME) a temporary redirect to it.
+// 4. An atlas's or region's root without its slash (/colorado, /colorado/north: one or two parts, no
 //    extension) gets one, so the page's relative links resolve under it. Pages are one level further down
 //    and have no extension in their addresses (/colorado/north/resorts -> resorts.html).
 // Nothing here lists the regions, so any number of them is served without changing it.
 var CANONICAL = '__CANONICAL_HOST__';
 var REDIRECTS = __REDIRECTS__;
 var HOME = '__HOME__';
+var MOVED = __MOVED__;
 function query(request) {
   var qs = [];
   for (var key in request.querystring) {
@@ -32,6 +36,11 @@ function handler(event) {
     var base = REDIRECTS[host] || '';
     var under = base && uri !== base && uri.indexOf(base + '/') !== 0 ? base + uri : uri;
     return redirect(301, 'https://' + CANONICAL + under + query(request));
+  }
+  for (var from in MOVED) {
+    if (uri !== from && uri.indexOf(from + '/') !== 0) continue;
+    if (uri === from + '/sw.js') { request.uri = '/retired-sw.js'; return request; }
+    return redirect(302, 'https://' + CANONICAL + MOVED[from] + uri.slice(from.length) + query(request));
   }
   if (uri === '/') {
     if (HOME) return redirect(302, 'https://' + CANONICAL + HOME + '/' + query(request));

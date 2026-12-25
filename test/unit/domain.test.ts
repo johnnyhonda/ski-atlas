@@ -14,7 +14,8 @@ describe("viewer-request", () => {
   const load = (home: string) => new Function(`${src
     .replace("__CANONICAL_HOST__", "skieratlas.com")
     .replace("__REDIRECTS__", JSON.stringify({ "www.skieratlas.com": "", "coloradoskiatlas.com": "/colorado" }))
-    .replace("__HOME__", home)}; return handler;`)() as (e: unknown) => { statusCode?: number; headers?: { location: { value: string } }; uri?: string };
+    .replace("__HOME__", home)
+    .replace("__MOVED__", JSON.stringify({ "/utah/cottonwoods": "/utah/central" }))}; return handler;`)() as (e: unknown) => { statusCode?: number; headers?: { location: { value: string } }; uri?: string };
   const at = (handler: ReturnType<typeof load>, host: string, uri: string) => {
     const r = handler({ request: { uri, headers: { host: { value: host } }, querystring: {} } });
     return r.statusCode ? `${r.statusCode} ${r.headers!.location.value}` : r.uri;
@@ -34,6 +35,15 @@ describe("viewer-request", () => {
     expect(at(h, "www.skieratlas.com", "/colorado/north/")).toBe("301 https://skieratlas.com/colorado/north/");
     expect(at(h, "coloradoskiatlas.com", "/north/resorts")).toBe("301 https://skieratlas.com/colorado/north/resorts");
     expect(at(h, "coloradoskiatlas.com", "/colorado/x")).toBe("301 https://skieratlas.com/colorado/x");
+  });
+  it("sends a merged region's pages to the region it joined, and retires its offline copy", () => {
+    const h = load("");
+    expect(at(h, "skieratlas.com", "/utah/cottonwoods")).toBe("302 https://skieratlas.com/utah/central");
+    expect(at(h, "skieratlas.com", "/utah/cottonwoods/")).toBe("302 https://skieratlas.com/utah/central/");
+    expect(at(h, "skieratlas.com", "/utah/cottonwoods/resorts")).toBe("302 https://skieratlas.com/utah/central/resorts");
+    expect(at(h, "skieratlas.com", "/utah/cottonwoods/sw.js")).toBe("/retired-sw.js");
+    expect(at(h, "skieratlas.com", "/utah/cottonwoodsx/")).toBe("/utah/cottonwoodsx/index.html");
+    expect(at(h, "skieratlas.com", "/utah/central/")).toBe("/utah/central/index.html");
   });
   it("never redirects off the site (a path like //example.com)", () => {
     const h = load("");

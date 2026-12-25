@@ -7,8 +7,7 @@ Live: [skieratlas.com](https://skieratlas.com/), with
 [Colorado](https://skieratlas.com/colorado/) ([north](https://skieratlas.com/colorado/north/),
 [central](https://skieratlas.com/colorado/central/), [south](https://skieratlas.com/colorado/south/)) and
 [Utah](https://skieratlas.com/utah/) ([north](https://skieratlas.com/utah/north/),
-[Cottonwoods](https://skieratlas.com/utah/cottonwoods/), [Park City & Uintas](https://skieratlas.com/utah/park-city/),
-[central & south](https://skieratlas.com/utah/south/); added 2026-12-24, live from its first deploy). coloradoskiatlas.com redirects to Colorado's
+[central](https://skieratlas.com/utah/central/), [south](https://skieratlas.com/utah/south/); added 2026-12-24, live from its first deploy). coloradoskiatlas.com redirects to Colorado's
 (`domain.config.ts` `redirects`).
 
 Derived from Matt Sanford's [wasatch-bc-atlas](https://github.com/skitech007/wasatch-bc-atlas) (MIT).

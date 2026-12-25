@@ -9,11 +9,21 @@ export const SAMPLE_Z = 14;            // point sampling zoom (~7 m/px at 40°N)
 const EARTH_CIRC = 40075016.686;
 export const FT = 3.28084;
 // Avalanche centers rate danger below, near and above treeline. Each region's treeline is read off the data
-// its terrain tiles use and set in its region.config.ts (bands.ft), with its source.
+// its terrain tiles use and set in its region.config.ts (bands.ft), with its source. A region spanning ranges
+// whose treelines differ gives a terrain box its own (bands.boxes), used for any ground inside that box.
 const BAND_FT = SITE.region.bands.ft;
+const OWN_BANDS = (SITE.bandBoxes || []).map(b => [b.bounds, b.ft]);   // bands.boxes, by bounds (core/build/site.ts)
+export const HAS_OWN_BANDS = OWN_BANDS.length > 0;
+/** The treeline bands [below|near, near|above] in feet at a place */
+export const bandsAt = (lon, lat) => {
+  for (const [[w, s, e, n], ft] of OWN_BANDS) if (lon >= w && lon <= e && lat >= s && lat <= n) return ft;
+  return BAND_FT;
+};
 const ftLabel = ft => ft.toLocaleString('en-US');
-export const BAND_NAMES = [`Below treeline (<${ftLabel(BAND_FT[0])}′)`, `Near treeline (${ftLabel(BAND_FT[0])}–${ftLabel(BAND_FT[1])}′)`, `Above treeline (>${ftLabel(BAND_FT[1])}′)`];
-export const BAND_RING = BAND_FT.map(ft => `${+(ft / 1000).toFixed(2)}k`);   // the rose's ring labels: 10.75k, 12k
+export const bandNames = ft => [`Below treeline (<${ftLabel(ft[0])}′)`, `Near treeline (${ftLabel(ft[0])}–${ftLabel(ft[1])}′)`, `Above treeline (>${ftLabel(ft[1])}′)`];
+export const bandRing = ft => ft.map(f => `${+(f / 1000).toFixed(2)}k`);   // the rose's ring labels: 10.75k, 12k
+export const BAND_NAMES = bandNames(BAND_FT);
+export const BAND_RING = bandRing(BAND_FT);
 export const BAND_RING_LABEL = 'BTL · NTL · ATL';           // the route row: miles in each band
 export const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -139,7 +149,7 @@ function slopeAspect(gx, gs) {
 }
 
 export const sectorOf = a => Math.floor(((a + 22.5) % 360) / 45);
-export const bandOf = elevM => { const ft = elevM * FT; return ft >= BAND_FT[1] ? 2 : ft >= BAND_FT[0] ? 1 : 0; };
+export const bandOf = (elevM, bands = BAND_FT) => { const ft = elevM * FT; return ft >= bands[1] ? 2 : ft >= bands[0] ? 1 : 0; };
 
 /* ---------- colour ramps (display only) ---------- */
 export const SLOPE_CLASSES = [
@@ -241,8 +251,13 @@ export async function renderTile(z, x, y, mode, mask, minSlope, S = 256) {
   const native = S === 256 && z <= DEM_MAX_Z, W = 258;
   const [g, terr] = await Promise.all([native ? paddedGrid(z, x, y) : sampleGrad(z, x, y, S), mode === 'safe' ? terrainGrid(z, x, y, S) : null]);
   if (!g || (mode === 'safe' && !terr)) return encodePng(img);
+  // the treeline under each pixel, where a terrain box has its own (bands.boxes); else the region's
+  const n = 2 ** z, lonOf = q => (x + (q + 0.5) / S) / n * 360 - 180;
+  const latOf = r => Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + (r + 0.5) / S) / n))) * 180 / Math.PI;
+  const lons = mode === 'match' && HAS_OWN_BANDS ? Array.from({ length: S }, (_, q) => lonOf(q)) : null;
   for (let r = 0; r < S; r++) {
     const cs = native ? cellSize(z, y, r) : 0;
+    const lat = lons ? latOf(r) : 0;
     for (let q = 0; q < S; q++) {
       const j = r * S + q, i = (r + 1) * W + q + 1;
       const [s, a] = native ? hornAt(g, i, cs) : slopeAspect(g.gx[j], g.gs[j]);
@@ -250,7 +265,7 @@ export async function renderTile(z, x, y, mode, mask, minSlope, S = 256) {
       if (mode === 'slope') c = slopeColor(s);
       else if (mode === 'aspect') { if (s >= 10 && !isNaN(a)) c = ASPECT_COLORS[sectorOf(a)]; }
       else if (mode === 'match') {
-        if (s >= minSlope && !isNaN(a) && (mask >> (bandOf(native ? g[i] : g.el[j]) * 8 + sectorOf(a))) & 1) c = MATCH_COLOR;
+        if (s >= minSlope && !isNaN(a) && (mask >> (bandOf(native ? g[i] : g.el[j], lons ? bandsAt(lons[q], lat) : BAND_FT) * 8 + sectorOf(a))) & 1) c = MATCH_COLOR;
       }
       else if (mode === 'safe') { if (s < SAFE_MAX_SLOPE && terr(r, q, runoutOf) === 0) c = SAFE_COLOR; }
       if (c) put(j, c);
