@@ -23,7 +23,8 @@ const store = {
 /* ---------- when the map can't draw, say why instead of leaving a dark screen ---------- */
 function mapError(html) {
   const el = document.getElementById('map-error');
-  el.innerHTML = html + '<button type="button" onclick="location.reload()">Reload</button>';
+  el.innerHTML = html + '<button type="button">Reload</button>';
+  el.querySelector('button:last-child').addEventListener('click', () => location.reload());
   el.hidden = false;
 }
 const WEBGL_HELP = `<b>The map can't draw: 3D graphics (WebGL) are switched off in this browser for this page.</b>
@@ -1240,7 +1241,7 @@ async function loadPointSnow() {
     const marker = document.createElement('a');
     marker.className = 'pt-marker'; marker.href = `forecast?r=${r.id}`; marker.title = `${r.name} forecast point, ${fmt(r.point.ft)} ft`;
     // the point's logo (logos/, git-ignored), else its initials
-    marker.innerHTML = `${r.logo ? `<img src="${esc(r.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'), { className: 'am-mono', textContent: '${esc(initialsOf(r))}' }))">` : `<b class="am-mono">${esc(initialsOf(r))}</b>`}<span>${esc(r.name)}</span>`;
+    marker.innerHTML = `${r.logo ? `<img src="${esc(r.logo)}" alt="" data-fail="initials" data-initials="${esc(initialsOf(r))}">` : `<b class="am-mono">${esc(initialsOf(r))}</b>`}<span>${esc(r.name)}</span>`;
     new maplibregl.Marker({ element: marker, anchor: 'bottom' }).setLngLat([r.point.lon, r.point.lat]).addTo(map);
     globalThis.pointForecast(r.id).then(({ b }) => {   // risk.js, loaded after this file
       const next5 = Math.round(b.days.slice(0, 5).reduce((s, d) => s + (d.snow || 0), 0));

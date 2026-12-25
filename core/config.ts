@@ -82,6 +82,8 @@ export interface DomainConfig {
     staleH: number;
     /** Open-Meteo calls a day (UTC) across every region, under its free 10,000; past it files wait */
     openMeteoPerDay: number;
+    /** The nightly job's time, UTC ("HH:MM"): the scorecard file lasts until just after it */
+    nightlyUtc: string;
     /** `yarn refresh`: files remade at once per region */
     atOnce: number;
   };

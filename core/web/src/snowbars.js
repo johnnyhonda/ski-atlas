@@ -111,7 +111,7 @@ addEventListener('resize', fitStrips);
 // (logos/ is git-ignored: the logos are the resorts' trademarks, so they aren't in the open repo)
 // Badge colour by kind: the resort, or a backcountry pass forecast point
 const AREA = { resort: 'lcc', pass: 'bcc' };
-export const resortBadge = r => `<span class="rbadge ${AREA[r.kind] || 'other'}" aria-hidden="true">${initialsOf(r)}${r.logo ? `<img src="${r.logo}" alt="" onerror="this.remove()">` : ''}</span>`;
+export const resortBadge = r => `<span class="rbadge ${AREA[r.kind] || 'other'}" aria-hidden="true">${initialsOf(r)}${r.logo ? `<img src="${r.logo}" alt="" data-fail="remove">` : ''}</span>`;
 
 export const snowLegend = () => `<div class="sb-legend"><span><i class="t-snow"></i>Snow</span><span><i class="t-mix"></i>Mix</span><span><i class="t-rain"></i>Rain</span><span><i class="t-pow"></i>${POWDER_IN}"+ day</span><span class="sb-unit">Inches</span></div>`;
 

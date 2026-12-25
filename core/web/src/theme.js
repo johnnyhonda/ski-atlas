@@ -5,9 +5,22 @@
 // 2. stroke icons as inline SVG, so nothing depends on emoji or a remote icon font (the app runs offline)
 // 3. the tab bar (Snowfall, Backcountry, Accuracy) on every page with <body data-sec="...">
 // 4. a "No signal" bar when the phone goes offline
+// 5. what an image that fails to load does (data-fail), in place of inline onerror handlers, which the
+//    pages' security policy refuses (core/build/csp.ts)
 // The app shows numbers, not explanations: how each one is made, and its source, lives in the code
 // and the README.
 (function () {
+  // Images that fail to load (a cam that's down, a missing logo) do what their markup's data-fail says:
+  // "remove" the image, mark its "cam" tile as down, or show the point's "initials" (data-initials)
+  // instead. Error events don't bubble, so this listens in the capture phase.
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.fail) return;
+    const how = img.dataset.fail;
+    if (how === 'remove') img.remove();
+    else if (how === 'cam') img.closest('.cam')?.classList.add('down');
+    else if (how === 'initials') img.replaceWith(Object.assign(document.createElement('b'), { className: 'am-mono', textContent: img.dataset.initials || '' }));
+  }, true);
   // One setting for every site of the atlas: a cookie on its domain (skieratlas.com), read by the landing
   // page and every region. Locally (yarn dev) it's a host-only cookie. localStorage stays as a fallback for
   // a cookie that's blocked, and holds older choices. ?look=dark|paper (from a region's old address, whose

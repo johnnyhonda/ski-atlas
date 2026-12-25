@@ -91,7 +91,10 @@ describe.each(REGIONS)("server, %s", id => {
 
   it("writes the same nightly records", async () => {
     const { nightly, env, store, missing } = await server();
-    expect(normalize(await nightly(env))).toEqual(normalize(fx.nightly));
+    // since 2026-12-24 the nightly run ends by writing the scorecard file (a data file, not a store record)
+    const { scorecard, ...report } = await nightly(env);
+    expect(scorecard).toEqual({ kB: expect.any(Number) });
+    expect(normalize(report)).toEqual(normalize(fx.nightly));
     expect(missing).toEqual([]);
     expect(Object.keys(store.data).sort()).toEqual(Object.keys(fx.store).sort());
     for (const k of Object.keys(fx.store)) expect([k, parse(store.data[k])]).toEqual([k, parse(fx.store[k])]);
@@ -148,6 +151,14 @@ describe.each(REGIONS)("server, %s", id => {
       if (route.includes("lat=45")) { got = (got as { error: string }).error; expected = "Not one of this region's forecast points"; }
       const changed = CHANGED.find(([re]) => re.test(route))?.[1];
       if (changed?.status) { expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, changed.status, changed.cacheControl]); continue; }
+      // the scorecard is a data file since 2026-12-24, kept until just after the next nightly run (at most 25 h)
+      if (route === "/api/scorecard") {
+        const age = +(res.headers.get("cache-control")?.match(/^public, max-age=(\d+)$/)?.[1] ?? -1);
+        expect([route, res.status, age > 0 && age <= 25 * 3600]).toEqual([route, 200, true]);
+        delete (got as { at?: string }).at;   // when the file was made, as every data file says
+        expect([route, got]).toEqual([route, expected]);
+        continue;
+      }
       const cacheControl = changed?.cacheControl ?? (fromFile(route) ? "public, max-age=300" : want.cacheControl);
       expect([route, res.status, res.headers.get("cache-control")]).toEqual([route, want.status, cacheControl]);
       expect([route, got]).toEqual([route, expected]);

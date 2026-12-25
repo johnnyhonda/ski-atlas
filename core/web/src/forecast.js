@@ -405,7 +405,7 @@ const camSrc = src => `${src}${src.includes('?') ? '&' : '?'}t=${Math.floor(Date
 function renderCams() {
   const c = R.cams, imgs = c.images || [];
   const pics = imgs.map((v, i) => `<button class="cam pic${i === 0 ? ' hero' : ''}" data-cam="${i}" aria-label="${esc(v.name)}, full screen">
-      <img src="${esc(camSrc(v.src))}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" onerror="this.closest('.cam').classList.add('down')">
+      <img src="${esc(camSrc(v.src))}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" data-fail="cam">
       <span class="cam-name">${esc(v.name)}</span></button>`).join('');
   const yt = c.youtube.map((v, i) => `<button class="cam" data-cam="${imgs.length + i}" data-yt="${esc(v.id)}" aria-label="Play ${esc(v.name)} live, full screen">
       <img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault_live.jpg" alt="" loading="lazy">

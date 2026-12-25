@@ -1,5 +1,5 @@
-// Forecast Accuracy (the primary resort's scorecard, region.config.ts forecast.primary): renders /api/scorecard, which the nightly run
-// (server/index.js) builds. How each column is scored is in the server code and the README; the page
+// Forecast Accuracy (the primary resort's scorecard, region.config.ts forecast.primary): renders fc/scorecard.json, which the nightly run
+// (server/index.js) writes. How each column is scored is in the server code and the README; the page
 // shows the numbers only. ↺ marks a forecast rebuilt afterwards from archived model runs rather
 // than saved live that morning.
 import SITE from 'virtual:site';
@@ -83,7 +83,7 @@ function renderWind(s) {
 
 (async () => {
   try {
-    const r = await fetch('api/scorecard');
+    const r = await fetch('fc/scorecard.json');
     if (!r.ok) throw new Error(`${r.status}: only on the live site`);
     const s = await r.json();
     if (s.error) throw new Error(s.error);
