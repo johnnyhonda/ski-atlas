@@ -2,40 +2,6 @@
   "what": "South's points waiting on their forecast calibration (core/tools/calibrate.py, held up by Open-Meteo's hourly request limit on 2026-12-24). Each entry is complete and sourced, exactly as it goes in public/data/resorts.json; the 'sources' keys refer to resorts.json's sources list, which still has them. To add one back: move its entry from here back into resorts.json in the same order (sundance, brian-head, skyline, la-sal), run yarn tool utah/south calibrate.py <id> (it reads the point from resorts.json and writes public/data/<id>_calibration.json), put its name back in region.config.ts's description, home and landing text, re-render public/img/og.jpg, then yarn check, yarn test and yarn build utah/south.",
   "resorts": [
     {
-      "id": "skyline",
-      "name": "Skyline",
-      "canyon": "SR-264 · Wasatch Plateau",
-      "kind": "pass",
-      "initials": "SK",
-      "base_ft": null,
-      "peak_ft": null,
-      "point": {
-        "lat": 39.6777,
-        "lon": -111.3131,
-        "ft": 8847
-      },
-      "snotel": {
-        "triplet": "612:UT:SNTL",
-        "name": "Mammoth-Cottonwood",
-        "ft": 8710,
-        "lat": 39.68338,
-        "lon": -111.31818,
-        "km": 0.8
-      },
-      "nws": "SLC/114,124",
-      "nwsZones": [
-        "UTZ113",
-        "UTC039"
-      ],
-      "opening": null,
-      "site": "https://utahavalanchecenter.org/forecast/skyline",
-      "logo": "logos/uac.png",
-      "cams": {
-        "page": "https://utahavalanchecenter.org/forecast/skyline",
-        "youtube": []
-      }
-    },
-    {
       "id": "la-sal",
       "name": "La Sal Mountains",
       "canyon": "Geyser Pass · La Sals",
