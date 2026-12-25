@@ -87,6 +87,7 @@
   .sheet .tile.short .places:not(.bc) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .sheet .go { font-size: 10.5px; }
   .sheet .tile.card-n { align-items: flex-start; padding-top: 8px; }
+  .sheet .tile.card-s { padding-bottom: 8px; }   /* every phone cartouche sits on the same line, s spot or not */
   .sheet .tile.card-at .cartouche { position: relative; left: auto; top: auto; translate: none; }
   .sheet .tile.toward-e { justify-content: flex-end; }
   .sheet .tile.toward-w { justify-content: flex-start; }
@@ -112,3 +113,14 @@
 :root:not([data-theme="paper"]) .sheet.state.cards-min .tile .cartouche { background: color-mix(in srgb, var(--paper) 55%, transparent); }
 .sheet.state.cards-min .tile .cartouche:hover, .sheet.state.cards-min .tile .cartouche:focus-visible { background: var(--cart-hi); border-color: var(--rule); }
 .sheet.state.cards-min .tile .tile-title { font-size: clamp(11px, 1.2vw, 13.5px); letter-spacing: .22em; }
+
+/* the title, scale and map sit in the middle of the page when they're shorter than the screen (Wyoming's
+   map, zoomed out by keepInView, leaves room on phones); the back link and the buttons stay at the top of
+   the page: they're placed against <body>, not the head, so they don't move down with it */
+.sheet { justify-content: center; position: relative; }
+.sheet > .sheet-head { position: static; }
+.sheet > .sheet-head .look { top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); }
+.sheet > .sheet-head .look.info { right: calc(env(safe-area-inset-right) + 54px); }
+@media (max-width: 819px) {
+  .sheet > .sheet-head .up { top: env(safe-area-inset-top); left: calc(env(safe-area-inset-left) + 4px); }
+}
