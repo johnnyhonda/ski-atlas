@@ -160,21 +160,9 @@ export default {
     },
   },
 
-  // Server-rendered Elementor headings: "New Snow, 24 hours" then its value; "Snow Report for December 26, 2026 6:00 am"
-  'lost-trail': {
-    page: 'https://losttrail.com/snow-report/',
-    url: 'https://losttrail.com/snow-report/',
-    terms: 'robots.txt disallows only /wp-admin/; no terms of use on the site, /lost-trail-policies/ and /privacy-policy/ have no automation clause (checked 2026-12-26)',
-    parse: text => {
-      const m = text.match(/>\s*New Snow, 24 hours\s*<\/div>[\s\S]{0,800}?<span class="elementor-heading-title[^"]*">\s*([^<"&″]*?)\s*(?:"|&quot;|&#8243;|″)\s*<\/span>/);
-      if (!m) throw new Error('no "New Snow, 24 hours" value');
-      const in24 = inches(m[1], '24 hours');
-      let at = null;
-      const t = text.match(/Snow Report for (\w+) (\d{1,2}), (\d{4}) (\d{1,2}):(\d\d) ?([ap])m/i);
-      if (t) at = zoned(+t[3], month(t[1]), +t[2], hour24(t[4], t[6]), +t[5]);
-      return { in24, label: '24 hr', at };
-    },
-  },
+  // The report page reads fine from home, but losttrail.com refuses the server's requests from AWS (403,
+  // 2026-12-26): a refusal, not something to work around
+  'lost-trail': null,
 
   // Summit 24 h from the report page's "BEGIN POLLING" block; the report is timed in Pacific time
   // ("Last updated: December 26, 2026 at 5:40 AM, PST")
