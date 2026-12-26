@@ -1,4 +1,6 @@
 // montana resorts' snow reports (README.md)
+import { snoCountry, snoCountryReport } from './associations.js';
+const SNOCOUNTRY_MONTANA = snoCountry('montana');
 
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 const DENVER = 'America/Denver';
@@ -98,7 +100,8 @@ export default {
   },
 
   // The site (Weebly) has no snow report: a snow phone and a link to the Sawmill Gulch SNOTEL station only
-  turner: null,
+  // so the card links to its site
+  turner: { page: 'https://www.skiturner.com', label: 'Resort site' },   // link only
 
   // The site's report comes from a published Google Sheet the page itself reads (gviz CSV, no key); docs.google.com
   // robots.txt allows /spreadsheet*
@@ -162,7 +165,8 @@ export default {
 
   // The report page reads fine from home, but losttrail.com refuses the server's requests from AWS (403,
   // 2026-12-26): a refusal, not something to work around
-  'lost-trail': { page: 'https://losttrail.com/snow-report/' },   // link only
+  // so its figure comes from SnoCountry's Montana list (associations.js), on days it gives a 24 hour total
+  'lost-trail': { page: 'https://losttrail.com/snow-report/', url: SNOCOUNTRY_MONTANA.url, terms: SNOCOUNTRY_MONTANA.terms, via: { name: SNOCOUNTRY_MONTANA.name, page: SNOCOUNTRY_MONTANA.page }, parse: t => snoCountryReport(t, 'Lost Trail Ski Area') },
 
   // Summit 24 h from the report page's "BEGIN POLLING" block; the report is timed in Pacific time
   // ("Last updated: December 26, 2026 at 5:40 AM, PST")
@@ -183,15 +187,18 @@ export default {
 
   // /terms-of-use forbids accessing the site "through automated or non-human means, whether through a bot, script,
   // or otherwise" and any scraper (checked 2026-12-26)
-  'great-divide': { page: 'https://www.skigd.com/weather-and-conditions' },   // link only
+  // so its figure comes from SnoCountry's Montana list (associations.js), on days it gives a 24 hour total
+  'great-divide': { page: 'https://www.skigd.com/weather-and-conditions', url: SNOCOUNTRY_MONTANA.url, terms: SNOCOUNTRY_MONTANA.terms, via: { name: SNOCOUNTRY_MONTANA.name, page: SNOCOUNTRY_MONTANA.page }, parse: t => snoCountryReport(t, 'Great Divide Ski Area') },
 
   // Boyne's /policies/terms-and-conditions: "You agree to no scraping, crawling, or automated data extraction from
   // the Sites" (checked 2026-12-26)
-  'big-sky': { page: 'https://www.bigskyresort.com/current-conditions' },   // link only
+  // so its figure comes from SnoCountry's Montana list (associations.js), on days it gives a 24 hour total
+  'big-sky': { page: 'https://www.bigskyresort.com/current-conditions', url: SNOCOUNTRY_MONTANA.url, terms: SNOCOUNTRY_MONTANA.terms, via: { name: SNOCOUNTRY_MONTANA.name, page: SNOCOUNTRY_MONTANA.page }, parse: t => snoCountryReport(t, 'Big Sky Resort') },
 
   // /terms-of-use forbids accessing the site "through automated or non-human means, whether through a bot, script
   // or otherwise" and any scraper (checked 2026-12-26)
-  'bridger-bowl': { page: 'https://bridgerbowl.com/weather/snow-report' },   // link only
+  // so its figure comes from SnoCountry's Montana list (associations.js), on days it gives a 24 hour total
+  'bridger-bowl': { page: 'https://bridgerbowl.com/weather/snow-report', url: SNOCOUNTRY_MONTANA.url, terms: SNOCOUNTRY_MONTANA.terms, via: { name: SNOCOUNTRY_MONTANA.name, page: SNOCOUNTRY_MONTANA.page }, parse: t => snoCountryReport(t, 'Bridger Bowl') },
 
   // Server-rendered table (rl-snow-report plugin): Base and Mid-Mountain rows; Mid-Mountain (the higher one) 24 Hr.
   // The page gives only the report date ("Daily Report for: Sat, December 26, 2026"; totals updated at 6 AM)
@@ -216,5 +223,6 @@ export default {
   // The page's report is drawn by a script from Firestore with a Google API key in the URL (a token feed), and
   // the script host's robots.txt asks everyone but Google/Bing to stay out of everything but the scripts
   // (checked 2026-12-26; the page itself answered 200 this time)
-  'showdown': { page: 'https://www.showdownmontana.com/snow-report' },   // link only
+  // so its figure comes from SnoCountry's Montana list (associations.js), on days it gives a 24 hour total
+  'showdown': { page: 'https://www.showdownmontana.com/snow-report', url: SNOCOUNTRY_MONTANA.url, terms: SNOCOUNTRY_MONTANA.terms, via: { name: SNOCOUNTRY_MONTANA.name, page: SNOCOUNTRY_MONTANA.page }, parse: t => snoCountryReport(t, 'Showdown Montana') },
 };

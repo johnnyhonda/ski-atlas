@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listRegions } from "../../core/build/site.ts";
 import { REPORTS, readReport } from "../../core/server/snow-reports/index.js";
-import { cscusaReport, skiUtahReport } from "../../core/server/snow-reports/associations.js";
+import { cscusaReport, skiUtahReport, snoCountryReport } from "../../core/server/snow-reports/associations.js";
 import { useRegion } from "./helpers.ts";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -33,7 +33,7 @@ describe("snow report sources", () => {
     for (const site of await listRegions()) {
       for (const [id, link] of Object.entries(site.config.reportLinks)) {
         expect(link.page, id).toBe(REPORTS[id]!.page);
-        expect(["Snow report", "Conditions"], id).toContain(link.label);
+        expect(["Snow report", "Conditions", "Resort site"], id).toContain(link.label);
       }
     }
   });
@@ -69,6 +69,12 @@ describe("state associations' reports", () => {
     expect(skiUtahReport(page, "Alta Ski Area")).toEqual({ in24: 4, label: "24 hr", at: "2026-12-26T12:54:07.352Z" });
     expect(() => skiUtahReport(page, "Brighton")).toThrow(/not in/);
     expect(() => skiUtahReport(page.replace("24 hours", "48 hours"), "Alta Ski Area")).toThrow(/no 24 hours/);
+    const list = (amount: string, period: string) => JSON.stringify({ snowreport: `<a class="resort__link" href="#"> <h2>Snowy Range Ski Area</h2> </a>
+      <div class="snowfall"><div class="snowfall__amount">${amount}"</div> <div class="snowfall__timeframe">${period}</div></div>` });
+    expect(snoCountryReport(list("3", "24 hours"), "Snowy Range Ski Area")).toEqual({ in24: 3, label: "24 hr", at: null });
+    // a week's total is not a 24 hour total (nor 0 in the last 24): no reading, the card shows its link
+    expect(() => snoCountryReport(list("6", "past 7 days"), "Snowy Range Ski Area")).toThrow(/not 24 hours/);
+    expect(() => snoCountryReport(list("3", "24 hours"), "Big Sky Resort")).toThrow(/not in/);
   });
 });
 
