@@ -72,6 +72,8 @@ export default defineDomain({
     functionName: "skieratlas-api",
     // the account's limit is 1,000, shared with other sites
     maxConcurrency: 50,
+    // the account's email topic, which the billing alarm also uses (core/infra/alarms.ts)
+    alarmTopic: "arn:aws:sns:us-east-1:972624194391:NotifyMe",
   },
   // Releases: the owner presses Run on .github/workflows/release.yml (or `yarn release`); only that
   // workflow, run from main in the production environment, can get AWS and Pulumi credentials, and only

@@ -109,6 +109,8 @@ export interface DomainConfig {
     functionName: string;
     /** Lambdas running at once: the ceiling on its cost however many requests arrive */
     maxConcurrency: number;
+    /** The SNS topic alarms email (core/infra/alarms.ts): the account's own, so no address is in the repo */
+    alarmTopic: string;
   };
   /** Who may release, and how (core/infra/access.ts, `yarn access deploy` on the owner's machine) */
   release: {

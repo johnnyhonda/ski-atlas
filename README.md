@@ -78,6 +78,7 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn budget` | the most the site can ask of each public source per day |
 | `yarn usage` | this month's use of the CloudFront plan's allowance so far, and where the month is heading (charts: the `skieratlas-usage` CloudWatch dashboard) |
 | `yarn release [--dry-run] [v1.2.3]` | start a release on GitHub and follow it; a tag redeploys that release (see Releasing) |
+| `yarn smoke [--version v1.2.3]` | check the live site (a release runs it before tagging) |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
 | `yarn deploy [<site>\|all]` | from this machine: build, upload changed files, update the domain stack, invalidate (emergencies) |
 | `yarn access preview\|deploy` | who may release, and the assets bucket (`core/infra/access.ts`), owner's machine only |
@@ -116,9 +117,19 @@ but nothing in the repo or in GitHub gives them a way to publish.
     `pulumi/auth-actions`, each pinned to a commit.
   - The workflow token is read-only by default.
 - **Dependabot** opens weekly update pull requests (`.github/dependabot.yml`).
-- **The release role's scope:** it can change any AWS service, so a release can change the
-  architecture as well as the files. In IAM it can touch only the domain stack's own `skieratlas-*`
-  roles, never its own role or another site's.
+- **The release role's scope:** only the domain stack's own resources, by name: `skieratlas-*` and
+  `colorado-bc-atlas-*` buckets, Lambdas, log groups, schedules, dashboards, alarms, CloudFront functions
+  and the web ACL; the two distributions by id (read from the domain stack's outputs); the two DNS zones;
+  and in IAM only `skieratlas-*` roles. The other sites in this AWS account are out of its reach, and it
+  can't change its own role. A new kind of AWS resource in the domain stack needs its actions added in
+  `core/infra/access.ts`, then `yarn access deploy`.
+- **Every release checks the live site before tagging** (`yarn smoke`): the home page shows the new
+  version, every state and region page loads, and every region's `fc/points.json` has all its points. A
+  failed check leaves the release untagged; `yarn release v<previous>` puts the last good one back.
+- **Alarms email the owner** (`core/infra/alarms.ts`, to the account's own SNS topic, so no address is in
+  the repo): Lambda errors (10 in an hour), Lambda throttling (the concurrency cap reached), server errors
+  over 5% of a busy 15 minutes, and a day's requests over twice the plan's daily share. Within CloudWatch's
+  free 10 alarms.
 
 `yarn deploy` from the maintainer's machine stays for emergencies. It uses the AWS profile named in
 `domain.config.ts` and the Pulumi token in the git-ignored `.env`, and skips versions. `yarn preview`
