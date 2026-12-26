@@ -8,6 +8,10 @@ import { REGIONS, fixtures, readGz, useRegion } from "./helpers.ts";
 
 afterEach(() => { vi.useRealTimers(); });
 
+// Numbers to 12 significant digits: trig and pow can differ in the last bit between platforms (a wind
+// direction of 250.55401365452354 on Linux, ...357 on macOS), which isn't a change in the engine
+const toDigits = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => typeof x === "number" && !Number.isInteger(x) ? Number(x.toPrecision(12)) : x));
+
 describe.each(REGIONS)("forecast engine, %s", id => {
   const dir = path.join(fixtures, "forecast", id.split("/")[1]);
   const points = fs.readdirSync(dir).filter(f => f.endsWith(".input.json.gz")).map(f => f.replace(".input.json.gz", ""));
@@ -18,7 +22,7 @@ describe.each(REGIONS)("forecast engine, %s", id => {
     vi.setSystemTime(clock);
     await useRegion(id);
     const { build } = await import("../../core/forecast/forecast-data.js");
-    expect(JSON.parse(JSON.stringify(build(raw)))).toEqual(golden);
+    expect(toDigits(build(raw))).toEqual(toDigits(golden));
   });
 });
 
