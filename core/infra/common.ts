@@ -11,8 +11,8 @@ export const MANAGED = {
 };
 
 /** A bucket nobody reads directly: CloudFront reads what a bucket policy allows, through origin access control */
-export function privateBucket(id: string, bucket: string, protect = true, opts: { provider?: aws.Provider } = {}) {
-    const b = new aws.s3.Bucket(id, { bucket }, { ...opts, ...(protect ? { protect: true } : {}) });
+export function privateBucket(id: string, bucket: string, protect = true, { tags, ...opts }: { provider?: aws.Provider; tags?: Record<string, string> } = {}) {
+    const b = new aws.s3.Bucket(id, { bucket, tags }, { ...opts, ...(protect ? { protect: true } : {}) });
     new aws.s3.BucketPublicAccessBlock(`${id}-public-access-block`, {
         bucket: b.id, blockPublicAcls: true, blockPublicPolicy: true, ignorePublicAcls: true, restrictPublicBuckets: true,
     }, opts);

@@ -12,7 +12,9 @@ export function pulumiCommand(): Promise<PulumiCommand> {
     return command;
 }
 
-export async function selectStack(target: { project: string; stackName: string }, region: string, program: PulumiFn): Promise<Stack> {
+/** The stack, with its AWS region and, when given, a tag the default AWS provider puts on every resource it makes */
+export async function selectStack(target: { project: string; stackName: string }, region: string, program: PulumiFn,
+    defaultTag?: { key: string; value: string }): Promise<Stack> {
     if (!process.env.PULUMI_ACCESS_TOKEN) throw new Error("PULUMI_ACCESS_TOKEN missing: add it to .env at the repo root");
     const stack = await LocalWorkspace.createOrSelectStack(
         { projectName: target.project, stackName: target.stackName, program },
@@ -24,6 +26,7 @@ export async function selectStack(target: { project: string; stackName: string }
         },
     );
     await stack.setConfig("aws:region", { value: region });
+    if (defaultTag) await stack.setConfig(`aws:defaultTags.tags.${defaultTag.key}`, { value: defaultTag.value }, true);
     return stack;
 }
 

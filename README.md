@@ -134,6 +134,17 @@ but nothing in the repo or in GitHub gives them a way to publish.
   it): every management action kept two years in S3 (`account-cloudtrail-<account>`, beyond CloudTrail's
   free 90-day history), and two more alarms by the same email: an access key created, and the root user
   used. It covers the whole account, the other sites included.
+- **Ski Atlas's own bill** (`billing` in `core/infra/access.ts`; the account holds other sites too): every
+  Ski Atlas resource carries the tag `app=skieratlas` (`aws.costTag`). The domain stack's AWS provider puts
+  it on everything it makes, so whatever a later release adds is counted without anyone remembering to.
+  The access stack tags its own Ski Atlas resources and the two Route 53 zones. The budget
+  `skieratlas-monthly` (`aws.budgetUsd`, $5) emails at 80% spent and at 100% forecast, to the address the
+  account's own budget uses, so none is in the repo. Billing sorts costs by a tag only once it's activated,
+  and a tag can be activated only after billing has seen it, up to a day after it first appears. Until
+  then `yarn access deploy` says so; run it again a day later to activate the tag and start a cost anomaly
+  monitor on it (a daily email when unusual spend adds up to $1). Both are free. Not counted: the domain
+  registrations (Route 53 Domains, a yearly charge that tags don't reach). A resource made outside the
+  stacks needs the tag by hand.
 
 `yarn deploy` from the maintainer's machine stays for emergencies. It uses the AWS profile named in
 `domain.config.ts` and the Pulumi token in the git-ignored `.env`, and skips versions. `yarn preview`

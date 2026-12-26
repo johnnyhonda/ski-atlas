@@ -114,6 +114,10 @@ export interface DomainConfig {
     backupBucket: string;
     /** The SNS topic alarms email (core/infra/alarms.ts): the account's own, so no address is in the repo */
     alarmTopic: string;
+    /** The tag on every Ski Atlas resource, which billing sorts the account's costs by (README "Billing") */
+    costTag: { key: string; value: string };
+    /** The Ski Atlas budget a month, in US dollars: an email at 80% spent and at 100% forecast */
+    budgetUsd: number;
   };
   /** Who may release, and how (core/infra/access.ts, `yarn access deploy` on the owner's machine) */
   release: {

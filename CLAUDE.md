@@ -17,7 +17,8 @@ before changing anything structural.
   environment. Pin every action to a commit (the repo refuses unpinned ones). `yarn access deploy` (who may
   release) runs only on the owner's machine. The release role reaches only Ski Atlas's own resources (the
   account holds other sites): a new kind of AWS resource in the domain stack needs its actions added in
-  `core/infra/access.ts` first, or the release fails with AccessDenied. Start a release only when the owner asks; `yarn deploy`
+  `core/infra/access.ts` first, or the release fails with AccessDenied, including its tag actions: every
+  Ski Atlas resource carries `app=skieratlas` for Ski Atlas's own budget (README "Releasing"). Start a release only when the owner asks; `yarn deploy`
   from the owner's machine (AWS profile, Pulumi token in the git-ignored `.env`, never print it) is for
   emergencies.
 - **Commit messages are Conventional Commits**, because they set the version (README "Releasing"):

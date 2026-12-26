@@ -77,6 +77,10 @@ export default defineDomain({
     backupBucket: "skieratlas-backup-972624194391",
     // the account's email topic, which the billing alarm also uses (core/infra/alarms.ts)
     alarmTopic: "arn:aws:sns:us-east-1:972624194391:NotifyMe",
+    // every Ski Atlas resource carries app=skieratlas, so its costs show apart from the other sites' in the
+    // account; the budget emails at 80% spent and at 100% forecast (Route 53's two zones are $1 of it)
+    costTag: { key: "app", value: "skieratlas" },
+    budgetUsd: 5,
   },
   // Releases: the owner presses Run on .github/workflows/release.yml (or `yarn release`); only that
   // workflow, run from main in the production environment, can get AWS and Pulumi credentials, and only

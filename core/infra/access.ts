@@ -2,6 +2,7 @@
 // with the AWS profile and .env token), never by a release, so a release can't widen its own access.
 //   - the private, versioned bucket of image originals (assets.json, core/infra/assets.ts)
 //   - the account's audit trail and its two security alarms (accountTrail, below)
+//   - Ski Atlas's own budget and cost anomaly monitor, by its cost tag (billing, below)
 //   - the IAM role a release assumes, trusted only for GitHub's OIDC token from this repository (by its
 //     numeric ids) in the production environment
 //   - Pulumi Cloud's trust of the same token, for a short-lived personal access token (no stored token)
@@ -12,6 +13,9 @@
 // Only people with write access can run a workflow by hand, and the owner is the only one: everyone else
 // works from a fork, whose runs get no credentials.
 import { execFileSync } from "node:child_process";
+import { BudgetsClient, DescribeNotificationsForBudgetCommand, DescribeSubscribersForNotificationCommand } from "@aws-sdk/client-budgets";
+import { CostExplorerClient, ListCostAllocationTagsCommand } from "@aws-sdk/client-cost-explorer";
+import { ChangeTagsForResourceCommand, Route53Client } from "@aws-sdk/client-route-53";
 import * as aws from "@pulumi/aws";
 import * as github from "@pulumi/github";
 import * as pulumi from "@pulumi/pulumi";
@@ -27,14 +31,15 @@ const ADMIN_ROLE = 5;
 // the actions a workflow may use besides GitHub's own (actions/*)
 const ALLOWED_ACTIONS = ["aws-actions/configure-aws-credentials@*", "pulumi/auth-actions@*"];
 
-function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: string) {
+function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: string, tagKnown: boolean) {
     return async () => {
         const { release, aws: a } = domain;
+        const tags = { [a.costTag.key]: a.costTag.value };
         const [owner, repository] = release.github.split("/");
         const subject = `${release.subjectPrefix}:environment:${release.environment}`;
 
         // Image originals: private, versioned (an old original stays recoverable for a year)
-        const assets = privateBucket("assets-bucket", release.assetsBucket);
+        const assets = privateBucket("assets-bucket", release.assetsBucket, true, { tags });
         new aws.s3.BucketVersioning("assets-bucket-versioning", { bucket: assets.id, versioningConfiguration: { status: "Enabled" } });
         new aws.s3.BucketLifecycleConfiguration("assets-bucket-lifecycle", {
             bucket: assets.id,
@@ -48,6 +53,7 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
             name: release.role,
             description: `Releases of ${release.github}: GitHub Actions, ${release.environment} environment only`,
             maxSessionDuration: 7200,   // a CloudFront change can take a while
+            tags,
             assumeRolePolicy: JSON.stringify({
                 Version: "2012-10-17",
                 Statement: [{
@@ -166,8 +172,9 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
         }, opts);
 
         const trail = accountTrail(domain);
+        const budget = await billing(domain, tagKnown);
 
-        return { roleArn: role.arn, assetsBucket: assets.bucket, trail };
+        return { roleArn: role.arn, assetsBucket: assets.bucket, trail, budget };
     };
 }
 
@@ -243,6 +250,79 @@ function accountTrail(domain: DomainConfig) {
     return trail.arn;
 }
 
+// Ski Atlas's own costs, apart from the other sites in the account. Every Ski Atlas resource carries the cost
+// tag (aws.costTag: the domain stack's default AWS tags, the assets bucket and release role here, and the
+// Route 53 zones, tagged in runAccess), so whatever a later release adds is counted too. Billing sorts costs
+// by a tag once it's activated, and a tag can be activated only after billing has seen it on a resource (up
+// to a day after it's first put on one), so until then the activation and the anomaly monitor wait for the
+// next `yarn access deploy`. The budget emails the owner's address, taken from the account's own budget
+// (account-monthly), so none is in the repo. Budgets without actions and anomaly detection are free.
+// Not counted: the domain's registration (Route 53 Domains, a yearly charge billing doesn't tag), and
+// CloudFront's flat-rate plan, which is $0.
+async function billing(domain: DomainConfig, tagKnown: boolean) {
+    const { accountId, costTag, budgetUsd } = domain.aws;
+    const to = pulumi.secret(await accountBudgetEmails(accountId));
+    const notify = (notificationType: string, threshold: number) => ({
+        notificationType, threshold, thresholdType: "PERCENTAGE", comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
+    });
+    const budget = new aws.budgets.Budget("app-budget", {
+        accountId,
+        name: `${costTag.value}-monthly`,
+        budgetType: "COST",
+        timeUnit: "MONTHLY",
+        limitAmount: String(budgetUsd),
+        limitUnit: "USD",
+        costFilters: [{ name: "TagKeyValue", values: ["user:" + costTag.key + "$" + costTag.value] }],
+        notifications: [notify("ACTUAL", 80), notify("FORECASTED", 100)],
+    });
+    if (tagKnown) {
+        new aws.costexplorer.CostAllocationTag("app-cost-tag", { tagKey: costTag.key, status: "Active" });
+        // spend unusual for Ski Atlas: a daily email when the day's anomalies add up to $1 or more
+        const monitor = new aws.costexplorer.AnomalyMonitor("app-anomaly-monitor", {
+            name: costTag.value,
+            monitorType: "CUSTOM",
+            monitorSpecification: JSON.stringify({ Tags: { Key: costTag.key, Values: [costTag.value], MatchOptions: ["EQUALS"] } }),
+        });
+        new aws.costexplorer.AnomalySubscription("app-anomaly-email", {
+            name: costTag.value,
+            frequency: "DAILY",
+            monitorArnLists: [monitor.arn],
+            subscribers: to.apply(list => list.map(address => ({ type: "EMAIL", address }))),
+            thresholdExpression: { dimension: { key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE", matchOptions: ["GREATER_THAN_OR_EQUAL"], values: ["1"] } },
+        });
+    }
+    return budget.name;
+}
+
+/** The email addresses the account's own budget (account-monthly) notifies, never printed */
+async function accountBudgetEmails(AccountId: string): Promise<string[]> {
+    const budgets = new BudgetsClient({ region: "us-east-1" });
+    const BudgetName = "account-monthly";
+    const { Notifications = [] } = await budgets.send(new DescribeNotificationsForBudgetCommand({ AccountId, BudgetName }));
+    const emails = new Set<string>();
+    for (const Notification of Notifications) {
+        const { Subscribers = [] } = await budgets.send(new DescribeSubscribersForNotificationCommand({ AccountId, BudgetName, Notification }));
+        for (const s of Subscribers) if (s.SubscriptionType === "EMAIL" && s.Address) emails.add(s.Address);
+    }
+    if (!emails.size) throw new Error(`the ${BudgetName} budget has no email subscribers to copy`);
+    return [...emails];
+}
+
+/** Whether billing has seen the cost tag yet, so that it can be activated */
+async function costTagKnown(key: string): Promise<boolean> {
+    const r = await new CostExplorerClient({ region: "us-east-1" }).send(new ListCostAllocationTagsCommand({ TagKeys: [key] }));
+    return (r.CostAllocationTags ?? []).length > 0;
+}
+
+/** The domain's Route 53 zones aren't in a stack (they predate it), so they get the cost tag here */
+async function tagZones(domain: DomainConfig) {
+    const r53 = new Route53Client({ region: "us-east-1" });
+    const { key, value } = domain.aws.costTag;
+    for (const zone of Object.values(domain.aws.zones)) {
+        await r53.send(new ChangeTagsForResourceCommand({ ResourceType: "hostedzone", ResourceId: zone, AddTags: [{ Key: key, Value: value }] }));
+    }
+}
+
 /** The Pulumi Cloud user the .env token belongs to: personal accounts' organization is the user */
 async function pulumiUser(): Promise<string> {
     const r = await fetch("https://api.pulumi.com/api/user", {
@@ -266,16 +346,19 @@ export async function runAccess([sub]: string[]) {
     if (sub !== "preview" && sub !== "deploy") throw new Error("usage: yarn access <preview|deploy>");
     const { domain } = await loadAll();
     const owner = domain.release.github.split("/")[0];
-    const program = accessProgram(domain, await pulumiUser(), githubToken(owner));
+    const tagKnown = await costTagKnown(domain.aws.costTag.key);
+    const program = accessProgram(domain, await pulumiUser(), githubToken(owner), tagKnown);
     const stack = await selectStack({ project: "skieratlas-access", stackName: "prod" }, domain.aws.region, program);
     if (sub === "preview") {
         await stack.preview({ ...streamOutput, diff: true });
         return;
     }
     const result = await stack.up(streamOutput);
+    await tagZones(domain);
     // Not in the GitHub provider: runs from a first-time outside contributor's pull request wait for approval
     execFileSync("gh", ["api", "-X", "PUT", `repos/${domain.release.github}/actions/permissions/fork-pr-contributor-approval`, "-f", "approval_policy=all_external_contributors"], {
         stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, GH_TOKEN: githubToken(owner) },
     });
-    console.log(`Release role ${result.outputs.roleArn?.value}, assets bucket ${result.outputs.assetsBucket?.value}`);
+    console.log(`Release role ${result.outputs.roleArn?.value}, assets bucket ${result.outputs.assetsBucket?.value}, budget ${result.outputs.budget?.value}`);
+    if (!tagKnown) console.log(`Billing hasn't seen the ${domain.aws.costTag.key} tag yet (up to a day after it's first on a resource): run yarn access deploy again then, to activate it and start the anomaly monitor`);
 }

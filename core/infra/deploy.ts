@@ -48,7 +48,7 @@ async function domainStack(enabled = true) {
     const { domain, atlases } = await loadAll();
     const lambdaDir = await buildLambda(await listRegions());
     const program = domainProgram({ domain, atlases: atlases.map(a => a.atlas), lambdaDir, enabled });
-    return selectStack(domain.aws, domain.aws.region, program);
+    return selectStack(domain.aws, domain.aws.region, program, domain.aws.costTag);
 }
 
 const sitesOf = async (arg: string | undefined) => !arg || arg === "all" ? listSites() : [arg];

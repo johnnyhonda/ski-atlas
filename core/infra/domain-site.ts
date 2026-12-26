@@ -77,7 +77,10 @@ export function domainProgram(opts: DomainOptions) {
 // versions are kept 90 days, so the copy survives a mistake in this region as well as an outage of it.
 // About 500 small objects (0.3 MB): pennies a year.
 function recordBackup(domain: DomainConfig, data: aws.s3.Bucket) {
-    const west = new aws.Provider("backup-region", { region: domain.aws.backupRegion as aws.Region });
+    const west = new aws.Provider("backup-region", {
+        region: domain.aws.backupRegion as aws.Region,
+        defaultTags: { tags: { [domain.aws.costTag.key]: domain.aws.costTag.value } },
+    });
     const backup = privateBucket("backup-bucket", domain.aws.backupBucket, true, { provider: west });
     const versioning = new aws.s3.BucketVersioning("backup-bucket-versioning", { bucket: backup.id, versioningConfiguration: { status: "Enabled" } }, { provider: west });
     new aws.s3.BucketLifecycleConfiguration("backup-bucket-lifecycle", {
