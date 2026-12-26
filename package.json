@@ -36,10 +36,10 @@
     "tool": "tsx core/infra/cli.ts tool"
   },
   "dependencies": {
-    "@aws-sdk/client-cloudfront": "3.1144.0",
-    "@aws-sdk/client-cloudwatch": "3.1144.0",
-    "@aws-sdk/client-lambda": "3.1144.0",
-    "@aws-sdk/client-s3": "3.1144.0",
+    "@aws-sdk/client-cloudfront": "3.1197.0",
+    "@aws-sdk/client-cloudwatch": "3.1197.0",
+    "@aws-sdk/client-lambda": "3.1197.0",
+    "@aws-sdk/client-s3": "3.1197.0",
     "@pulumi/aws": "7.48.0",
     "@pulumi/github": "6.15.2",
     "@pulumi/pulumi": "3.281.0",
