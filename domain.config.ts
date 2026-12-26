@@ -1,7 +1,8 @@
 // The brand's domain: one CloudFront distribution, one Lambda and one data bucket serve every atlas and
 // region on it (core/infra/domain-site.ts), so adding either is config and data only.
-// Deploys are local only (there is no CI): the AWS profile below on the owner's machine, Pulumi's token
-// from the git-ignored .env, so a clone can build and run every site but can't publish one.
+// Only the owner can deploy: releases run on GitHub, started by the owner, with credentials from OIDC
+// (release, below, and README "Releasing"); `yarn deploy` from the owner's machine uses the AWS profile
+// below and Pulumi's token from the git-ignored .env. A clone can build and run every site but can't publish.
 import { defineDomain } from "./core/config.ts";
 
 export default defineDomain({

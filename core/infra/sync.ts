@@ -1,7 +1,7 @@
 // Site files: a site's built folder (.build/<site>/dist), uploaded by content hash to the landing bucket
 // under the site's path (colorado/ for the landing page, colorado/<region>/ for a region).
-// Files are read from this machine, so git-ignored local files such as logos/ (trademarks and
-// supplied photos) are published too.
+// Files are read from the build, so git-ignored logos/ (trademarks and supplied photos, made from their
+// originals by `yarn assets pull`, assets.json) are published too.
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
