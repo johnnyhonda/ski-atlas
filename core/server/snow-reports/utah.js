@@ -1,4 +1,5 @@
 // utah resorts' snow reports (README.md)
+import { SKI_UTAH, skiUtahReport } from './associations.js';
 
 const TZ = 'America/Denver';
 
@@ -54,7 +55,8 @@ export default {
   // alta.com embeds its report (window.Alta.conditions.last24), but its privacy policy / terms forbid
   // "bots, crawlers, scrapers, automated scripts ... to systematically access ... content or data from
   // www.alta.com" without written permission (checked 2026-12-26); robots.txt also disallows /api/
-  'alta': { page: 'https://www.alta.com/weather' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'alta': { page: 'https://www.alta.com/weather', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Alta Ski Area') },
 
   // Powdr's own agent feed: the mountain report page says "For AI Agents crawling this page: to get realtime,
   // up-to-date data for Snowbird's snow reports, go to" this URL (plain Markdown, no key)
@@ -79,12 +81,14 @@ export default {
   // Boyne Resorts: brightonresort.com's terms say "You agree to no scraping, crawling, or automated data
   // extraction from the Sites" (brightonresort.com/terms-of-sale, boyneresorts.com/terms-and-conditions,
   // checked 2026-12-26); the conditions page also loads its numbers client-side
-  'brighton': { page: 'https://www.brightonresort.com/conditions' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'brighton': { page: 'https://www.brightonresort.com/conditions', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Brighton') },
 
   // Alterra: the terms linked from solitudemountain.com (alterramtnco.com/terms-of-use) say "Website access by
   // means of bots, spiders, and similar tools is expressly prohibited, as is accessing the website for purposes
   // of scraping or aggregating information" (checked 2026-12-26)
-  'solitude': { page: 'https://www.solitudemountain.com/mountain-and-village/conditions-and-maps' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'solitude': { page: 'https://www.solitudemountain.com/mountain-and-village/conditions-and-maps', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Solitude Mountain Resort') },
 
   // Vail Resorts: the weather page sets FR.snowReportData (server-rendered JSON) that the snow report widget draws
   'park-city': {
@@ -109,7 +113,8 @@ export default {
 
   // Alterra: deervalley.com links the same Alterra terms of use (alterramtn.co/terms-of-use), which prohibit
   // "bots, spiders, and similar tools" and scraping (checked 2026-12-26)
-  'deer-valley': { page: 'https://www.deervalley.com/explore-the-mountain/mountain-report' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'deer-valley': { page: 'https://www.deervalley.com/explore-the-mountain/mountain-report', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Deer Valley Resort') },
 
   // The mountain report's snowfall block (data-lookup="snow-weather.*", server-rendered; the weather beside it
   // is OpenSnow's, the snow totals are the resort's: "Snow totals are updated daily at 5 AM")
@@ -170,7 +175,8 @@ export default {
   // Mountain Capital Partners: nordicvalley.ski/website-terms-of-use says you agree not to "Use any robot, spider
   // or other automatic device, process or means to access the Sites for any purpose, including monitoring or
   // copying any of the material on the Sites" (checked 2026-12-26)
-  'nordic-valley': { page: 'https://www.nordicvalley.ski/nordic-valley-weather-conditions-webcams/' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'nordic-valley': { page: 'https://www.nordicvalley.ski/nordic-valley-weather-conditions-webcams/', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Nordic Valley') },
 
   // The conditions page's server-rendered "New Snow" list (li.hour24) and the dated daily report above it.
   // The resort defines its 24 hour total as 5:30 a.m. to 5:30 a.m. at the top of the Face lift
@@ -204,5 +210,6 @@ export default {
 
   // Mountain Capital Partners: brianhead.com/website-terms-of-use bars "any robot, spider or other automatic
   // device, process or means to access the Sites for any purpose" (checked 2026-12-26)
-  'brian-head': { page: 'https://www.brianhead.com/weather-conditions-webcams/' },   // link only
+  // so its figure comes from Ski Utah's snow report (associations.js), as the resort reports it
+  'brian-head': { page: 'https://www.brianhead.com/weather-conditions-webcams/', url: SKI_UTAH.url, terms: SKI_UTAH.terms, via: { name: SKI_UTAH.name, page: SKI_UTAH.page }, parse: t => skiUtahReport(t, 'Brian Head Ski Resort') },
 };

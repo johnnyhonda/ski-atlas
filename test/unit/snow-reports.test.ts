@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listRegions } from "../../core/build/site.ts";
 import { REPORTS, readReport } from "../../core/server/snow-reports/index.js";
+import { cscusaReport, skiUtahReport } from "../../core/server/snow-reports/associations.js";
 import { useRegion } from "./helpers.ts";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -48,9 +49,26 @@ describe("snow report sources", () => {
       await expect(readReport(id, {})).rejects.toThrow(/unreadable/);
       REPORTS[id]!.parse = () => ({ in24: 3.3, at: "2026-12-26T06:00:00-07:00" });
       expect(await readReport(id, {})).toMatchObject({ in24: 3.5, label: "24 hr", at: "2026-12-26T06:00:00-07:00" });
+      // a source's text is kept a few minutes (several resorts share one), so the refusal is another address
+      REPORTS[id]!.url = "https://example.org/refused";
       vi.stubGlobal("fetch", async () => new Response("no", { status: 403 }));
       await expect(readReport(id, {})).rejects.toThrow(/403/);
     } finally { delete REPORTS[id]; }
+  });
+});
+
+describe("state associations' reports", () => {
+  it("read one member's 24 hour total and update time, and refuse a member that isn't there", () => {
+    const feed = JSON.stringify({ open_resorts: [{ resort: { resort_title: "Steamboat" }, snow_report: { snow_total_24_hour: 3, updated: "2026-12-26T05:37:59.722785-07:00" } }], closed_resorts: [{ resort: { resort_title: "Silverton" }, snow_report: {} }] });
+    expect(cscusaReport(feed, "Steamboat")).toEqual({ in24: 3, label: "24 hr", at: "2026-12-26T05:37:59.722-07:00" });
+    expect(() => cscusaReport(feed, "Silverton")).toThrow(/no 24 hour total/);
+    expect(() => cscusaReport(feed, "Vail")).toThrow(/not in/);
+    const page = `<div class="snowreport-item "> <h4 class="snowreport-title"> <a href="#"> <span>Alta Ski Area</span> </a> </h4>
+      <div class="update"> Updated <span x-text="data">2026-12-26 12:54:07.352000+00:00</span> at </div>
+      <dt class="snowreport-forecast-title">24 hours</dt> <dd class="snowreport-forecast-value">4&rdquo;</dd> </div>`;
+    expect(skiUtahReport(page, "Alta Ski Area")).toEqual({ in24: 4, label: "24 hr", at: "2026-12-26T12:54:07.352Z" });
+    expect(() => skiUtahReport(page, "Brighton")).toThrow(/not in/);
+    expect(() => skiUtahReport(page.replace("24 hours", "48 hours"), "Alta Ski Area")).toThrow(/no 24 hours/);
   });
 });
 
@@ -70,6 +88,7 @@ describe("the card's report pill", () => {
     expect(of({ in24: 0, seen: "2026-12-26T15:00:00Z" })).toMatchObject({ in24: 0, days: 0 });
     expect(of({ in24: null })).toBeNull();
     expect(reportOf(undefined, tz)).toBeNull();
+    expect(of({ in24: 1, at: "2026-12-26T12:00:00Z", via: { name: "Ski Utah", page: "https://u" } })!.note).toContain("(via Ski Utah)");
     // the pill opens the report it came from; without a reading, the resort's report page
     expect(reportPill(today)).toMatch(/^<a href="https:\/\/x" target="_blank"/);
     expect(reportPill(null, { page: "https://y", label: "Snow report" })).toMatch(/^<a href="https:\/\/y"[^>]*class="pill rep link"[^>]*>Snow report ↗<\/a>$/);

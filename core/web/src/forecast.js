@@ -221,7 +221,7 @@ function renderReported(res) {
   const rep = reportOf(res, R.tz), link = SITE.reportLinks?.[R.id];
   if (rep || link) $('opening').insertAdjacentHTML('afterbegin', reportPill(rep, link) + ' ');
   if (!rep) return;
-  $('s-observed').querySelector('.card-head').insertAdjacentHTML('afterend', `<p id="reported" class="muted">${esc(rep.note)} <a href="${esc(rep.page || link?.page)}" target="_blank" rel="noopener">${esc(R.name)} snow report</a></p>`);
+  $('s-observed').querySelector('.card-head').insertAdjacentHTML('afterend', `<p id="reported" class="muted">${esc(rep.note)} <a href="${esc(rep.page || link?.page)}" target="_blank" rel="noopener">${esc(R.name)} snow report</a>${rep.via ? ` · <a href="${esc(rep.via.page)}" target="_blank" rel="noopener">${esc(rep.via.name)}</a>` : ''}</p>`);
 }
 
 function renderObserved(data) {

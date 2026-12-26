@@ -28,6 +28,10 @@ A vendor's shared format is a helper inside its state's file.
 The card's pill links to `page` either way: tapping a reading opens the report it came from, and a resort
 without one shows a "Snow report ↗" link instead.
 
+A resort whose own report can't be read may take its figure from its state ski association's report
+(`associations.js`: Colorado Ski Country USA, Ski Utah), which passes on the resort's own numbers: the entry
+keeps the resort's `page` and adds `via: { name, page }`, and the card says so.
+
 Never get around bot protection, rate limits, a robots.txt Disallow or terms that forbid automated
 access. Aggregators (OnTheSnow, Liftie, …) are ruled out. Check every source with
 `yarn tool <state>/<region> snow_reports.mjs [id ...]`, which fetches each one once and prints what it read.

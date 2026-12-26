@@ -22,7 +22,8 @@ export function reportOf(x, tz) {
   return {
     in24: rep.in24, label, page: rep.page, days, time,
     day: days ? shortDate(date) : '',
-    note: `Reported by the resort${rep.at ? `, ${days ? shortDate(date) : 'today'}${time ? ` at ${time}` : ''}` : ''}: ${rep.in24}" new snow (${label}). Read from its snow report${rep.seen ? ` at ${new Date(rep.seen).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })}` : ''}.`,
+    via: rep.via || null,
+    note: `Reported by the resort${rep.via ? ` (via ${rep.via.name})` : ''}${rep.at ? `, ${days ? shortDate(date) : 'today'}${time ? ` at ${time}` : ''}` : ''}: ${rep.in24}" new snow (${label}). Read from its snow report${rep.seen ? ` at ${new Date(rep.seen).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })}` : ''}.`,
   };
 }
 // as a pill: `6" reported · 24 hr ↗`, with the day when it isn't today's, opening the report it came from;

@@ -15,6 +15,6 @@ for (const r of resorts) {
   if (!REPORTS[r.id].url) { console.log(`${r.id.padEnd(22)} link only: ${REPORTS[r.id].page}`); continue; }
   try {
     const x = await readReport(r.id, { 'User-Agent': UA });
-    console.log(`${r.id.padEnd(22)} ${String(x.in24).padStart(4)}"  ${x.label.padEnd(10)} at ${x.at ?? '(not given)'}`);
+    console.log(`${r.id.padEnd(22)} ${String(x.in24).padStart(4)}"  ${x.label.padEnd(10)} at ${x.at ?? '(not given)'}${x.via ? `  via ${x.via.name}` : ''}`);
   } catch (e) { console.log(`${r.id.padEnd(22)} FAILED ${e.message}`); }
 }
