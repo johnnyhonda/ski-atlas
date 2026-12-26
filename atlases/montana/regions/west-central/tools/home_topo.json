@@ -1,0 +1,14 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: this site's band on skieratlas.com/montana is Montana west of 112 W and south of 47.6 N (44.36-47.6 N), too tall for tiles side by side, so the slice keeps Missoula and Montana Snowbowl, Lolo Pass, the Bitterroot Valley and its range to Lost Trail, the Sapphires, Discovery and the Flint Creek Range, and the Divide to Great Divide (Lookout Pass, at 115.7 W, falls outside); phones' tall crop centres on Missoula and the Bitterroots.",
+  "bbox": [
+    -115.0,
+    45.6,
+    -112.2,
+    47.15
+  ],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -114.0,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

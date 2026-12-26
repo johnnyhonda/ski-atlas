@@ -1,0 +1,221 @@
+{
+ "what": "Forecast points: the West Central Montana Avalanche Center's resorts (Montana Snowbowl above Missoula in the Rattlesnake zone, Lost Trail Powder Mountain on US-93 in the Bitterroot zone), Lookout Pass on I-90 (the Idaho Panhandle Avalanche Center's Silver Valley & Bitterroot Mountains zone), Discovery above Philipsburg and Great Divide above Helena (no avalanche center), and one backcountry pass (Lolo Pass on US-12, WCMAC's Bitterroot zone). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Discovery: summit 8,158 ft and a 2,388 ft vertical drop (skidiscovery.com/the-mountain, \"Mountain stats\"); base 5,770 ft is the summit less that drop, the page giving no base. Great Divide: summit 7,300 ft and a 1,500 ft vertical (skigd.com/mountain-guide: \"1,500' vertical From base to summit\", \"7,300' summit\"); base 5,800 ft is the summit less that vertical. Montana Snowbowl gives only a 2,600 ft vertical drop (montanasnowbowl.com/sbblog/lift-tickets), Lost Trail only a 1,800 ft vertical and \"an elevation of 7,000 feet\" (losttrail.com/trail-map, /about-lost-trail), Lookout Pass only a 1,650 ft vertical drop (skilookout.com/about-lookout-pass), so their base and peak are left empty. Read 2026-12-25",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Discovery way 1263735248, Great Divide way 147037315. Montana Snowbowl (way 1335348646), Lost Trail (way 1290903952) and Lookout Pass (way 1225427361) have no published base and peak, so their points are at the height halfway between the lowest and highest ground inside the outline (Terrarium z13: Snowbowl 4,793-7,538 ft, Lost Trail 6,350-8,190 ft, Lookout 4,313-6,190 ft), nearest its centre. Lolo Pass: OpenStreetMap node 680042675 (mountain_pass), height from Terrarium z14. Read 2026-12-25",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:MT:SNTL,*:ID:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-25. Great Divide's nearest, Nevada Ridge, is 17 km northwest; Discovery's, Warm Springs, 7 km east; Montana Snowbowl's, Stuart Mountain, 7 km east",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-25",
+  "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county, read 2026-12-25",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for the five resorts (Lookout Pass's point is on the Montana side, Mineral County); America/Boise for Lolo Pass (the pass is on the Idaho side, Idaho County). Both are Mountain time",
+  "opening": "Montana Snowbowl: Dec 11, 2026, the scheduled first day (montanasnowbowl.com/sbblog/hours: \"Opening day is December 11th, 2026!\"; the day it opened wasn't found). Lookout Pass: Dec 12, 2026 (skilookout.com/hours-of-operation: \"Opening day was Dec. 12, 2026\"). Great Divide: Nov 22, 2026, the first day of the planned 2026-27 calendar on skigd.com/hours-of-operations (\"Early Season NOV 22 - DEC 17, 2026\"; the home page says \"NOW OPEN\"; the day it opened wasn't found). Discovery and Lost Trail are open for 2026-27 (skidiscovery.com snow report: 6 of 8 lifts open; losttrail.com/hours: \"Open for the 26/27 season!\") but neither site gives the opening day, and only projections were found elsewhere, so left empty. Read 2026-12-25",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Every resort loads its cams in its own page (Montana Snowbowl and Lookout Pass as ipcamlive players, Lost Trail a Nest stream on its snow report, Great Divide Verkada and CamStreamer embeds), so the forecast page links there. Discovery's stills (webcam.skidiscovery.com) are disallowed by that host's robots.txt, so the link is its home page, which shows them. Lolo Pass has none: its link is the WCMAC zone forecast",
+  "not_added": "Maverick Mountain (Polaris), approved for this region, is closed for 2026-27: its home page says \"Closed due to the Sand Creek Fire... WE WILL REBUILD!!!\" (skimaverick.com, read 2026-12-25), and Unofficial Networks (2026-12-06, secondary) reports it won't open this season after the August fire damaged its only chairlift"
+ },
+ "resorts": [
+  {
+   "id": "montana-snowbowl",
+   "name": "Montana Snowbowl",
+   "canyon": "Rattlesnake · Missoula",
+   "kind": "resort",
+   "initials": "MS",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 47.0221,
+    "lon": -114.0044,
+    "ft": 6157
+   },
+   "snotel": {
+    "triplet": "901:MT:SNTL",
+    "name": "Stuart Mountain",
+    "ft": 7270,
+    "lat": 46.99521,
+    "lon": -113.92667,
+    "km": 6.6
+   },
+   "nws": "MSO/106,138",
+   "nwsZones": [
+    "MTZ043",
+    "MTC063"
+   ],
+   "opening": "2026-12-11",
+   "site": "https://www.montanasnowbowl.com",
+   "logo": null,
+   "cams": {
+    "page": "https://montanasnowbowl.com/sbblog/base-web-cam/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "discovery",
+   "name": "Discovery",
+   "canyon": "MT-1 · Philipsburg",
+   "kind": "resort",
+   "initials": "DS",
+   "base_ft": 5770,
+   "peak_ft": 8158,
+   "point": {
+    "lat": 46.2711,
+    "lon": -113.254,
+    "ft": 6969
+   },
+   "snotel": {
+    "triplet": "850:MT:SNTL",
+    "name": "Warm Springs",
+    "ft": 7840,
+    "lat": 46.27368,
+    "lon": -113.164,
+    "km": 6.9
+   },
+   "nws": "MSO/125,100",
+   "nwsZones": [
+    "MTZ007",
+    "MTC039"
+   ],
+   "opening": null,
+   "site": "https://www.skidiscovery.com",
+   "logo": "logos/discovery.png",
+   "cams": {
+    "page": "https://www.skidiscovery.com/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "lost-trail",
+   "name": "Lost Trail",
+   "canyon": "US-93 · Lost Trail Pass",
+   "kind": "resort",
+   "initials": "LT",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 45.697,
+    "lon": -113.9582,
+    "ft": 7266
+   },
+   "snotel": {
+    "triplet": "727:MT:SNTL",
+    "name": "Saddle Mtn.",
+    "ft": 7890,
+    "lat": 45.69259,
+    "lon": -113.96828,
+    "km": 0.9
+   },
+   "nws": "MSO/98,76",
+   "nwsZones": [
+    "MTZ006",
+    "MTC081"
+   ],
+   "opening": null,
+   "site": "https://losttrail.com",
+   "logo": "logos/lost-trail.png",
+   "cams": {
+    "page": "https://losttrail.com/snow-report/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "lookout-pass",
+   "name": "Lookout Pass",
+   "canyon": "I-90 · Mullan",
+   "kind": "resort",
+   "initials": "LK",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 47.4522,
+    "lon": -115.7153,
+    "ft": 5242
+   },
+   "snotel": {
+    "triplet": "594:ID:SNTL",
+    "name": "Lookout",
+    "ft": 5180,
+    "lat": 47.45749,
+    "lon": -115.70457,
+    "km": 1.0
+   },
+   "nws": "MSO/54,166",
+   "nwsZones": [
+    "MTZ004",
+    "MTC061"
+   ],
+   "opening": "2026-12-12",
+   "site": "https://skilookout.com",
+   "logo": "logos/lookout-pass.png",
+   "cams": {
+    "page": "https://skilookout.com/webcams/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "great-divide",
+   "name": "Great Divide",
+   "canyon": "Marysville · Helena",
+   "kind": "resort",
+   "initials": "GD",
+   "base_ft": 5800,
+   "peak_ft": 7300,
+   "point": {
+    "lat": 46.7518,
+    "lon": -112.3224,
+    "ft": 6554
+   },
+   "snotel": {
+    "triplet": "903:MT:SNTL",
+    "name": "Nevada Ridge",
+    "ft": 7030,
+    "lat": 46.84234,
+    "lon": -112.50787,
+    "km": 17.3
+   },
+   "nws": "TFX/61,113",
+   "nwsZones": [
+    "MTZ315",
+    "MTC049"
+   ],
+   "opening": "2026-11-22",
+   "site": "https://www.skigd.com",
+   "logo": null,
+   "cams": {
+    "page": "https://www.skigd.com/webcam",
+    "youtube": []
+   }
+  },
+  {
+   "id": "lolo-pass",
+   "name": "Lolo Pass",
+   "canyon": "US-12 · Bitterroots",
+   "kind": "pass",
+   "initials": "LP",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 46.6348,
+    "lon": -114.5799,
+    "ft": 5236
+   },
+   "snotel": {
+    "triplet": "588:ID:SNTL",
+    "name": "Lolo Pass",
+    "ft": 5280,
+    "lat": 46.63448,
+    "lon": -114.58072,
+    "km": 0.1
+   },
+   "nws": "MSO/85,123",
+   "nwsZones": [
+    "IDZ006",
+    "IDC049"
+   ],
+   "opening": null,
+   "site": "https://missoulaavalanche.org/forecasts/#/Bitterroot",
+   "logo": "logos/wcmac.png",
+   "cams": {
+    "page": "https://missoulaavalanche.org/forecasts/#/Bitterroot",
+    "youtube": []
+   }
+  }
+ ]
+}

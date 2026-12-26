@@ -1,0 +1,14 @@
+{
+  "_note": "Home tiles' topo map (tools/home_topo.py). bbox = [west, south, east, north]: this site's band on skieratlas.com/montana is 44.36-47.6 N, too tall for tiles side by side, so the slice keeps the Madison, Gallatin and Bridger Ranges (Big Sky, Hyalite, Bridger Bowl) and the Absaroka-Beartooth country (Cooke City, Red Lodge); Showdown, in the Little Belts at 46.8 N, falls outside it. Phones' tall crop centres on the Bozeman ranges.",
+  "bbox": [
+    -111.7,
+    44.95,
+    -109.25,
+    46.0
+  ],
+  "zoom": 11,
+  "width": 2400,
+  "focus_lon": -111.1,
+  "tall_aspect": 0.56,
+  "tall_height": 2400
+}

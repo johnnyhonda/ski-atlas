@@ -97,6 +97,14 @@
   .sheet .tile.short.toward-e .places, .sheet .tile.short.toward-w .places { display: none; }
   .sheet .tile.short.toward-e .tile-title, .sheet .tile.short.toward-w .tile-title { font-size: 14px; letter-spacing: .12em; }
   .sheet .tile.short.toward-e .go, .sheet .tile.short.toward-w .go { font-size: 10px; letter-spacing: .04em; }
+  /* a narrow tile beside others (Montana's Southwest, about 150 px on a phone; Wyoming's are 180) has room
+     for its name and link only */
+  .sheet .tile.part { container-type: inline-size; }
+}
+@container (max-width: 160px) {
+  .sheet .tile .places { display: none; }
+  .sheet .tile .tile-title { font-size: 14px; letter-spacing: .12em; }
+  .sheet .tile .go { font-size: 10px; letter-spacing: .04em; }
 }
 
 /* a state's (i) button (sheet/state.js), beside the light / dark switch: shrinks each cartouche to its name.

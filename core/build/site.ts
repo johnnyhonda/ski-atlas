@@ -98,6 +98,9 @@ export async function loadAll(finished = true): Promise<{ domain: DomainConfig; 
       const other = prefixes.get(region.cachePrefix);
       if (other) throw new Error(`${id}: cachePrefix "${region.cachePrefix}" is already ${other}'s`);
       prefixes.set(region.cachePrefix, id);
+      // a region still being filled in (finished = false: yarn tool, setup-region) can't stop a sibling's
+      // tools: its template values are checked once it's done
+      if (todo.length) continue;
       for (const c of region.avalancheCenters) if (!atlas.avalancheCenters[c]) throw new Error(`${id}: avalanche center ${c} is not in atlas.config.ts`);
       for (const st of region.forecast.windStations) {
         if (st.feed !== "nws" && !atlas.windFeeds?.[st.feed]) throw new Error(`${id}: wind station ${st.id} reads feed "${st.feed}", which is neither "nws" nor in atlas.config.ts windFeeds`);

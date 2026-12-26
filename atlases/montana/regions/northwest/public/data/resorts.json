@@ -1,0 +1,200 @@
+{
+ "what": "Forecast points: Whitefish Mountain Resort (Flathead Avalanche Center), Blacktail Mountain above Flathead Lake, Turner Mountain above Libby (Idaho Panhandle Avalanche Center), Teton Pass Ski Area on the Rocky Mountain Front (no avalanche center), and one backcountry pass (Marias Pass on US-2). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Whitefish: base 4,464 ft, summit 6,817 ft (skiwhitefish.com/mountain-stats, FAQ). Blacktail: summit 6,780 ft and a 1,440 ft vertical drop (adventure.blacktailmountain.com/the-mountain); base 5,340 ft is the summit less that drop, the page giving no base (the lodge is at the summit). Turner: base 3,842 ft, summit 5,952 ft (skiturner.com home page, Mountain Details). Teton Pass: top of Big Bear Chair 7,200 ft and 1,000 ft lift-served vertical (skitetonmt.com/mountain.html); base 6,200 ft is the top less that vertical, the page giving no base; the 1,300 ft of hike-to terrain above the chair is backcountry and left out. Read 2026-12-25",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline (landuse=winter_sports) at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Whitefish way 1388573249, Blacktail way 1335354188, Turner way 1373582640, Teton Pass way 1256292826. Marias Pass: OpenStreetMap node 11838887785 (natural=saddle, name Marias Pass; no mountain_pass node or pass parking is mapped there), height from AWS Terrain Tiles z14. Read 2026-12-25",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:MT:SNTL,*:ID:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-25. Whitefish's nearest, Emery Creek, is 30.8 km east across the Flathead Valley at 4,340 ft (Stryker Basin, 6,200 ft in the Whitefish Range, is 31.4 km); Turner's, Banfield Mountain, 14.9 km east",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-25",
+  "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county, read 2026-12-25",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Whitefish: Dec 4, 2026, the scheduled opening day on skiwhitefish.com (whats-new, 2026-11-03: \"Opening day is scheduled for Friday, Dec. 4!\"; hours-and-dates: Winter 2026/27 Friday, Dec. 4-Sunday, April 4); NBC Montana (2026-12-08, secondary) reports it opened \"this past weekend\". Blacktail: Dec 12, 2026, from NBC Montana (2026-12-10, secondary: \"will open for the 2026-27 winter season Saturday, Dec. 12\"); the resort's site gives no date. Turner: Dec 28, 2026 (skiturner.com: \"opening Day! Monday 12.28.2026\"), scheduled. Teton Pass: no opening day found (skitetonmt.com says \"Open for the 2026–27 season\" and gives holiday hours Dec 18 – Jan 3, but no first day; OnTheSnow gives only projections), so left empty. Read 2026-12-25",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Whitefish publishes its cams as stills on skiwhitefish.com/webcams: Storm Cam, Base Lodge and Lift Plaza (skiwhitefish.com/inbound/cams/*.jpg, each updated within the hour, Last-Modified checked 2026-12-25); its summit panorama is a Roundshot viewer, left to the page. Blacktail's webcam loads in its mountain report page, Turner's five cams are WetMet video streams on skiturner.com/cameras.html, and Teton Pass's mountain cam loads in its conditions page, so the forecast page links there. Marias Pass has none: its link is the FAC zone forecast"
+ },
+ "resorts": [
+  {
+   "id": "whitefish",
+   "name": "Whitefish",
+   "canyon": "Whitefish Range · Whitefish",
+   "kind": "resort",
+   "initials": "WF",
+   "base_ft": 4464,
+   "peak_ft": 6817,
+   "point": {
+    "lat": 48.4924,
+    "lon": -114.3451,
+    "ft": 5644
+   },
+   "snotel": {
+    "triplet": "469:MT:SNTL",
+    "name": "Emery Creek",
+    "ft": 4340,
+    "lat": 48.43412,
+    "lon": -113.93725,
+    "km": 30.8
+   },
+   "nws": "MSO/105,209",
+   "nwsZones": [
+    "MTZ002",
+    "MTC029"
+   ],
+   "opening": "2026-12-04",
+   "site": "https://skiwhitefish.com",
+   "logo": "logos/whitefish.png",
+   "cams": {
+    "page": "https://skiwhitefish.com/webcams/",
+    "youtube": [],
+    "images": [
+     {
+      "src": "https://skiwhitefish.com/inbound/cams/2425_StumpyCam.jpg",
+      "name": "Storm Cam"
+     },
+     {
+      "src": "https://skiwhitefish.com/inbound/cams/newbaselodge.jpg",
+      "name": "Base Lodge"
+     },
+     {
+      "src": "https://skiwhitefish.com/inbound/cams/hellroaring_chalet.jpg",
+      "name": "Lift Plaza"
+     }
+    ]
+   }
+  },
+  {
+   "id": "blacktail",
+   "name": "Blacktail Mountain",
+   "canyon": "Flathead Lake · Lakeside",
+   "kind": "resort",
+   "initials": "BT",
+   "base_ft": 5340,
+   "peak_ft": 6780,
+   "point": {
+    "lat": 48.0205,
+    "lon": -114.375,
+    "ft": 6053
+   },
+   "snotel": {
+    "triplet": "1144:MT:SNTL",
+    "name": "Blacktail Mtn",
+    "ft": 5660,
+    "lat": 47.98317,
+    "lon": -114.35443,
+    "km": 4.4
+   },
+   "nws": "MSO/101,187",
+   "nwsZones": [
+    "MTZ001",
+    "MTC029"
+   ],
+   "opening": "2026-12-12",
+   "site": "https://blacktailmountain.com",
+   "logo": "logos/blacktail.png",
+   "cams": {
+    "page": "https://adventure.blacktailmountain.com/mountain-report/#webcam",
+    "youtube": []
+   }
+  },
+  {
+   "id": "turner",
+   "name": "Turner Mountain",
+   "canyon": "Purcells · Libby",
+   "kind": "resort",
+   "initials": "TM",
+   "base_ft": 3842,
+   "peak_ft": 5952,
+   "point": {
+    "lat": 48.606,
+    "lon": -115.6413,
+    "ft": 4905
+   },
+   "snotel": {
+    "triplet": "311:MT:SNTL",
+    "name": "Banfield Mountain",
+    "ft": 5580,
+    "lat": 48.5712,
+    "lon": -115.44573,
+    "km": 14.9
+   },
+   "nws": "MSO/65,221",
+   "nwsZones": [
+    "MTZ001",
+    "MTC053"
+   ],
+   "opening": "2026-12-28",
+   "site": "https://www.skiturner.com",
+   "logo": "logos/turner.png",
+   "cams": {
+    "page": "https://www.skiturner.com/cameras.html",
+    "youtube": []
+   }
+  },
+  {
+   "id": "teton-pass-ski-area",
+   "name": "Teton Pass Ski Area",
+   "canyon": "Rocky Mountain Front · Choteau",
+   "kind": "resort",
+   "initials": "TP",
+   "base_ft": 6200,
+   "peak_ft": 7200,
+   "point": {
+    "lat": 47.9314,
+    "lon": -112.8122,
+    "ft": 6701
+   },
+   "snotel": {
+    "triplet": "649:MT:SNTL",
+    "name": "Mount Lockhart",
+    "ft": 6430,
+    "lat": 47.91727,
+    "lon": -112.8238,
+    "km": 1.8
+   },
+   "nws": "TFX/53,171",
+   "nwsZones": [
+    "MTZ307",
+    "MTC099"
+   ],
+   "opening": null,
+   "site": "https://www.skitetonmt.com",
+   "logo": "logos/teton-pass-ski-area.png",
+   "cams": {
+    "page": "https://www.skitetonmt.com/conditions",
+    "youtube": []
+   }
+  },
+  {
+   "id": "marias-pass",
+   "name": "Marias Pass",
+   "canyon": "US-2 · Glacier NP",
+   "kind": "pass",
+   "initials": "MP",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 48.3172,
+    "lon": -113.354,
+    "ft": 5237
+   },
+   "snotel": {
+    "triplet": "693:MT:SNTL",
+    "name": "Pike Creek",
+    "ft": 5930,
+    "lat": 48.30305,
+    "lon": -113.32868,
+    "km": 2.4
+   },
+   "nws": "TFX/38,191",
+   "nwsZones": [
+    "MTZ301",
+    "MTC035"
+   ],
+   "opening": null,
+   "site": "https://www.flatheadavalanche.org/avalanche-forecast/#/flathead-range-&-glacier-np",
+   "logo": "logos/fac.png",
+   "cams": {
+    "page": "https://www.flatheadavalanche.org/avalanche-forecast/#/flathead-range-&-glacier-np",
+    "youtube": []
+   }
+  }
+ ]
+}

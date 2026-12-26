@@ -196,3 +196,27 @@ with every calibration landed: the queue took about 12 minutes for all 13 points
   stays in view. Use it for any state about as wide as it's tall. Screenshot
   phone and desktop after each `landing.cards` change; an exact `{x, y}` spot falls back to its compass
   quarter on phones.
+
+## Lessons from Montana (2026-12-25)
+
+Montana (three regions, 17 points, the plains cut off at 108.5 W) was researched by three agents in parallel,
+one per region, while the atlas, relief and center logos were done alongside. It went from approval to built
+and tested in about an hour.
+
+- **Brief one agent per region** with the approved points, the region's `landing.bounds`, its avalanche
+  centers and cache prefix settled up front, and the Wyoming files as the example. Each agent checks the
+  points still operate (Maverick was closed by a fire and left out).
+- **An unfinished region no longer blocks its siblings' tools.** `yarn tool` and `yarn setup-region` load
+  with `finished = false`, which now skips a region with TODOs left instead of failing on its template values,
+  so each region's setup can start as soon as its own data is in. `yarn check` and builds still refuse it.
+- **One calibration queue runs at a time.** A queue started while another runs exits (each `setup-region`
+  starts one), so once every region's points are in, run one state-wide queue after the running one ends:
+  `yarn tool <state> calibrate_queue.py`. Calibrating while testing pages locally gets the dev server
+  rate-limited by Open-Meteo (429, 503 on fc/ files); the Lambda calls from AWS and isn't affected.
+- **The zone snapshot** (`public/data/avalanche_zones.geojson`) is the server's own format: build the
+  region, `yarn serve` it and save `/api/zones` with the snapshot's `source` line. Not the raw map-layer.
+- **Look at every logo, and set a missing one to `"logo": null`** rather than leaving the path, which costs a
+  404 request per visit. Snowbowl's og:image was a photo; Big Sky and Great Divide host their icons on other
+  services, which logos.py refuses; Showdown refused automated readers.
+- **A narrow region tile on phones** (Montana's Southwest, about 150 px) shows its name and link only
+  (`relief.css`, a container query under 160 px). Wyoming's 180 px tiles keep their lists.

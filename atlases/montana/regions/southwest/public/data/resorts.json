@@ -1,0 +1,229 @@
+{
+ "what": "Forecast points: the Gallatin National Forest Avalanche Center's resorts (Big Sky in the Madison Range, Bridger Bowl in the Bridger Range), Red Lodge Mountain in the Beartooths and Showdown in the Little Belts, and two backcountry areas (Hyalite Canyon in the Gallatin Range, Cooke City). Each has a forecast point, snow sensor, NWS grid, time zone, opening day (resorts) and cams",
+ "sources": {
+  "base_peak_ft": "Big Sky: Lone Peak summit 11,166 ft, Mountain Village base area 7,500 ft (bigskyresort.com/mountain-info; the page also gives the Madison base area at 7,400 ft and 4,350 vertical feet, which reach below both bases). Bridger Bowl: top elevation 8,800 ft and a 2,700 ft vertical rise (bridgerbowl.com/mountain/stats); base 6,100 ft is the top less that rise, the page giving no base. Red Lodge Mountain: summit of Grizzly Peak 9,416 ft, base area/main lodge 7,433 ft (redlodgemountain.com/mountain/the-mountain; the page also gives the base of the Palisades Quad at 7,016 ft). Showdown: its site gives only each lift's vertical (showdownmontana.com/lodge-mountain-info), no base or summit, so left empty. Read 2026-12-25",
+  "point": "Resorts: on the resort's OpenStreetMap ski-area outline at the height halfway between base and peak (AWS Terrain Tiles, Terrarium z13), nearest the outline's centre: Big Sky way 1254863688, Bridger Bowl way 1228627171, Red Lodge Mountain way 1266090145. Showdown (way 837402306) has no published base and peak, so its point is at the height halfway between the lowest and highest ground inside the outline (6,857 and 8,197 ft, Terrarium z13), nearest its centre. Hyalite: the parking in upper Hyalite Canyon, OpenStreetMap way 1190055156 (centre). Cooke City: the Fisher Creek SNOTEL site, 4.8 km north of the town (OpenStreetMap node 151363774), in GNFAC's Cooke City zone (NRCS AWDB coordinates). Heights from AWS Terrain Tiles (Terrarium z13 for the resorts, z14 for the backcountry points). Read 2026-12-25",
+  "snotel": "NRCS AWDB station list (stationTriplets=*:MT:SNTL,*:WY:SNTL, activeOnly), nearest active SNOTEL to each point, read 2026-12-25. Bridger Bowl's nearest, Sacajawea, is 6.4 km north and 830 ft below its point; Showdown's, Deadman Creek, 5.3 km southeast and 1,080 ft below; Hyalite's, Shower Falls, 5.2 km south up the canyon",
+  "nws": "api.weather.gov/points/<lat>,<lon>, read 2026-12-25",
+  "nwsZones": "api.weather.gov/points/<lat>,<lon> forecastZone and county, read 2026-12-25",
+  "tz": "api.weather.gov/points/<lat>,<lon> (timeZone): America/Denver for all",
+  "opening": "Big Sky: Nov 25, 2026, the first day of its 2026-27 operating dates on bigskyresort.com/season-pass (the day it opened wasn't found). Bridger Bowl: Dec 11, 2026, the first day of its projected 2026-27 season on bridgerbowl.com/mountain/stats, with NBC Montana (2026-12-07, secondary) reporting it on schedule to open that day (the day it opened wasn't confirmed). Red Lodge Mountain: Dec 3, 2026, the first day of its planned schedule on redlodgemountain.com/mountain/the-mountain, after a delay reported by Unofficial Networks (2026-11-25, secondary); its snow report shows it open. Showdown: Dec 19, 2026 (showdownmontana.com/events: \"Opening Day! Saturday, December 19, 2026\"; its mountain info page: \"WE are open for our 90th season\"). Read 2026-12-25",
+  "logo": "Resort logos are trademarks, so the files stay out of the repo (logos/ is git-ignored); without them the app shows initials",
+  "cams": "Bridger Bowl: its two YouTube live cams, embedded on bridgerbowl.com/weather/webcams (Red Chair, at the top of the Bridger lift, and Sunnyside). Big Sky, Red Lodge Mountain (Angelcam players) and Showdown (Nest players) load their cams in their own pages, so the forecast page links there. The backcountry points have none: their link is the GNFAC zone forecast"
+ },
+ "resorts": [
+  {
+   "id": "big-sky",
+   "name": "Big Sky",
+   "canyon": "Madison Range · Big Sky",
+   "kind": "resort",
+   "initials": "BS",
+   "base_ft": 7500,
+   "peak_ft": 11166,
+   "point": {
+    "lat": 45.2851,
+    "lon": -111.4318,
+    "ft": 9330
+   },
+   "snotel": {
+    "triplet": "590:MT:SNTL",
+    "name": "Lone Mountain",
+    "ft": 8820,
+    "lat": 45.27412,
+    "lon": -111.42692,
+    "km": 1.3
+   },
+   "nws": "TFX/81,41",
+   "nwsZones": [
+    "MTZ330",
+    "MTC057"
+   ],
+   "opening": "2026-11-25",
+   "site": "https://www.bigskyresort.com",
+   "logo": null,
+   "cams": {
+    "page": "https://www.bigskyresort.com/current-conditions/webcams",
+    "youtube": []
+   }
+  },
+  {
+   "id": "bridger-bowl",
+   "name": "Bridger Bowl",
+   "canyon": "Bridger Range · Bozeman",
+   "kind": "resort",
+   "initials": "BB",
+   "base_ft": 6100,
+   "peak_ft": 8800,
+   "point": {
+    "lat": 45.8163,
+    "lon": -110.9218,
+    "ft": 7441
+   },
+   "snotel": {
+    "triplet": "929:MT:SNTL",
+    "name": "Sacajawea",
+    "ft": 6610,
+    "lat": 45.87395,
+    "lon": -110.92783,
+    "km": 6.4
+   },
+   "nws": "TFX/101,64",
+   "nwsZones": [
+    "MTZ320",
+    "MTC031"
+   ],
+   "opening": "2026-12-11",
+   "site": "https://bridgerbowl.com",
+   "logo": "logos/bridger-bowl.png",
+   "cams": {
+    "page": "https://bridgerbowl.com/weather/webcams",
+    "youtube": [
+     {
+      "id": "AHARPwavQ_0",
+      "name": "Red Chair"
+     },
+     {
+      "id": "u44mZvwngcY",
+      "name": "Sunnyside"
+     }
+    ]
+   }
+  },
+  {
+   "id": "red-lodge",
+   "name": "Red Lodge Mountain",
+   "canyon": "Beartooths · Red Lodge",
+   "kind": "resort",
+   "initials": "RL",
+   "base_ft": 7433,
+   "peak_ft": 9416,
+   "point": {
+    "lat": 45.1881,
+    "lon": -109.3547,
+    "ft": 8430
+   },
+   "snotel": {
+    "triplet": "407:MT:SNTL",
+    "name": "Cole Creek",
+    "ft": 7910,
+    "lat": 45.19405,
+    "lon": -109.34548,
+    "km": 1.0
+   },
+   "nws": "BYZ/72,67",
+   "nwsZones": [
+    "MTZ067",
+    "MTC009"
+   ],
+   "opening": "2026-12-03",
+   "site": "https://www.redlodgemountain.com",
+   "logo": "logos/red-lodge.png",
+   "cams": {
+    "page": "https://www.redlodgemountain.com/webcam/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "showdown",
+   "name": "Showdown",
+   "canyon": "Little Belts · Neihart",
+   "kind": "resort",
+   "initials": "SD",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 46.8354,
+    "lon": -110.7079,
+    "ft": 7520
+   },
+   "snotel": {
+    "triplet": "437:MT:SNTL",
+    "name": "Deadman Creek",
+    "ft": 6440,
+    "lat": 46.79279,
+    "lon": -110.67545,
+    "km": 5.3
+   },
+   "nws": "TFX/114,111",
+   "nwsZones": [
+    "MTZ317",
+    "MTC059"
+   ],
+   "opening": "2026-12-19",
+   "site": "https://www.showdownmontana.com",
+   "logo": null,
+   "cams": {
+    "page": "https://www.showdownmontana.com/mountain-cams",
+    "youtube": []
+   }
+  },
+  {
+   "id": "hyalite",
+   "name": "Hyalite",
+   "canyon": "Hyalite Canyon · Gallatins",
+   "kind": "pass",
+   "initials": "HY",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 45.4477,
+    "lon": -110.9623,
+    "ft": 6866
+   },
+   "snotel": {
+    "triplet": "754:MT:SNTL",
+    "name": "Shower Falls",
+    "ft": 8060,
+    "lat": 45.40125,
+    "lon": -110.95758,
+    "km": 5.2
+   },
+   "nws": "TFX/98,47",
+   "nwsZones": [
+    "MTZ330",
+    "MTC031"
+   ],
+   "opening": null,
+   "site": "https://www.mtavalanche.com/avalanche-forecast#/northern-gallatin-range/",
+   "logo": "logos/gnfac.png",
+   "cams": {
+    "page": "https://www.mtavalanche.com/avalanche-forecast#/northern-gallatin-range/",
+    "youtube": []
+   }
+  },
+  {
+   "id": "cooke-city",
+   "name": "Cooke City",
+   "canyon": "US-212 · Cooke City",
+   "kind": "pass",
+   "initials": "CC",
+   "base_ft": null,
+   "peak_ft": null,
+   "point": {
+    "lat": 45.0624,
+    "lon": -109.9449,
+    "ft": 9113
+   },
+   "snotel": {
+    "triplet": "480:MT:SNTL",
+    "name": "Fisher Creek",
+    "ft": 9110,
+    "lat": 45.06235,
+    "lon": -109.94488,
+    "km": 0.0
+   },
+   "nws": "BYZ/52,63",
+   "nwsZones": [
+    "MTZ067",
+    "MTC067"
+   ],
+   "opening": null,
+   "site": "https://www.mtavalanche.com/avalanche-forecast#/cooke-city/",
+   "logo": "logos/gnfac.png",
+   "cams": {
+    "page": "https://www.mtavalanche.com/avalanche-forecast#/cooke-city/",
+    "youtube": []
+   }
+  }
+ ]
+}
