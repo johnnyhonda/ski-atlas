@@ -116,6 +116,10 @@ commits and deploys. The app, its design and its engineering ship without them.
    `public/logos/<id>.png`, and lists what it couldn't get (robots.txt, bot protection, SVG only). Look at each
    logo; an og:image is often a photo. Never commit `logos/`.
 5. `yarn check` names anything left from the template, and warns about points without a calibration.
+6. Snow reports: add each resort to `core/server/snow-reports/<state>.js` (README there): its own report's
+   24 h snowfall, or `null` with the reason (terms that forbid automated access, bot protection, a token
+   feed, no report). `yarn test` fails on a resort without an entry; check with
+   `yarn tool <state>/<region> snow_reports.mjs`.
 
 ### 4. Ship what's ready
 - A point still calibrating ships with the rest: `yarn check` only warns, and the point's forecast is the raw

@@ -9,6 +9,7 @@
 //   nws-afd:<office>              an NWS office's forecast discussion, shared by every point it covers
 //   avy-layer:<center>:<day>      an avalanche center's map layer (past days don't change: kept long)
 //   avy-products:<centers>:<day>  the centers' forecasts ending that day
+//   report:<resort>               the resort's own snow report (snow-reports/), at most hourly
 //
 // An answer is kept in this Lambda instance's memory and in env.sources (the domain's data bucket,
 // cache/_domain/sources/, so other instances and regions find it too). Callers asking the same key at

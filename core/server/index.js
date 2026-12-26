@@ -30,6 +30,7 @@ import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY
 import { cache } from './cache.js';
 import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
+import { REPORTS, readReport } from './snow-reports/index.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
 // Ridgetop wind stations, saved nightly (region.config.ts windStations, each with its reasons); the first
@@ -244,6 +245,9 @@ async function forecastFile(env, r) {
     afd: source(env, `nws-afd:${office}`, { hours: sinceSlotH(), keepH: KEEP_H }, () => nwsCopy('afd', r)),
     corrections: r.id === PRIMARY ? env.store.get('corrections', 'json').catch(() => null) : Promise.resolve(null),
     snotel: snotelFor(env, r),
+    // the resort's own reported 24 h snowfall (snow-reports/), asked once an hour at most: a resort without
+    // a usable source has none, and a failed read leaves it out of the file (the card shows nothing)
+    ...(REPORTS[r.id] ? { reported: reportFor(env, r) } : {}),
   };
   const names = Object.keys(jobs);
   const settled = await Promise.allSettled(Object.values(jobs));
@@ -255,8 +259,14 @@ async function forecastFile(env, r) {
   if (!data.corrections) { delete data.corrections; delete errors.corrections; }   // the primary point's only
   // a point still calibrating (SITE.uncalibrated) is the raw model blend, and the page says so: not an error
   const b = build({ data, errors });   // throws when the models are missing: the last file stays
-  return { v: FILE_VERSION, errors, built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel };
+  return { v: FILE_VERSION, errors, built: compact(b, data.det.timezone || pt.tz), alerts: data.alerts, afd: data.afd, snotel: data.snotel, ...(data.reported ? { reported: data.reported } : {}) };
 }
+
+// The resort's report as last read (seen: when), kept for every file of the hour; a failed read stands in
+// the last good one for REPORT_KEEP_H
+const REPORT_KEEP_H = 6;
+const reportFor = (env, r) => source(env, `report:${r.id}`, { hours: sinceSlotH(), keepH: REPORT_KEEP_H },
+  async () => ({ ...(await readReport(r.id, UA)), seen: new Date().toISOString() }));
 
 // A source's JSON, for the files' makers
 async function upstream(url, ms = 20000) {

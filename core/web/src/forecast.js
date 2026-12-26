@@ -6,6 +6,7 @@ import { CACHE_MIN, MODELS, OPTIONAL, POWDER_IN, PRIMARY, SNOW_ALERT, UNCALIBRAT
 import { SNOW } from '../../forecast/snow.js';
 import { PTYPE_NAME, fitStrips, likelyRange, next15, pastDays, precipType, rangeText, resortBadge, snowClass, snowLegend, wxIcon } from './snowbars.js';
 import { FLAGS } from './avalanche.js';
+import { reportOf, reportPill } from './report.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -209,6 +210,16 @@ function renderCumulative(b) {
     showTip(ev, `<b>Through ${dow(d.date)} ${dom(d.date)}</b><br>Blend ${Math.round(blend[i][1])}"<br>${series.map(s => `<span style="color:${s.color}">■</span> ${s.name} ${at(s)}`).join('<br>')}${bd ? `<br><span class="muted">Ensemble 10–90% ${Math.round(bd[1])}–${Math.round(bd[2])}"</span>` : ''}`);
   });
   svg.querySelector('#cum-hit').addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+}
+
+// The resort's own reported 24 h snowfall: a pill beside the next 15 days, and a line with a link to its
+// report above what SNOTEL measured
+function renderReported(res) {
+  document.querySelectorAll('.pill.rep, #reported').forEach(el => el.remove());
+  const rep = R.kind === 'pass' ? null : reportOf(res, R.tz);
+  if (!rep) return;
+  $('opening').insertAdjacentHTML('afterbegin', reportPill(rep) + ' ');
+  $('s-observed').querySelector('.card-head').insertAdjacentHTML('afterend', `<p id="reported" class="muted">${esc(rep.note)} <a href="${esc(rep.page)}" target="_blank" rel="noopener">${esc(R.name)} snow report</a></p>`);
 }
 
 function renderObserved(data) {
@@ -563,6 +574,7 @@ async function load(force) {
       const b = build(res);
       renderSummary(b, res); renderPeriods(b); renderHourly(b); renderModels(b);
       renderObserved(res.data); renderNws(res.data);
+      renderReported(res);
       const errs = Object.entries(res.errors);
       const when = new Date(res.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       const down = errs.filter(([k]) => !OPTIONAL.includes(k));

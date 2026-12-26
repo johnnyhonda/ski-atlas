@@ -1,0 +1,64 @@
+// Resort snow reports (core/server/snow-reports): every resort has a source or a stated reason for none,
+// a reading that isn't a plausible 24 h snowfall is refused, and the cards show a report only while it's
+// recent (rcard.js reportOf).
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { listRegions } from "../../core/build/site.ts";
+import { REPORTS, readReport } from "../../core/server/snow-reports/index.js";
+import { useRegion } from "./helpers.ts";
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe("snow report sources", () => {
+  it("cover every resort (passes have none), each with its page, address and terms", async () => {
+    for (const site of await listRegions()) {
+      const resorts = JSON.parse(fs.readFileSync(path.join(site.regionDir, "public", "data", "resorts.json"), "utf8")).resorts;
+      for (const r of resorts) {
+        if (r.kind === "pass") { expect(REPORTS[r.id], r.id).toBeUndefined(); continue; }
+        expect(r.id in REPORTS, `${site.id}: ${r.id} has no entry in core/server/snow-reports`).toBe(true);
+        const src = REPORTS[r.id];
+        if (src === null) continue;
+        expect(src.page, r.id).toMatch(/^https:\/\//);
+        expect(src.url, r.id).toMatch(/^https:\/\//);
+        expect(src.terms, r.id).toBeTruthy();
+        expect(typeof src.parse, r.id).toBe("function");
+      }
+    }
+  });
+
+  it("refuse a reading that isn't a 24 h snowfall, and a failed request", async () => {
+    const id = "test-resort";
+    REPORTS[id] = { page: "https://example.org/", url: "https://example.org/report", terms: "test", parse: () => ({ in24: 0 }) };
+    vi.stubGlobal("fetch", async () => new Response("x"));
+    try {
+      REPORTS[id]!.parse = () => ({ in24: 140 });
+      await expect(readReport(id, {})).rejects.toThrow(/unreadable/);
+      REPORTS[id]!.parse = () => ({ in24: Number.NaN });
+      await expect(readReport(id, {})).rejects.toThrow(/unreadable/);
+      REPORTS[id]!.parse = () => ({ in24: 3.3, at: "2026-12-26T06:00:00-07:00" });
+      expect(await readReport(id, {})).toMatchObject({ in24: 3.5, label: "24 hr", at: "2026-12-26T06:00:00-07:00" });
+      vi.stubGlobal("fetch", async () => new Response("no", { status: 403 }));
+      await expect(readReport(id, {})).rejects.toThrow(/403/);
+    } finally { delete REPORTS[id]; }
+  });
+});
+
+describe("the card's report pill", () => {
+  it("shows today's report, names an older day, and drops one more than two days old", async () => {
+    await useRegion("colorado/north");
+    const { reportOf, reportPill } = await import("../../core/web/src/report.js");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T16:00:00Z"));   // 9 am in Denver
+    const tz = "America/Denver";
+    const of = (reported: object) => reportOf({ raw: { data: { reported } } }, tz);
+    const today = of({ in24: 6, label: "24 hr", at: "2026-12-26T06:15:00-07:00", page: "https://x" });
+    expect(today).toMatchObject({ in24: 6, days: 0, day: "", time: "6:15 AM" });
+    expect(reportPill(today)).toContain('6" reported · 24 hr<');
+    expect(reportPill(of({ in24: 2, label: "overnight", at: "2026-12-25" }))).toContain("· Dec 25");
+    expect(of({ in24: 2, at: "2026-12-23" })).toBeNull();
+    expect(of({ in24: 0, seen: "2026-12-26T15:00:00Z" })).toMatchObject({ in24: 0, days: 0 });
+    expect(of({ in24: null })).toBeNull();
+    expect(reportOf(undefined, tz)).toBeNull();
+  });
+});

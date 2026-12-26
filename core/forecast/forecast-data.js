@@ -191,7 +191,7 @@ export const initialsOf = r => r.initials || r.name.slice(0, 2).toUpperCase();
 // ---------- fetching ----------
 export const CACHE_MIN = 20;
 // Sources the forecast can do without: a fetch missing only these is still saved and isn't "down"
-export const OPTIONAL = ['corrections', 'snotel', 'report'];
+export const OPTIONAL = ['corrections', 'snotel', 'report', 'reported'];
 // An older saved forecast is still drawn at once while a fresh one loads (see fetchAll's onSaved)
 const SAVED_MAX_H = 48;
 
@@ -322,7 +322,7 @@ async function fromPointsFile(r, force) {
 }
 function usable(f) {
   if (f?.v !== FILE_VERSION || !f.built) return null;
-  return { at: Date.parse(f.at), site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel } };
+  return { at: Date.parse(f.at), site: true, errors: f.errors || {}, data: { built: f.built, alerts: f.alerts, afd: f.afd, snotel: f.snotel, reported: f.reported } };
 }
 
 // Each source asked from this page (the way every page worked before the data files)

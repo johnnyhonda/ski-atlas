@@ -3,7 +3,9 @@
 // `x` is the point's forecast: { raw, b } once loaded, { error } if it failed, nothing while it loads.
 // `url` makes a region-relative address absolute: images, the logo and the forecast link.
 import { next15, pastDays, resortBadge } from './snowbars.js';
+import SITE from 'virtual:site';
 import { POWDER_IN, UNCALIBRATED_NOTE, calibrated } from '../../forecast/forecast-data.js';
+import { reportOf, reportPill } from './report.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ft = v => Math.round(v).toLocaleString('en-US');
@@ -24,7 +26,7 @@ export function cardHtml(r, x, { star, today, url = p => p }) {
       <a class="rc-link" href="${url(`forecast?r=${r.id}`)}" aria-label="${esc(r.name)} full forecast"></a>
       <header>
         ${resortBadge(r.logo ? { ...r, logo: url(r.logo) } : r)}
-        <div class="rc-name"><div class="rc-title"><h2>${esc(r.name)}</h2>${opening ? `<span class="pill warn">${opening}</span>` : ''}${calibrated(r.id) ? '' : `<span class="pill" title="${esc(UNCALIBRATED_NOTE)}">Not calibrated yet</span>`}</div><p>${ft(r.point.ft)} ft · ${esc(r.canyon)}</p></div>
+        <div class="rc-name"><div class="rc-title"><h2>${esc(r.name)}</h2>${opening ? `<span class="pill warn">${opening}</span>` : ''}${calibrated(r.id) ? '' : `<span class="pill" title="${esc(UNCALIBRATED_NOTE)}">Not calibrated yet</span>`}${r.kind === 'pass' ? '' : reportPill(reportOf(x, r.tz || SITE.atlas.timeZone))}</div><p>${ft(r.point.ft)} ft · ${esc(r.canyon)}</p></div>
         <button class="icon-btn star${star ? ' on' : ''}" data-star="${r.id}" aria-pressed="${star}" aria-label="${star ? 'Unstar' : 'Star'} ${esc(r.name)}">${ICON.star}</button>
       </header>
       ${cardBody(x)}
