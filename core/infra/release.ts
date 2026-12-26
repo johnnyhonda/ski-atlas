@@ -58,11 +58,13 @@ export async function release(args: string[]) {
     }
     if (!id) throw new Error(`The run didn't appear: https://github.com/${repo}/actions/workflows/${WORKFLOW}`);
     console.log(`https://github.com/${repo}/actions/runs/${id}`);
-    const watched = spawnSync("gh", ["run", "watch", id, "--repo", repo, "--exit-status", "--interval", "10"], { stdio: "inherit", env });
+    const watched = spawnSync("gh", ["run", "watch", id, "--repo", repo, "--exit-status", "--compact", "--interval", "15"], { stdio: "inherit", env });
 
     // what semantic-release said: the version it chose (or that there was nothing to release)
     const log = spawnSync("gh", ["run", "view", id, "--repo", repo, "--log"], { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024 }).stdout ?? "";
+    // (a dry run logs "Published release" too, though it publishes nothing)
     const said = log.split("\n").filter(l => /\[semantic-release\].*(next release version|no new version|There are no relevant changes|Published release|Release note for version)/i.test(l))
+        .filter(l => !(dryRun && /Published release/i.test(l)))
         .map(l => l.replace(/^.*?\[semantic-release\]\s*(\[[^\]]+\]\s*)?/, "  "));
     if (said.length) console.log(said.join("\n"));
     if (watched.status !== 0) throw new Error(`The release failed: https://github.com/${repo}/actions/runs/${id}`);
