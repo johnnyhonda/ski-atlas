@@ -130,6 +130,10 @@ but nothing in the repo or in GitHub gives them a way to publish.
   the repo): Lambda errors (10 in an hour), Lambda throttling (the concurrency cap reached), server errors
   over 5% of a busy 15 minutes, and a day's requests over twice the plan's daily share. Within CloudWatch's
   free 10 alarms.
+- **The account's audit trail** (`account-trail`, in the access stack, so the release role can't reach
+  it): every management action kept two years in S3 (`account-cloudtrail-<account>`, beyond CloudTrail's
+  free 90-day history), and two more alarms by the same email: an access key created, and the root user
+  used. It covers the whole account, the other sites included.
 
 `yarn deploy` from the maintainer's machine stays for emergencies. It uses the AWS profile named in
 `domain.config.ts` and the Pulumi token in the git-ignored `.env`, and skips versions. `yarn preview`
@@ -263,6 +267,13 @@ visit.
   once, ever. The Lambda runs at most `aws.maxConcurrency` at once, a ceiling on cost.
 - **Storage stays small.** Data files are overwritten; their old versions are kept a day. Only aerial
   tiles grow, up to the tiles inside each region's `map.photoBounds`.
+- **The record has a copy in another region.** `kv/` (the scorecard history and corrections, which can't
+  be rebuilt) is replicated as it's written to `aws.backupBucket` in `aws.backupRegion` (us-west-2), which
+  keeps old versions 90 days and never copies deletions. About 0.3 MB: pennies a year.
+- **CloudFront serves its last copy when the Lambda fails.** Every cacheable Lambda answer carries
+  `stale-if-error=86400` (`core/infra/stale-if-error.mjs`): for a day past its expiry, a Lambda error or
+  timeout gets visitors the old file instead of an error. The pages read each file's own time, so an old
+  file shows its age, and past `staleH + 1` hours they ask the sources themselves.
 - **The Lambda holds every region**, one module of about 100 kB each, loaded only when needed: room for
   a couple of thousand regions.
 

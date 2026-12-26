@@ -1,6 +1,7 @@
 // Who may release, as code: its own Pulumi stack, run only on the owner's machine (`yarn access preview|deploy`
 // with the AWS profile and .env token), never by a release, so a release can't widen its own access.
 //   - the private, versioned bucket of image originals (assets.json, core/infra/assets.ts)
+//   - the account's audit trail and its two security alarms (accountTrail, below)
 //   - the IAM role a release assumes, trusted only for GitHub's OIDC token from this repository (by its
 //     numeric ids) in the production environment
 //   - Pulumi Cloud's trust of the same token, for a short-lived personal access token (no stored token)
@@ -164,8 +165,82 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
             repository, defaultWorkflowPermissions: "read", canApprovePullRequestReviews: false,
         }, opts);
 
-        return { roleArn: role.arn, assetsBucket: assets.bucket };
+        const trail = accountTrail(domain);
+
+        return { roleArn: role.arn, assetsBucket: assets.bucket, trail };
     };
+}
+
+// The account's audit trail: every management action (who changed what, from where) kept two years in S3,
+// beyond CloudTrail's free 90-day history, and sent to CloudWatch Logs for two alarms by the alarms' email
+// topic: an access key created, and the root user used. It covers the whole account (the other sites too),
+// so it's here, run from the owner's machine, and named account-*, outside the release role's reach.
+// One region (global services such as IAM and sign-in are recorded there): the first trail's management
+// events are free; S3 and log ingestion are cents a month; the two alarms and their two metrics are within
+// CloudWatch's free ten.
+function accountTrail(domain: DomainConfig) {
+    const { accountId: acct, region, alarmTopic } = domain.aws;
+    const name = "account-trail";
+    const trailArn = `arn:aws:cloudtrail:${region}:${acct}:trail/${name}`;
+    const bucket = privateBucket("trail-bucket", `account-cloudtrail-${acct}`);
+    new aws.s3.BucketLifecycleConfiguration("trail-bucket-lifecycle", {
+        bucket: bucket.id,
+        rules: [{ id: "two-years", status: "Enabled", filter: {}, expiration: { days: 730 } }],
+    });
+    const policy = new aws.s3.BucketPolicy("trail-bucket-policy", {
+        bucket: bucket.id,
+        policy: pulumi.jsonStringify({
+            Version: "2012-10-17",
+            Statement: [
+                { Sid: "TrailAclCheck", Effect: "Allow", Principal: { Service: "cloudtrail.amazonaws.com" }, Action: "s3:GetBucketAcl",
+                    Resource: bucket.arn, Condition: { StringEquals: { "aws:SourceArn": trailArn } } },
+                { Sid: "TrailWrite", Effect: "Allow", Principal: { Service: "cloudtrail.amazonaws.com" }, Action: "s3:PutObject",
+                    Resource: pulumi.interpolate`${bucket.arn}/AWSLogs/${acct}/*`,
+                    Condition: { StringEquals: { "s3:x-amz-acl": "bucket-owner-full-control", "aws:SourceArn": trailArn } } },
+            ],
+        }),
+    });
+    const logs = new aws.cloudwatch.LogGroup("trail-logs", { name: "/account/cloudtrail", retentionInDays: 30 });
+    const toLogs = new aws.iam.Role("trail-logs-role", {
+        name: "account-cloudtrail-to-logs",
+        assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: "cloudtrail.amazonaws.com" }),
+    });
+    new aws.iam.RolePolicy("trail-logs-write", {
+        role: toLogs.id,
+        policy: pulumi.jsonStringify({
+            Version: "2012-10-17",
+            Statement: [{ Effect: "Allow", Action: ["logs:CreateLogStream", "logs:PutLogEvents"], Resource: pulumi.interpolate`${logs.arn}:*` }],
+        }),
+    });
+    const trail = new aws.cloudtrail.Trail("account-trail", {
+        name,
+        s3BucketName: bucket.bucket,
+        includeGlobalServiceEvents: true,
+        isMultiRegionTrail: false,
+        enableLogFileValidation: true,
+        cloudWatchLogsGroupArn: pulumi.interpolate`${logs.arn}:*`,
+        cloudWatchLogsRoleArn: toLogs.arn,
+    }, { dependsOn: [policy] });
+
+    // CIS AWS Foundations' filters for the same two events
+    const alarms: [string, string, string][] = [
+        ["access-key-created", "An IAM access key was created", '{ ($.eventSource = "iam.amazonaws.com") && ($.eventName = "CreateAccessKey") }'],
+        ["root-used", "The account's root user was used", '{ $.userIdentity.type = "Root" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != "AwsServiceEvent" }'],
+    ];
+    for (const [id, description, pattern] of alarms) {
+        new aws.cloudwatch.LogMetricFilter(`trail-${id}`, {
+            name: `account-${id}`, logGroupName: logs.name, pattern,
+            metricTransformation: { name: id, namespace: "Account/Security", value: "1", defaultValue: "0" },
+        });
+        new aws.cloudwatch.MetricAlarm(`trail-${id}-alarm`, {
+            name: `account-${id}`,
+            alarmDescription: `${description} (CloudTrail: the account-trail, or the console's event history)`,
+            namespace: "Account/Security", metricName: id, statistic: "Sum", period: 300, evaluationPeriods: 1,
+            comparisonOperator: "GreaterThanOrEqualToThreshold", threshold: 1, treatMissingData: "notBreaching",
+            alarmActions: [alarmTopic],
+        });
+    }
+    return trail.arn;
 }
 
 /** The Pulumi Cloud user the .env token belongs to: personal accounts' organization is the user */
