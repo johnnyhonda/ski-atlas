@@ -66,9 +66,50 @@ export function domainProgram(opts: DomainOptions) {
                 { id: "domain-cache-expiry", status: "Enabled", filter: { prefix: "cache/_domain/" }, expiration: { days: 31 } },
             ],
         });
-        if (!opts.enabled) return { siteBucket: site.id, dataBucket: data.id };
+        const backup = recordBackup(domain, data);
+        if (!opts.enabled) return { siteBucket: site.id, dataBucket: data.id, backupBucket: backup.id };
         return { siteBucket: site.id, dataBucket: data.id, ...createSite(opts, site, data) };
     };
+}
+
+// The record (kv/: the scorecard history and corrections, which can't be rebuilt) copied as it's written to a
+// versioned bucket in another region (aws.backupRegion), by S3 replication. Deletions aren't copied, and old
+// versions are kept 90 days, so the copy survives a mistake in this region as well as an outage of it.
+// About 500 small objects (0.3 MB): pennies a year.
+function recordBackup(domain: DomainConfig, data: aws.s3.Bucket) {
+    const west = new aws.Provider("backup-region", { region: domain.aws.backupRegion as aws.Region });
+    const backup = privateBucket("backup-bucket", domain.aws.backupBucket, true, { provider: west });
+    const versioning = new aws.s3.BucketVersioning("backup-bucket-versioning", { bucket: backup.id, versioningConfiguration: { status: "Enabled" } }, { provider: west });
+    new aws.s3.BucketLifecycleConfiguration("backup-bucket-lifecycle", {
+        bucket: backup.id,
+        rules: [{ id: "old-versions", status: "Enabled", filter: {}, noncurrentVersionExpiration: { noncurrentDays: 90 } }],
+    }, { provider: west });
+    const role = new aws.iam.Role("backup-replication-role", {
+        name: `${domain.aws.functionName}-replication`,
+        assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: "s3.amazonaws.com" }),
+    });
+    new aws.iam.RolePolicy("backup-replication", {
+        role: role.id,
+        policy: pulumi.jsonStringify({
+            Version: "2012-10-17",
+            Statement: [
+                { Effect: "Allow", Action: ["s3:GetReplicationConfiguration", "s3:ListBucket"], Resource: data.arn },
+                { Effect: "Allow", Action: ["s3:GetObjectVersionForReplication", "s3:GetObjectVersionAcl", "s3:GetObjectVersionTagging"], Resource: pulumi.interpolate`${data.arn}/kv/*` },
+                { Effect: "Allow", Action: ["s3:ReplicateObject", "s3:ReplicateTags"], Resource: pulumi.interpolate`${backup.arn}/kv/*` },
+            ],
+        }),
+    });
+    new aws.s3.BucketReplicationConfig("record-replication", {
+        bucket: data.id,
+        role: role.arn,
+        rules: [{
+            id: "record-to-backup-region", status: "Enabled", priority: 1,
+            filter: { prefix: "kv/" },
+            deleteMarkerReplication: { status: "Disabled" },
+            destination: { bucket: backup.arn, storageClass: "STANDARD" },
+        }],
+    }, { dependsOn: [versioning] });
+    return backup;
 }
 
 function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.Bucket, data: aws.s3.Bucket) {

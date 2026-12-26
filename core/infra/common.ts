@@ -11,15 +11,15 @@ export const MANAGED = {
 };
 
 /** A bucket nobody reads directly: CloudFront reads what a bucket policy allows, through origin access control */
-export function privateBucket(id: string, bucket: string, protect = true) {
-    const b = new aws.s3.Bucket(id, { bucket }, protect ? { protect: true } : {});
+export function privateBucket(id: string, bucket: string, protect = true, opts: { provider?: aws.Provider } = {}) {
+    const b = new aws.s3.Bucket(id, { bucket }, { ...opts, ...(protect ? { protect: true } : {}) });
     new aws.s3.BucketPublicAccessBlock(`${id}-public-access-block`, {
         bucket: b.id, blockPublicAcls: true, blockPublicPolicy: true, ignorePublicAcls: true, restrictPublicBuckets: true,
-    });
-    new aws.s3.BucketOwnershipControls(`${id}-ownership`, { bucket: b.id, rule: { objectOwnership: "BucketOwnerEnforced" } });
+    }, opts);
+    new aws.s3.BucketOwnershipControls(`${id}-ownership`, { bucket: b.id, rule: { objectOwnership: "BucketOwnerEnforced" } }, opts);
     new aws.s3.BucketServerSideEncryptionConfiguration(`${id}-encryption`, {
         bucket: b.id, rules: [{ applyServerSideEncryptionByDefault: { sseAlgorithm: "AES256" } }],
-    });
+    }, opts);
     return b;
 }
 

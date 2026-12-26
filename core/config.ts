@@ -109,6 +109,9 @@ export interface DomainConfig {
     functionName: string;
     /** Lambdas running at once: the ceiling on its cost however many requests arrive */
     maxConcurrency: number;
+    /** Where the record (kv/) is copied, and the bucket there (core/infra/domain-site.ts recordBackup) */
+    backupRegion: string;
+    backupBucket: string;
     /** The SNS topic alarms email (core/infra/alarms.ts): the account's own, so no address is in the repo */
     alarmTopic: string;
   };

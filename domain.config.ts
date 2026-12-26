@@ -72,6 +72,9 @@ export default defineDomain({
     functionName: "skieratlas-api",
     // the account's limit is 1,000, shared with other sites
     maxConcurrency: 50,
+    // the record's copy in another region (S3 replication of kv/)
+    backupRegion: "us-west-2",
+    backupBucket: "skieratlas-backup-972624194391",
     // the account's email topic, which the billing alarm also uses (core/infra/alarms.ts)
     alarmTopic: "arn:aws:sns:us-east-1:972624194391:NotifyMe",
   },
