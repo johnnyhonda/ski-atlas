@@ -15,6 +15,7 @@
     "preview": "tsx core/infra/cli.ts preview",
     "deploy": "tsx core/infra/cli.ts deploy",
     "release": "tsx core/infra/cli.ts release",
+    "smoke": "tsx core/infra/cli.ts smoke",
     "assets": "tsx core/infra/cli.ts assets",
     "access": "tsx core/infra/cli.ts access",
     "nightly": "tsx core/infra/cli.ts nightly",

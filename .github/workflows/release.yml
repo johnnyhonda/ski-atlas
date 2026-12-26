@@ -1,7 +1,9 @@
 # A release: the owner presses Run workflow here (or runs `yarn release`). Merges to main never start it.
 # semantic-release reads the commits since the last release (Conventional Commits: fix: is a patch, feat: a
 # minor version, feat!: a major one, .releaserc.json), deploys that version (`yarn deploy all`, AWS changes
-# included), then tags it and writes its GitHub Release. Nothing new since the last release: nothing happens.
+# included), checks the live site (`yarn smoke`), then tags it and writes its GitHub Release. A failed
+# check leaves the release untagged: `yarn release v<previous>` puts the last good one back. Nothing new
+# since the last release: nothing happens.
 #
 # Who can run it: only people with write access to the repository (the owner). Where its credentials come
 # from: GitHub's OIDC token, which AWS (the release role) and Pulumi Cloud trust only from this repository
@@ -88,7 +90,7 @@ jobs:
 
       - name: Redeploy ${{ inputs.redeploy }}
         if: inputs.redeploy != '' && !inputs.dry_run
-        run: SITE_VERSION="$REDEPLOY" yarn deploy all
+        run: SITE_VERSION="$REDEPLOY" yarn deploy all && yarn smoke --version "$REDEPLOY"
       - name: Release
         if: inputs.redeploy == ''
         run: yarn semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}

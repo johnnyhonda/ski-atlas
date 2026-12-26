@@ -15,7 +15,9 @@ before changing anything structural.
   can start a workflow. Never add `pull_request_target`, stored credentials, other environments trusted by
   the role, or collaborators; never let a workflow other than release.yml get the `production`
   environment. Pin every action to a commit (the repo refuses unpinned ones). `yarn access deploy` (who may
-  release) runs only on the owner's machine. Start a release only when the owner asks; `yarn deploy`
+  release) runs only on the owner's machine. The release role reaches only Ski Atlas's own resources (the
+  account holds other sites): a new kind of AWS resource in the domain stack needs its actions added in
+  `core/infra/access.ts` first, or the release fails with AccessDenied. Start a release only when the owner asks; `yarn deploy`
   from the owner's machine (AWS profile, Pulumi token in the git-ignored `.env`, never print it) is for
   emergencies.
 - **Commit messages are Conventional Commits**, because they set the version (README "Releasing"):

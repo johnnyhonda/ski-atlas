@@ -33,7 +33,7 @@
         ]
       }
     }],
-    ["@semantic-release/exec", { "prepareCmd": "SITE_VERSION=${nextRelease.gitTag} yarn deploy all" }],
+    ["@semantic-release/exec", { "prepareCmd": "SITE_VERSION=${nextRelease.gitTag} yarn deploy all && yarn smoke --version ${nextRelease.gitTag}" }],
     ["@semantic-release/github", { "successComment": false, "failComment": false, "releasedLabels": false }]
   ]
 }

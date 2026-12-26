@@ -57,30 +57,63 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
                 }],
             }),
         });
-        // Every service but IAM, so a release can change the site's architecture as well as its files...
-        new aws.iam.RolePolicyAttachment("release-power-user", { role: role.name, policyArn: "arn:aws:iam::aws:policy/PowerUserAccess" });
-        // ...and IAM only for the domain stack's own roles (named after its function, skieratlas-*), never this
-        // role or any other site's
-        const own = (kind: string) => `arn:aws:iam::${a.accountId}:${kind}/${a.functionName.split("-")[0]}-*`;
-        new aws.iam.RolePolicy("release-iam", {
+        // What a release may touch: the domain stack's own resources, by name, in every service it uses, and
+        // nothing of the other sites sharing this account. Reading is allowed broadly (Pulumi reads what it
+        // manages; listing is how it finds things). Names: the stack's project (colorado-bc-atlas-*, which
+        // CloudFront's functions, origin access controls and web ACL carry) and its function's prefix
+        // (skieratlas-*: the Lambda, its role, log group, schedule, dashboard, alarms, the data and assets
+        // buckets); the distributions by id, from the domain stack's outputs.
+        // A new kind of AWS resource in the domain stack needs its actions added here, then `yarn access deploy`.
+        const acct = a.accountId, region = a.region;
+        const brand = a.functionName.split("-")[0];         // skieratlas
+        const project = a.project;                           // colorado-bc-atlas
+        const domainStack = new pulumi.StackReference(`${pulumiLogin}/${a.project}/${a.stackName}`);
+        const distributions = pulumi.all([domainStack.getOutput("distributionId"), domainStack.getOutput("redirectDistributionId")])
+            .apply(ids => ids.filter(Boolean).map(id => `arn:aws:cloudfront::${acct}:distribution/${id}`));
+        const zones = Object.values(a.zones).map(z => `arn:aws:route53:::hostedzone/${z}`);
+        const read = ["s3:ListAllMyBuckets", "s3:GetBucketLocation", "lambda:List*", "lambda:GetAccountSettings", "logs:Describe*",
+            "events:List*", "events:Describe*", "cloudwatch:Describe*", "cloudwatch:Get*", "cloudwatch:List*", "cloudfront:Get*",
+            "cloudfront:List*", "cloudfront:Describe*", "wafv2:Get*", "wafv2:List*", "wafv2:Describe*", "wafv2:CheckCapacity",
+            "acm:Describe*", "acm:List*", "acm:Get*", "route53:List*", "route53:Get*", "iam:Get*", "iam:List*"];
+        new aws.iam.RolePolicy("release-deploy", {
             role: role.name,
-            policy: JSON.stringify({
+            policy: distributions.apply(dists => JSON.stringify({
                 Version: "2012-10-17",
                 Statement: [
-                    { Effect: "Allow", Action: ["iam:Get*", "iam:List*"], Resource: "*" },
-                    {
-                        Effect: "Allow",
+                    { Sid: "Read", Effect: "Allow", Action: read, Resource: "*" },
+                    { Sid: "Buckets", Effect: "Allow", Action: "s3:*",
+                        Resource: [brand, project].flatMap(p => [`arn:aws:s3:::${p}-*`, `arn:aws:s3:::${p}-*/*`]) },
+                    { Sid: "Lambda", Effect: "Allow", Action: "lambda:*",
+                        Resource: [`arn:aws:lambda:${region}:${acct}:function:${brand}-*`, `arn:aws:lambda:${region}:${acct}:function:${brand}-*:*`] },
+                    { Sid: "Logs", Effect: "Allow", Action: "logs:*",
+                        Resource: [`arn:aws:logs:${region}:${acct}:log-group:/aws/lambda/${brand}-*`, `arn:aws:logs:${region}:${acct}:log-group:/aws/lambda/${brand}-*:*`] },
+                    { Sid: "Schedule", Effect: "Allow", Action: "events:*", Resource: `arn:aws:events:${region}:${acct}:rule/${brand}-*` },
+                    { Sid: "DashboardAndAlarms", Effect: "Allow", Action: "cloudwatch:*",
+                        Resource: [`arn:aws:cloudwatch::${acct}:dashboard/${brand}-*`, `arn:aws:cloudwatch:${region}:${acct}:alarm:${brand}-*`] },
+                    // the distributions themselves only by id; making a new one (and tagging it) is allowed
+                    { Sid: "Distributions", Effect: "Allow", Action: "cloudfront:*", Resource: dists },
+                    { Sid: "NewDistributions", Effect: "Allow", Action: ["cloudfront:CreateDistribution", "cloudfront:CreateDistributionWithTags", "cloudfront:TagResource", "cloudfront:UntagResource"], Resource: "*" },
+                    { Sid: "EdgeFunctions", Effect: "Allow", Action: "cloudfront:*", Resource: `arn:aws:cloudfront::${acct}:function/${project}-*` },
+                    // origin access controls are named but addressed by id; one in use can't be deleted
+                    { Sid: "OriginAccess", Effect: "Allow", Action: ["cloudfront:CreateOriginAccessControl", "cloudfront:UpdateOriginAccessControl", "cloudfront:DeleteOriginAccessControl"],
+                        Resource: `arn:aws:cloudfront::${acct}:origin-access-control/*` },
+                    { Sid: "Firewall", Effect: "Allow", Action: "wafv2:*",
+                        Resource: [`arn:aws:wafv2:${region}:${acct}:global/webacl/${project}-*/*`, `arn:aws:wafv2:${region}:*:global/managedruleset/*/*`] },
+                    // certificates are addressed by id; one in use (every other site's) can't be deleted
+                    { Sid: "Certificates", Effect: "Allow", Action: ["acm:RequestCertificate", "acm:DeleteCertificate", "acm:AddTagsToCertificate", "acm:RemoveTagsFromCertificate", "acm:UpdateCertificateOptions"],
+                        Resource: `arn:aws:acm:${region}:${acct}:certificate/*` },
+                    { Sid: "Dns", Effect: "Allow", Action: ["route53:ChangeResourceRecordSets", "route53:ChangeTagsForResource"], Resource: zones },
+                    { Sid: "DnsChanges", Effect: "Allow", Action: "route53:GetChange", Resource: "arn:aws:route53:::change/*" },
+                    // IAM only for the domain stack's own roles and policies, never this role or another site's
+                    { Sid: "OwnRoles", Effect: "Allow",
                         Action: ["iam:CreateRole", "iam:DeleteRole", "iam:UpdateRole", "iam:UpdateAssumeRolePolicy", "iam:TagRole", "iam:UntagRole",
                             "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PassRole"],
-                        Resource: own("role"),
-                    },
-                    {
-                        Effect: "Allow",
+                        Resource: `arn:aws:iam::${acct}:role/${brand}-*` },
+                    { Sid: "OwnPolicies", Effect: "Allow",
                         Action: ["iam:CreatePolicy", "iam:DeletePolicy", "iam:CreatePolicyVersion", "iam:DeletePolicyVersion", "iam:TagPolicy", "iam:UntagPolicy"],
-                        Resource: own("policy"),
-                    },
+                        Resource: `arn:aws:iam::${acct}:policy/${brand}-*` },
                 ],
-            }),
+            })),
         });
 
         // Pulumi Cloud: the same token, from the same place, buys a personal access token for the stack's owner
