@@ -22,6 +22,7 @@
 import { readFile } from 'node:fs/promises';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
+import { withStaleIfError } from './stale-if-error.mjs';
 
 const s3 = new S3Client({});
 const lambda = new LambdaClient({});
@@ -219,7 +220,7 @@ export const handler = async (event, context) => {
   const text = TEXT.test(res.headers.get('content-type') || '');
   return {
     statusCode: res.status,
-    headers: Object.fromEntries(res.headers),
+    headers: withStaleIfError(res.status, Object.fromEntries(res.headers)),
     body: text ? buf.toString('utf8') : buf.toString('base64'),
     isBase64Encoded: !text,
   };
