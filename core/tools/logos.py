@@ -9,7 +9,8 @@ reported too.
 
 Each logo is centred on a transparent square (never cropped or scaled up), saved as PNG with no metadata
 and recompressed losslessly with oxipng: public/logos/<id>.png. logos/ is git-ignored (CLAUDE.md): the
-files are published from the local copy and never committed.
+files are never committed: `yarn assets import && yarn assets pull` then stores each as an original in the
+private assets bucket and makes the served file from it (assets.json, normalize_image.py).
 
 Run: yarn tool <region> logos.py [--force] [ids...]     (--force: replace logos already there)
 """

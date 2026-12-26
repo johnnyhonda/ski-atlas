@@ -1,0 +1,283 @@
+{
+  "//": "Images kept out of the open repo (logos are trademarks): each served file, its original in the private assets bucket (domain.config.ts release.assetsBucket, originals/<sha256>.<ext>) and the profile that makes it (core/tools/normalize_image.py). yarn assets status|import|pull (core/infra/assets.ts).",
+  "dirs": [
+    "atlases/*/public/logos",
+    "atlases/*/regions/*/public/logos"
+  ],
+  "profiles": [
+    {
+      "match": "tile-*.png",
+      "profile": "image"
+    },
+    {
+      "match": "*.png",
+      "profile": "logo"
+    },
+    {
+      "match": "*.webp",
+      "profile": "photo"
+    },
+    {
+      "match": "*.jpg",
+      "profile": "photo"
+    }
+  ],
+  "files": {
+    "atlases/colorado/public/logos/caic.png": {
+      "sha256": "e35b6ce78c8d2b8cbfd5733143220c6a24944620eb9b75f8d4227344c53b1d91",
+      "profile": "logo"
+    },
+    "atlases/colorado/public/logos/tile-caic-seal.png": {
+      "sha256": "7341d6041b8f88de9a865cd10bd91e19893f2c2b7a9dadc5e7301849a50d4929",
+      "profile": "image"
+    },
+    "atlases/colorado/regions/central/public/logos/arapahoe-basin.png": {
+      "sha256": "ac9adce3f417b4bc272dde8fa95d8adcccade1a98adb30fd6570390bb1f3a854",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/aspen-highlands.png": {
+      "sha256": "a4875e83e1b53e98d9f65fab6f02e592ece9e4d4a324cebbd07eea258bb86c11",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/aspen-mountain.png": {
+      "sha256": "a4875e83e1b53e98d9f65fab6f02e592ece9e4d4a324cebbd07eea258bb86c11",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/beaver-creek.png": {
+      "sha256": "811f989e3b3a468caada59132716df3f3af6e5ef8e511a2f750e6130a222c271",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/breckenridge.png": {
+      "sha256": "466b1fafcace1988ba6ee0b2b0e9153873e7d5165bd815d6e5f4df9d822f1499",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/buttermilk.png": {
+      "sha256": "a4875e83e1b53e98d9f65fab6f02e592ece9e4d4a324cebbd07eea258bb86c11",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/copper.png": {
+      "sha256": "eb48037a9b1f70dd14a8f7bd2d20196fca8ab7824a9331e1b75d8c1eea7a5662",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/keystone.png": {
+      "sha256": "5365a89de3e19e66115c980e83b8f3dc9e6e99d6d25ab6063f2b07c2cdb9b4bf",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/loveland.png": {
+      "sha256": "e986da3a95858b7d185cdfb83ea47a1958e8362238fd0ec50867546c85518225",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/ski-cooper.png": {
+      "sha256": "1f24e4acbe38b75532c84a2f7f57a1b179af0ab6cc12d1a133ceb104ca6fefd3",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/snowmass.png": {
+      "sha256": "a4875e83e1b53e98d9f65fab6f02e592ece9e4d4a324cebbd07eea258bb86c11",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/central/public/logos/tile-backcountry-photo.webp": {
+      "sha256": "84a85128e6c781c28d41d65a901f487807916eda6b98d4c20a39af78e2f84548",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/central/public/logos/tile-resorts-photo.webp": {
+      "sha256": "eabd54a4cc4e98346b15e2c82a44f401dc8e06faceb84a90636b2c35626641ef",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/central/public/logos/vail.png": {
+      "sha256": "ce4a9ed198f4bcff11c8366342d87dc7712839e74e7d3c288e7e354590e527e2",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/north/public/logos/cameron-pass-bg.jpg": {
+      "sha256": "94025e0ebadad3655f3e545c8c0bb669716f0c7bc11f5d056f649c78fe3555cc",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/north/public/logos/eldora.png": {
+      "sha256": "b13e92362fa4cbfabb2b26e922d3246ad3b3d69900d1dbeacc16554cd3afde59",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/north/public/logos/steamboat.png": {
+      "sha256": "57f06b047ebd004fa861d17f3173e27a528fdc2993371b9e6635617415230a27",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/north/public/logos/tile-backcountry-photo.webp": {
+      "sha256": "87bf0db224fbb15ecac22f7f7c00757406247156ae554899b8290bbee867e1b3",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/north/public/logos/tile-resorts-photo.webp": {
+      "sha256": "abd5973d580298f68f20d24d73c3f4589bcbb866e92fdea209b1d450e8a897fe",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/north/public/logos/winter-park.png": {
+      "sha256": "f898afc8beab6c9885d8a4cbc97b827d5f8cdd69dab75c9eee234a263ebab6b4",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/south/public/logos/monarch.png": {
+      "sha256": "7b571e2b860e60bfd6be9a961e29cb6411cef64798a1c92d0a4dd2a49be79ca8",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/south/public/logos/purgatory.png": {
+      "sha256": "2b1743085100141768af16edb56c54540cd0131648b153ddbacca1f6109a7044",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/south/public/logos/silverton.png": {
+      "sha256": "d29d77b3117b8dcce1d00da83dff6ce04e0d39b155eb6d76e0d6e6057106854d",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/south/public/logos/telluride.png": {
+      "sha256": "00ed0585bc64c284c3d82594d85f1e81325b5efb4de9f65c86b1cab51905a0bb",
+      "profile": "logo"
+    },
+    "atlases/colorado/regions/south/public/logos/tile-backcountry-photo.webp": {
+      "sha256": "54fb53a3f80b22e4b40613f308df386bddfb1ca0b2b8f564f9d17b211124f1f0",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/south/public/logos/tile-resorts-photo.webp": {
+      "sha256": "ed1d49f1c8db2c3554e90c79f6e3eb145fc7ae148a70a3aef728288cb00b26c5",
+      "profile": "photo"
+    },
+    "atlases/colorado/regions/south/public/logos/wolf-creek.png": {
+      "sha256": "d194b20a40fda39f77688954ccdadf1f5c242eff3220d1a4856c0030b0bf401e",
+      "profile": "logo"
+    },
+    "atlases/montana/public/logos/fac.png": {
+      "sha256": "04b45d1149dce5b0d90d0e1666da3f35330a166d69cab288ef092f5a4a892429",
+      "profile": "logo"
+    },
+    "atlases/montana/public/logos/gnfac.png": {
+      "sha256": "eb9bf810f9b6875d47cfcbde4d86b73da17fc94851ebd1eeea3ac3f3d70b850b",
+      "profile": "logo"
+    },
+    "atlases/montana/public/logos/ipac.png": {
+      "sha256": "df1a2ac4d8d87b89521e0edf6d3346159a346cccee71132f5bbaca22a7e8a2bd",
+      "profile": "logo"
+    },
+    "atlases/montana/public/logos/wcmac.png": {
+      "sha256": "65ee5a3f385e74d7866acb61b2347d296d85655ec3a9e9773cd0097890822db8",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/northwest/public/logos/blacktail.png": {
+      "sha256": "b4ad21f191f98a3cda22bb5a09c9e08614b7893cad7b5eb1784abb9c1e861a11",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/northwest/public/logos/teton-pass-ski-area.png": {
+      "sha256": "1a64213601cbefa4960a8f231d3ae8f1eadcfc3adbb38b00062c7bbfecfd4df0",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/northwest/public/logos/turner.png": {
+      "sha256": "d8e61bf1817b3cae27df66195390fd525bccc8bfd337dbb52319bb0dce66d419",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/northwest/public/logos/whitefish.png": {
+      "sha256": "0cc06c0155f93ffa1a702e39119ed8f474a7cb8a9ceea754d50238f9dd20aaf4",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/southwest/public/logos/bridger-bowl.png": {
+      "sha256": "3c98933ecf9555d7eb85c096473a5c7e7c66e040c6bc7a92e29aaf2f333c60fb",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/southwest/public/logos/red-lodge.png": {
+      "sha256": "5eac88b99f8a2aa034cc01d15d4af020b3323ab16cb2cc2494b74a64ca537b97",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/west-central/public/logos/discovery.png": {
+      "sha256": "dd0bf9614de3d842c161a9bb7704a54da282e02d2d56190967ba5f120747874e",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/west-central/public/logos/lookout-pass.png": {
+      "sha256": "d6b4d0d3d1186eb5c5eca70f31a79088fce06f7a993ddf6aedb22c056ceb6c3e",
+      "profile": "logo"
+    },
+    "atlases/montana/regions/west-central/public/logos/lost-trail.png": {
+      "sha256": "cee4af71bb3e72a2907481da2e7306af46f5ef81267fc24f3a703f6542fb94fa",
+      "profile": "logo"
+    },
+    "atlases/utah/public/logos/uac.png": {
+      "sha256": "5ec9071c68419131bba1301a9c377939043710c056767a26473e1cf86c1fedde",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/alta.png": {
+      "sha256": "d5477aa1a5c8192b258e35c46dd2ddd515ef9a525f0a9f16be3a3c4ceef9087a",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/brighton.png": {
+      "sha256": "00dcc4739c96a95d7ca468ba2744ed92aceb04b792b907c8610af188ab13b6d3",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/deer-valley.png": {
+      "sha256": "aaae4a36432ce05ac22e55e9e4d99f17cfec95c1040a5fe3afa7af33e7570fec",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/park-city.png": {
+      "sha256": "dcea569634537fecc49248dedd756530ee125fdf682ae2e344757efefb56e3e7",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/snowbird.png": {
+      "sha256": "247e6b545a0247641660ab5de50477be764880cfc329407a02261681c032adeb",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/solitude.png": {
+      "sha256": "79c98d6f4bfb987c038c693701d4eb3a22f84db06c1cd88f5aed68134c877a23",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/central/public/logos/sundance.png": {
+      "sha256": "96ac1728102e273416a51af67b1a6bca3693ef8fda9fecbed8e6584e989c72d3",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/north/public/logos/beaver-mountain.png": {
+      "sha256": "60d4fd283972354eb7815fff8014058ec8b4a58ad92a711ebd466a98886d65e5",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/north/public/logos/cherry-peak.png": {
+      "sha256": "f81550baa20fd32cd7eb97365823b8ef50475ada12c639753c462577b5b6f3fc",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/north/public/logos/nordic-valley.png": {
+      "sha256": "4d5f0e9ca7e04bb3d65185a3a1ca8d7d052e45db287e6b6ba46b62316cb1a8b1",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/north/public/logos/powder-mountain.png": {
+      "sha256": "7341c744a151300f9b5ca8088b4015d6b0be43e280a9e2d57c2b0a555ed8e104",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/north/public/logos/snowbasin.png": {
+      "sha256": "d6238b1ac341e7a8f12cd3aa70d4fad83eeabafb7802a272e59013a791f67c37",
+      "profile": "logo"
+    },
+    "atlases/utah/regions/south/public/logos/brian-head.png": {
+      "sha256": "e4087b84598a8b4269405c9bdd042823a5239e3f2f6cde143599d620c78f2773",
+      "profile": "logo"
+    },
+    "atlases/wyoming/public/logos/btac.png": {
+      "sha256": "d69c96bd17254e8cea3e2d6dad375bc8bc13bdc768281be79c88f45eb121131e",
+      "profile": "logo"
+    },
+    "atlases/wyoming/public/logos/ewyaix.png": {
+      "sha256": "36a2528a8471fb491cbce7ef728a51b9df6b10993082c5441e121c46131dec52",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/east/public/logos/meadowlark.png": {
+      "sha256": "61ec76e847d614db990aa21f8fcb89f07ea87fd3d27bc0d1680be031958428df",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/east/public/logos/snowy-range.png": {
+      "sha256": "4fa68af56983de010947fd2a6e2af0d7a315fdec693f75586313c15f5d80d155",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/west/public/logos/grand-targhee.png": {
+      "sha256": "6c45c59b89ba2be6f118ba7444fa03c8f4a482fd18f3a906360074f5202fe548",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/west/public/logos/jackson-hole.png": {
+      "sha256": "6f2fb8e15493a1a0bf4efbf1e46808bba7a24bd200f26758436fee7741b92ab7",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/west/public/logos/pine-creek.png": {
+      "sha256": "32b96665bd1b888a618e64f792d68a7cf6f4a3fc53bad43f819c45bf0e8065a9",
+      "profile": "logo"
+    },
+    "atlases/wyoming/regions/west/public/logos/snow-king.png": {
+      "sha256": "933519a84150e88a992a02302f4b32e6fb24f57be76a0b81c2ff9884d93f565d",
+      "profile": "logo"
+    }
+  }
+}

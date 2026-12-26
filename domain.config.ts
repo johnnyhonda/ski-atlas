@@ -72,4 +72,16 @@ export default defineDomain({
     // the account's limit is 1,000, shared with other sites
     maxConcurrency: 50,
   },
+  // Releases: the owner presses Run on .github/workflows/release.yml (or `yarn release`); only that
+  // workflow, run from main in the production environment, can get AWS and Pulumi credentials, and only
+  // people with write access (the owner) can run it. Set up by `yarn access deploy` (core/infra/access.ts).
+  release: {
+    github: "johnnyhonda/ski-atlas",
+    // from `gh api repos/johnnyhonda/ski-atlas/actions/oidc/customization/sub` (immutable subject)
+    subjectPrefix: "repo:johnnyhonda@35375773/ski-atlas@1509708528",
+    environment: "production",
+    branch: "main",
+    role: "ski-atlas-github-release",
+    assetsBucket: "skieratlas-assets-972624194391",
+  },
 });

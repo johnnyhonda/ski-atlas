@@ -110,6 +110,22 @@ export interface DomainConfig {
     /** Lambdas running at once: the ceiling on its cost however many requests arrive */
     maxConcurrency: number;
   };
+  /** Who may release, and how (core/infra/access.ts, `yarn access deploy` on the owner's machine) */
+  release: {
+    /** The GitHub repository releases run from, owner/name */
+    github: string;
+    /** GitHub's OIDC subject prefix for the repository (`gh api repos/<repo>/actions/oidc/customization/sub`):
+     *  with the owner's and repository's numeric ids, so a renamed or re-created repository isn't trusted */
+    subjectPrefix: string;
+    /** The GitHub environment a release runs in: the only one AWS and Pulumi trust */
+    environment: string;
+    /** The branch the environment accepts runs from */
+    branch: string;
+    /** The IAM role a release assumes */
+    role: string;
+    /** The private bucket of originals for the images kept out of the repo (assets.json) */
+    assetsBucket: string;
+  };
 }
 
 export interface AtlasConfig {
