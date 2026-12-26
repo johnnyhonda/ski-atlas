@@ -6,7 +6,8 @@
 // and the same theme (core/web/src/look.js) and styles (core/web/css/sheet.css). The US and state sheets
 // are whole pages from core/web/sheet/page.html, a shaded-relief map (sheet/relief.css) and their own
 // extras; a region's sheet takes just the head (vite-plugin.ts), as it's part of the region's app. Sources
-// and credits will have pages of their own, so the sheets have no foot.
+// and credits will have pages of their own, so the sheets have no foot, except the home page's one quiet
+// line: the version deployed (version.ts).
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Relief } from "../config.ts";
@@ -65,6 +66,8 @@ export interface ReliefSheet {
   extraCss?: string;
   /** buttons beside the light / dark switch (HTML) */
   tools?: string;
+  /** a quiet line under the map (HTML): the home page's version */
+  foot?: string;
 }
 
 const read = (...p: string[]) => fs.readFileSync(path.join(coreDir, "web", ...p), "utf8");
@@ -77,6 +80,7 @@ export function reliefSheetHtml(s: ReliefSheet): string {
     CSS: css,
     HEAD: sheetHead(s.title, s.sub, s.up, s.tools),
     MAP: s.map,
+    FOOT: s.foot ? `  <footer class="sheet-foot">${s.foot}</footer>` : "",
     SCRIPT: s.script ? `<script>\n${read("sheet", s.script)}</script>` : "",
   };
   const html = fillTemplate(read("sheet", "page.html"), {

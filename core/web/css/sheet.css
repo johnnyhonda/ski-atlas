@@ -74,6 +74,10 @@
   border: 1px solid var(--rule); outline: 3px solid var(--rule); outline-offset: 4px;
   box-shadow: 0 14px 40px -18px var(--drop);
 }
+/* the home page's one quiet line under the map: the version deployed (core/build/version.ts) */
+.sheet-foot { width: var(--frame-w); margin: -12px auto 18px; text-align: center; font-size: 12px; letter-spacing: .02em; color: var(--ink-soft); }
+.sheet-foot a { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.sheet-foot a:hover, .sheet-foot a:focus-visible { color: var(--accent); }
 .sheet .map { position: relative; overflow: hidden; background: var(--map-bg); }
 
 /* no tap flash on the map: iOS flashes the bounding box of a link drawn in SVG (a state, a region), which

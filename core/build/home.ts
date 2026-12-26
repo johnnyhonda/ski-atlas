@@ -12,6 +12,7 @@ import { type State, pathOf, placer, regionMarkers, usStates } from "./landing.t
 import { TAGLINE, esc, reliefSheetHtml, round } from "./sheet.ts";
 import { type HomeSite, coreDir, homeDir } from "./site.ts";
 import { STAR_BUTTON, STARRED_REDIRECT, favoritesHtml } from "./favorites.ts";
+import { buildVersion } from "./version.ts";
 
 /** What a state links to, if it has an atlas */
 interface Link { href: string; note: string }
@@ -35,6 +36,14 @@ function reliefMap(relief: Relief, src: string, states: State[], links: Record<s
 ${shapes}
         </svg>${dots ? `\n        <div class="dots" aria-hidden="true">\n${dots}\n        </div>` : ""}
       </div>`;
+}
+
+/** The foot's version: a release links to its notes on GitHub; a build between releases says what it is */
+function versionLine(repo: string): string {
+  const { version, release } = buildVersion();
+  return release
+    ? `<a href="${esc(repo)}/releases/tag/${encodeURIComponent(version)}">${esc(version)}</a>`
+    : `<span title="Not a release: the nearest release, commits since and the commit">Build ${esc(version)}</span>`;
 }
 
 /** The domain's home page, the United States' map sheet (sheet.ts) */
@@ -64,6 +73,7 @@ ${reliefMap(i.relief, `/${i.relief.image}`, states.filter(s => s.id === i.state)
     map: `${main}\n${insets}\n      <p class="hint" aria-live="polite" hidden></p>`,
     css: "us.css", script: "us.js",
     tools: STAR_BUTTON,   // opens /favorites/ (favorites.ts)
+    foot: versionLine(domain.repo),
   });
 }
 
