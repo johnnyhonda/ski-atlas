@@ -1,0 +1,36 @@
+# Checks for every pull request and every push to main. No secrets and no credentials: a pull request
+# from a fork runs exactly this, with a read-only token. Deploying is release.yml's job alone.
+# Builds here have no logos (they're kept out of the repo, assets.json): cards show initials.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn check
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build all
+      - run: yarn budget

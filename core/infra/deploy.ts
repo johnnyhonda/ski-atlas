@@ -8,8 +8,10 @@
 //   yarn kv-put <region> <bulk.json>   write entries to a region's store
 //   yarn teardown                      take the domain offline (buckets kept)
 //   yarn pulumi <args>                 the pinned Pulumi CLI
-// Local only (there is no CI): AWS credentials come from the profile in domain.config.ts, Pulumi's token
-// from .env at the repo root.
+//   yarn assets status|import|pull     the logos and photos kept out of the repo (assets.ts)
+//   yarn access preview|deploy         who may release, and the assets bucket (access.ts): owner's machine only
+// On the owner's machine AWS credentials come from the profile in domain.config.ts and Pulumi's token from
+// .env at the repo root; in a release (.github/workflows/release.yml) both come from OIDC (env.ts).
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -143,12 +145,15 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     budget: () => printBudget(),
     usage: async () => printUsage((await loadAll()).domain),
     pulumi: args => runPulumi(args),
+    assets: async args => (await import("./assets.ts")).runAssets(args),
+    access: async args => (await import("./access.ts")).runAccess(args),
 };
 export const infraCommands = Object.keys(commands);
 
 export async function runInfra(name: string, args: string[]) {
     const { domain } = await loadAll();
-    setupEnv(domain);
+    // the budget is arithmetic on the config: it needs no credentials, so CI runs it too
+    if (name !== "budget") setupEnv(domain);
     await commands[name](args);
 }
 

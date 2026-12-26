@@ -1,0 +1,25 @@
+# Weekly updates as pull requests (one per ecosystem, grouped). They run the checks like any pull request
+# and ship with the next release the owner starts.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: ci }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore, include: scope }
+    open-pull-requests-limit: 5
+    groups:
+      aws-sdk: { patterns: ["@aws-sdk/*"] }
+      pulumi: { patterns: ["@pulumi/*"] }
+      dev: { dependency-type: development }
+  - package-ecosystem: pip
+    directory: /core/tools
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      python: { patterns: ["*"] }

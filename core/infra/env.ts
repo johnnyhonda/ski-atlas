@@ -1,6 +1,11 @@
-// Local-only deploy environment. There is no CI: deploys run on the owner's machine with the AWS profile
-// named in domain.config.ts and the Pulumi token from the git-ignored .env at the repo root, so a
-// clone of the repo can build and run every site but can't publish one.
+// Where AWS and Pulumi credentials come from. Two places only:
+// - the owner's machine: the AWS profile named in domain.config.ts and the Pulumi token in the git-ignored
+//   .env at the repo root (`yarn deploy` and the rest, by hand)
+// - a release (.github/workflows/release.yml, started by the owner): short-lived credentials from GitHub's
+//   OIDC token, which AWS and Pulumi Cloud trust only from this repository's production environment
+//   (core/infra/access.ts). Nothing is stored in GitHub.
+// A clone can build and run every site but has no way to publish one. Any other CI is refused here, though
+// it's the trust policies, not this check, that keep others out.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { DomainConfig } from "../config.ts";
@@ -13,10 +18,16 @@ export const pulumiDir = path.join(repoRoot, ".pulumi");
 export function setupEnv(domain: DomainConfig) {
     const nodeMajor = Number(process.versions.node.split(".")[0]);
     if (nodeMajor < 22) throw new Error(`Node 22+ required, found ${process.versions.node} (nvm use)`);
-    if (process.env.CI) throw new Error(`Deploys run only from a local machine with the ${domain.aws.profile} AWS profile`);
-    const envFile = path.join(repoRoot, ".env");
-    if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
-    process.env.AWS_PROFILE ??= domain.aws.profile;
+    if (process.env.CI) {
+        const workflow = process.env.GITHUB_WORKFLOW_REF ?? "";
+        if (process.env.GITHUB_ACTIONS !== "true" || !workflow.includes("/.github/workflows/release.yml@") || process.env.GITHUB_REF !== `refs/heads/${domain.release.branch}`)
+            throw new Error(`Deploys run from the owner's machine or the release workflow on ${domain.release.branch}, nowhere else`);
+        // credentials are in the environment already (aws-actions/configure-aws-credentials, pulumi/auth-actions)
+    } else {
+        const envFile = path.join(repoRoot, ".env");
+        if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+        process.env.AWS_PROFILE ??= domain.aws.profile;
+    }
     process.env.AWS_REGION = domain.aws.region;
     process.env.AWS_DEFAULT_REGION = domain.aws.region;
 }

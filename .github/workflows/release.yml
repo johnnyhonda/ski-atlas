@@ -1,0 +1,96 @@
+# A release: the owner presses Run workflow here (or runs `yarn release`). Merges to main never start it.
+# semantic-release reads the commits since the last release (Conventional Commits: fix: is a patch, feat: a
+# minor version, feat!: a major one, .releaserc.json), deploys that version (`yarn deploy all`, AWS changes
+# included), then tags it and writes its GitHub Release. Nothing new since the last release: nothing happens.
+#
+# Who can run it: only people with write access to the repository (the owner). Where its credentials come
+# from: GitHub's OIDC token, which AWS (the release role) and Pulumi Cloud trust only from this repository
+# in the production environment, and that environment accepts runs from main only (core/infra/access.ts).
+# Nothing is stored in GitHub; AWS_ROLE_ARN and PULUMI_ORG are the environment's plain variables.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show the next version and its notes; deploy nothing
+        type: boolean
+        default: false
+      redeploy:
+        description: "Roll back: redeploy this existing release tag (v1.4.2) instead of making a new release"
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: production
+      url: https://skieratlas.com/
+    permissions:
+      contents: write   # the tag and the GitHub Release
+      id-token: write   # the OIDC token for AWS and Pulumi Cloud
+    env:
+      REDEPLOY: ${{ inputs.redeploy }}
+    steps:
+      - name: Check the tag to redeploy
+        if: inputs.redeploy != ''
+        run: |
+          [[ "$REDEPLOY" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "::error::not a release tag: $REDEPLOY"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.redeploy || github.sha }}
+          fetch-depth: 0          # every tag and commit, for semantic-release and the version line
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: yarn
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: core/tools/requirements-assets.txt
+      - run: pip install -r core/tools/requirements-assets.txt
+      - run: yarn install --immutable
+      - run: yarn check
+      - run: yarn typecheck
+      - run: yarn test
+
+      - name: AWS credentials (OIDC)
+        if: ${{ !inputs.dry_run }}
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: release-${{ github.run_id }}
+          role-duration-seconds: 7200
+          aws-region: us-east-1
+      - name: Pulumi Cloud token (OIDC)
+        if: ${{ !inputs.dry_run }}
+        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+        with:
+          organization: ${{ vars.PULUMI_ORG }}
+          requested-token-type: urn:pulumi:token-type:access_token:personal
+          scope: user:${{ vars.PULUMI_ORG }}
+          token-expiration: 7200
+      - name: Logos and photos from the private bucket
+        if: ${{ !inputs.dry_run }}
+        run: yarn assets pull
+
+      - name: Redeploy ${{ inputs.redeploy }}
+        if: inputs.redeploy != '' && !inputs.dry_run
+        run: SITE_VERSION="$REDEPLOY" yarn deploy all
+      - name: Release
+        if: inputs.redeploy == ''
+        run: yarn semantic-release ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

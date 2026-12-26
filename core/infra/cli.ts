@@ -7,9 +7,10 @@
 //   yarn new-region <atlas>/<id>   start a region from the template (core/templates/region)
 //   yarn tool <site> <script> [args]   one of core/tools, for that site
 //   yarn setup-region <atlas>/<id> [--force]   a region's data tools in order (core/build/setup.ts)
-//   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|usage|pulumi   AWS (core/infra/deploy.ts)
-// Deploys are local only (there is no CI): AWS credentials come from the profile in domain.config.ts,
-// Pulumi's token from the git-ignored .env at the repo root.
+//   yarn release [--dry-run] [v1.2.3]   start a release on GitHub and follow it (core/infra/release.ts)
+//   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|usage|pulumi|assets|access   AWS (core/infra/deploy.ts)
+// Releases run on GitHub (.github/workflows/release.yml), started by the owner; `yarn deploy` on the owner's
+// machine (AWS profile from domain.config.ts, Pulumi token from .env) stays for emergencies (env.ts).
 import { buildSite } from "../build/build.ts";
 import { listSites, loadAll, loadSite } from "../build/site.ts";
 import { setupRegion } from "../build/setup.ts";
@@ -17,7 +18,7 @@ import { runTool } from "../build/tools.ts";
 import { serve } from "./dev.ts";
 import { newRegion } from "./scaffold.ts";
 
-const INFRA = ["preview", "deploy", "refresh", "nightly", "logs", "kv-put", "teardown", "budget", "usage", "pulumi"];
+const INFRA = ["preview", "deploy", "refresh", "nightly", "logs", "kv-put", "teardown", "budget", "usage", "pulumi", "assets", "access"];
 
 const portOf = (args: string[]) => {
     const i = args.indexOf("--port");
@@ -34,6 +35,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
         console.log(`ok: ${atlases.length} atlas(es), ${sites.filter(s => s.includes("/")).length} regions`);
     },
     async "new-region"([id]) { await newRegion(id); },
+    async release(args) { await (await import("./release.ts")).release(args); },
     async "setup-region"([id, ...args]) {
         if (!id) throw new Error("usage: yarn setup-region <atlas>/<region> [--force]");
         await setupRegion(id, args);

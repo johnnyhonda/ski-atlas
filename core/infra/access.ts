@@ -1,0 +1,173 @@
+// Who may release, as code: its own Pulumi stack, run only on the owner's machine (`yarn access preview|deploy`
+// with the AWS profile and .env token), never by a release, so a release can't widen its own access.
+//   - the private, versioned bucket of image originals (assets.json, core/infra/assets.ts)
+//   - the IAM role a release assumes, trusted only for GitHub's OIDC token from this repository (by its
+//     numeric ids) in the production environment
+//   - Pulumi Cloud's trust of the same token, for a short-lived personal access token (no stored token)
+//   - the repository's rules: the production environment accepts runs from main only; release tags can't be
+//     moved or deleted; main can't be force-pushed or deleted; Actions may
+//     run only GitHub's own actions and the two named here, pinned to a commit; workflows' token is
+//     read-only unless a workflow asks for more; a first-time outside contributor's run waits for approval
+// Only people with write access can run a workflow by hand, and the owner is the only one: everyone else
+// works from a fork, whose runs get no credentials.
+import { execFileSync } from "node:child_process";
+import * as aws from "@pulumi/aws";
+import * as github from "@pulumi/github";
+import * as pulumi from "@pulumi/pulumi";
+import * as pulumiservice from "@pulumi/pulumiservice";
+import type { DomainConfig } from "../config.ts";
+import { loadAll } from "../build/site.ts";
+import { privateBucket } from "./common.ts";
+import { selectStack, streamOutput } from "./pulumi.ts";
+
+const GITHUB_OIDC = "token.actions.githubusercontent.com";
+// a repository's admin role, for rulesets' bypass list (the owner)
+const ADMIN_ROLE = 5;
+// the actions a workflow may use besides GitHub's own (actions/*)
+const ALLOWED_ACTIONS = ["aws-actions/configure-aws-credentials@*", "pulumi/auth-actions@*"];
+
+function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: string) {
+    return async () => {
+        const { release, aws: a } = domain;
+        const [owner, repository] = release.github.split("/");
+        const subject = `${release.subjectPrefix}:environment:${release.environment}`;
+
+        // Image originals: private, versioned (an old original stays recoverable for a year)
+        const assets = privateBucket("assets-bucket", release.assetsBucket);
+        new aws.s3.BucketVersioning("assets-bucket-versioning", { bucket: assets.id, versioningConfiguration: { status: "Enabled" } });
+        new aws.s3.BucketLifecycleConfiguration("assets-bucket-lifecycle", {
+            bucket: assets.id,
+            rules: [{ id: "old-versions", status: "Enabled", filter: {}, noncurrentVersionExpiration: { noncurrentDays: 365 } }],
+        });
+
+        // The release role. GitHub's OIDC provider is the account's (other sites use it too), so it's looked
+        // up, not managed here.
+        const provider = await aws.iam.getOpenIdConnectProvider({ url: `https://${GITHUB_OIDC}` });
+        const role = new aws.iam.Role("release-role", {
+            name: release.role,
+            description: `Releases of ${release.github}: GitHub Actions, ${release.environment} environment only`,
+            maxSessionDuration: 7200,   // a CloudFront change can take a while
+            assumeRolePolicy: JSON.stringify({
+                Version: "2012-10-17",
+                Statement: [{
+                    Effect: "Allow",
+                    Principal: { Federated: provider.arn },
+                    Action: "sts:AssumeRoleWithWebIdentity",
+                    Condition: { StringEquals: { [`${GITHUB_OIDC}:aud`]: "sts.amazonaws.com", [`${GITHUB_OIDC}:sub`]: subject } },
+                }],
+            }),
+        });
+        // Every service but IAM, so a release can change the site's architecture as well as its files...
+        new aws.iam.RolePolicyAttachment("release-power-user", { role: role.name, policyArn: "arn:aws:iam::aws:policy/PowerUserAccess" });
+        // ...and IAM only for the domain stack's own roles (named after its function, skieratlas-*), never this
+        // role or any other site's
+        const own = (kind: string) => `arn:aws:iam::${a.accountId}:${kind}/${a.functionName.split("-")[0]}-*`;
+        new aws.iam.RolePolicy("release-iam", {
+            role: role.name,
+            policy: JSON.stringify({
+                Version: "2012-10-17",
+                Statement: [
+                    { Effect: "Allow", Action: ["iam:Get*", "iam:List*"], Resource: "*" },
+                    {
+                        Effect: "Allow",
+                        Action: ["iam:CreateRole", "iam:DeleteRole", "iam:UpdateRole", "iam:UpdateAssumeRolePolicy", "iam:TagRole", "iam:UntagRole",
+                            "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PassRole"],
+                        Resource: own("role"),
+                    },
+                    {
+                        Effect: "Allow",
+                        Action: ["iam:CreatePolicy", "iam:DeletePolicy", "iam:CreatePolicyVersion", "iam:DeletePolicyVersion", "iam:TagPolicy", "iam:UntagPolicy"],
+                        Resource: own("policy"),
+                    },
+                ],
+            }),
+        });
+
+        // Pulumi Cloud: the same token, from the same place, buys a personal access token for the stack's owner
+        new pulumiservice.OidcIssuer("github-issuer", {
+            organization: pulumiLogin,
+            name: `github-${repository}`,
+            url: `https://${GITHUB_OIDC}`,
+            maxExpirationSeconds: 7200,
+            policies: [{
+                decision: "allow", tokenType: "personal", userLogin: pulumiLogin,
+                rules: { aud: `urn:pulumi:org:${pulumiLogin}`, sub: subject },
+            }],
+        });
+
+        // The repository's rules
+        const gh = new github.Provider("github", { owner, token: pulumi.secret(githubToken) });
+        const opts = { provider: gh };
+        const env = new github.RepositoryEnvironment("release-environment", {
+            repository, environment: release.environment, canAdminsBypass: false,
+            deploymentBranchPolicy: { customBranchPolicies: true, protectedBranches: false },
+        }, opts);
+        new github.RepositoryEnvironmentDeploymentPolicy("release-environment-branch", {
+            repository, environment: env.environment, branchPattern: release.branch,
+        }, opts);
+        // not secrets: what the release workflow assumes and signs in as, kept out of the open repo
+        new github.ActionsEnvironmentVariable("release-role-arn", { repository, environment: env.environment, variableName: "AWS_ROLE_ARN", value: role.arn }, opts);
+        new github.ActionsEnvironmentVariable("release-pulumi-org", { repository, environment: env.environment, variableName: "PULUMI_ORG", value: pulumiLogin }, opts);
+        new github.RepositoryRuleset("main-ruleset", {
+            repository, name: "main", target: "branch", enforcement: "active",
+            conditions: { refName: { includes: ["~DEFAULT_BRANCH"], excludes: [] } },
+            rules: { deletion: true, nonFastForward: true },
+            bypassActors: [{ actorType: "RepositoryRole", actorId: ADMIN_ROLE, bypassMode: "always" }],
+        }, opts);
+        new github.RepositoryRuleset("release-tags-ruleset", {
+            repository, name: "release tags", target: "tag", enforcement: "active",
+            conditions: { refName: { includes: ["refs/tags/v*"], excludes: [] } },
+            // a release tag, once made, is never moved or deleted. Making one isn't restricted: only people with
+            // write access (the owner) can push at all, and the release workflow makes them; GitHub doesn't
+            // let a personal repository's ruleset exempt the Actions app, which creation rules would need
+            rules: { update: true, deletion: true },
+            bypassActors: [{ actorType: "RepositoryRole", actorId: ADMIN_ROLE, bypassMode: "always" }],
+        }, opts);
+        new github.ActionsRepositoryPermissions("actions-permissions", {
+            repository, enabled: true, allowedActions: "selected", shaPinningRequired: true,
+            allowedActionsConfig: { githubOwnedAllowed: true, verifiedAllowed: false, patternsAlloweds: ALLOWED_ACTIONS },
+        }, opts);
+        new github.WorkflowRepositoryPermissions("workflow-permissions", {
+            repository, defaultWorkflowPermissions: "read", canApprovePullRequestReviews: false,
+        }, opts);
+
+        return { roleArn: role.arn, assetsBucket: assets.bucket };
+    };
+}
+
+/** The Pulumi Cloud user the .env token belongs to: personal accounts' organization is the user */
+async function pulumiUser(): Promise<string> {
+    const r = await fetch("https://api.pulumi.com/api/user", {
+        headers: { Authorization: `token ${process.env.PULUMI_ACCESS_TOKEN}`, Accept: "application/vnd.pulumi+8" },
+    });
+    if (!r.ok) throw new Error(`Pulumi Cloud: ${r.status} asking who the token belongs to`);
+    return (await r.json()).githubLogin;
+}
+
+/** The GitHub CLI's token for the repository's owner (gh auth login), never printed */
+function githubToken(owner: string): string {
+    try {
+        return execFileSync("gh", ["auth", "token", "--user", owner], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    } catch {
+        throw new Error(`no GitHub CLI login for ${owner}: gh auth login`);
+    }
+}
+
+export async function runAccess([sub]: string[]) {
+    if (process.env.CI) throw new Error("yarn access runs only on the owner's machine");
+    if (sub !== "preview" && sub !== "deploy") throw new Error("usage: yarn access <preview|deploy>");
+    const { domain } = await loadAll();
+    const owner = domain.release.github.split("/")[0];
+    const program = accessProgram(domain, await pulumiUser(), githubToken(owner));
+    const stack = await selectStack({ project: "skieratlas-access", stackName: "prod" }, domain.aws.region, program);
+    if (sub === "preview") {
+        await stack.preview({ ...streamOutput, diff: true });
+        return;
+    }
+    const result = await stack.up(streamOutput);
+    // Not in the GitHub provider: runs from a first-time outside contributor's pull request wait for approval
+    execFileSync("gh", ["api", "-X", "PUT", `repos/${domain.release.github}/actions/permissions/fork-pr-contributor-approval`, "-f", "approval_policy=all_external_contributors"], {
+        stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, GH_TOKEN: githubToken(owner) },
+    });
+    console.log(`Release role ${result.outputs.roleArn?.value}, assets bucket ${result.outputs.assetsBucket?.value}`);
+}

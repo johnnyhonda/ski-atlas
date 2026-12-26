@@ -29,7 +29,7 @@ core/                      everything shared
   web/                     pages, styles, browser code, service worker; sheet/ is the US and state map pages
   server/                  a region's API, its data files (made on request) and nightly job (one module per region in the Lambda)
   build/                   site loader and checks, Vite build, map sheets (sheet.ts, home.ts, landing.ts), `yarn tool`
-  infra/                   the domain stack, deploy, CLI, request budget
+  infra/                   the domain stack, access stack, deploy, release, assets, CLI, request budget
   templates/region/        what `yarn new-region` copies
   tools/                   data tools: terrain, calibration (and its queue and download cache), reliefs, logos
 atlases/<atlas>/           one state or area, at skieratlas.com/<atlas>/
@@ -73,24 +73,75 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn tool <site> <script> [args]` | run one of `core/tools` for a site (see each script's header) |
 | `yarn tool <atlas>[/<id>] calibrate_queue.py [--background\|--list]` | calibrate every point still without a calibration, paced and resumable |
 | `yarn tool <atlas>/<id> logos.py [--force]` | resort logos from each resort's own site icon (git-ignored `logos/`) |
+| `yarn assets status\|import [--replace]\|pull` | the logos and photos kept out of the repo: what's stored, store new ones, make the served files (see Images) |
 | `yarn test` / `yarn test:e2e` / `yarn typecheck` | unit tests; browser screenshots; types |
 | `yarn budget` | the most the site can ask of each public source per day |
 | `yarn usage` | this month's use of the CloudFront plan's allowance so far, and where the month is heading (charts: the `skieratlas-usage` CloudWatch dashboard) |
+| `yarn release [--dry-run] [v1.2.3]` | start a release on GitHub and follow it; a tag redeploys that release (see Releasing) |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
-| `yarn deploy [<site>\|all]` | build, upload changed files, update the domain stack, invalidate |
+| `yarn deploy [<site>\|all]` | from this machine: build, upload changed files, update the domain stack, invalidate (emergencies) |
+| `yarn access preview\|deploy` | who may release, and the assets bucket (`core/infra/access.ts`), owner's machine only |
 | `yarn refresh [<region> [<file>]] [--force]` | remake expired data files now (all regions, one, or one file) |
 | `yarn nightly [<region>]` | run the nightly job now, for every region or one |
 | `yarn logs` / `yarn kv-put <region> <file>` / `yarn teardown` | Lambda logs; write a region's store; take the domain offline |
 | `yarn upstream` | upstream commits since the one UPSTREAM.md records |
 
-## Deploying
+## Releasing
 
-Deploys run only from the maintainer's machine. There is no CI. The repo holds no deploy roles and no
-credentials. `yarn deploy` uses the AWS profile named in `domain.config.ts` and reads the Pulumi token
-from a git-ignored `.env`. It refuses to run when `CI` is set. Cloning this repo grants no way to
-publish.
+Only the maintainer can deploy. Anyone can fork the repo, open pull requests and run everything locally,
+but nothing in the repo or in GitHub gives them a way to publish.
 
-Run `yarn preview` before each deploy. Adding a region should show only the Lambda's code changing.
+- **A release is started by hand.** `yarn release` (or Run workflow on the Release workflow) runs
+  `.github/workflows/release.yml`. Merging to `main` never deploys; it only runs the checks.
+- **Versions come from commit messages** ([Conventional Commits](https://www.conventionalcommits.org)).
+  semantic-release (`.releaserc.json`) reads the commits since the last release: `fix:` is a patch,
+  `feat:` a minor version, `feat!:` (or `BREAKING CHANGE:`) a major one, and `refactor:`, `chore:`,
+  `build:`, `style:` and `revert:` are patches too. `docs:`, `test:` and `ci:` alone release nothing.
+  It runs the checks, deploys that version (`yarn deploy all`, AWS changes included), then tags it
+  and writes its GitHub Release from the commits. `yarn release --dry-run` shows the next version and its
+  notes without deploying. `yarn release v1.4.2` redeploys an earlier release.
+- **The home page shows the version deployed** at its foot, linked to its release notes. It comes from
+  the release (`SITE_VERSION`), or from `git describe` for any other build (`core/build/version.ts`), so
+  nothing changes per release and a second distribution shows its own version.
+- **Who can run it:** only people with write access to the repo, which is the maintainer alone.
+- **Where its credentials come from:** GitHub's OIDC token. AWS (the role `ski-atlas-github-release`)
+  and Pulumi Cloud trust that token only from this repo, by its numeric ids, in the `production`
+  environment, and that environment accepts runs from `main` only. Nothing is stored in GitHub.
+- **Pull requests, from forks too, run `.github/workflows/checks.yml`:** check, typecheck, test, build,
+  budget, with a read-only token and no credentials. A first-time contributor's run waits for approval.
+- **The repo's rules are code too** (`core/infra/access.ts`, its own Pulumi stack, run only from the
+  maintainer's machine with `yarn access deploy`):
+  - `main` can't be force-pushed or deleted, and release tags can't be moved or deleted.
+  - Workflows may use only GitHub's own actions plus `aws-actions/configure-aws-credentials` and
+    `pulumi/auth-actions`, each pinned to a commit.
+  - The workflow token is read-only by default.
+- **Dependabot** opens weekly update pull requests (`.github/dependabot.yml`).
+- **The release role's scope:** it can change any AWS service, so a release can change the
+  architecture as well as the files. In IAM it can touch only the domain stack's own `skieratlas-*`
+  roles, never its own role or another site's.
+
+`yarn deploy` from the maintainer's machine stays for emergencies. It uses the AWS profile named in
+`domain.config.ts` and the Pulumi token in the git-ignored `.env`, and skips versions. `yarn preview`
+shows what a deploy would change.
+
+## Images
+
+Resort and avalanche-center logos are trademarks and supplied photos aren't ours to license, so they're
+not in the open repo (`logos/` is git-ignored).
+
+- **Storage:** their originals are in a private, versioned S3 bucket (`domain.config.ts`
+  `release.assetsBucket`), stored by content hash. `assets.json` lists each served file, its original and
+  its profile.
+- **Normalizing:** `core/tools/normalize_image.py` makes each served file from its original, losslessly
+  and never scaled up.
+  - **Logos:** transparent margins trimmed, centred on a transparent square, at most 192 px.
+  - **Other PNGs:** recompressed losslessly.
+  - **Photos:** served as supplied.
+  - **A new kind of image** is a new profile there.
+- **Commands:**
+  - `yarn assets import` stores new files (from `logos.py`, or added by hand).
+  - `yarn assets pull` makes every served file; a release runs it before building.
+- **Without access to the bucket,** a build has no logos and the cards show initials.
 
 ## How it's served
 
@@ -224,14 +275,14 @@ Config and data only: no infrastructure changes.
    `terrain.py`, `resort_relief.py`, `home_topo.py` and the link preview (`og_image.py`), skipping those
    whose files are there already (`--force` to redo).
 5. `yarn tool <atlas>/<id> logos.py` for the resort logos, and the home tile photos, in `public/logos/`
-   (git-ignored). Strip EXIF from photos first.
+   (git-ignored). Strip EXIF from photos first. Then `yarn assets import && yarn assets pull` (see Images).
 6. `yarn check` until it passes: it names any TODO left from the template or a duplicate `cachePrefix`,
    and warns about points without a calibration yet. Those ship on the raw model blend with a "Not
    calibrated yet" label, and switch over when their file lands and the region is rebuilt and deployed.
    Then `yarn build <atlas>/<id> && yarn serve <atlas>/<id>` and check every page.
-7. `yarn preview`: read the budget it prints. Then `yarn deploy` (this region's files, the atlas's landing
-   page with its new tile, and the Lambda with the new module). Its data files are made the first time
-   someone opens its pages.
+7. `yarn preview`: read the budget it prints. Then commit, push and `yarn release` (this region's files,
+   the atlas's landing page with its new tile, and the Lambda with the new module). Its data files are made
+   the first time someone opens its pages.
 
 ## Adding an atlas (another state or area)
 
@@ -245,7 +296,7 @@ Config and data only: no infrastructure changes.
    us_states.py`). The atlas's state (`state`) is highlighted there and opens it; nothing else to do. Re-render the link preview if its subtitle names
    the states: `yarn tool home og_image.py <abs>/home/public/img/us-relief.webp <abs>/home/public/img/og.jpg --title "Skier Atlas"
    --subtitle "..." --url skieratlas.com --focus 0.25,0.46 --zoom 2.3` (the West, as a phone shows it). The reliefs are `yarn tool home landing_relief.py` and `yarn tool home landing_relief.py AK`.
-4. Add its regions as above, then `yarn deploy`.
+4. Add its regions as above, then `yarn release`.
 
 The forecast engine uses NWS and SNOTEL, so it covers the US. The avalanche layer covers any center on
 avalanche.org. Ridgetop wind reads NWS stations (`feed: "nws"`), or any station network that answers

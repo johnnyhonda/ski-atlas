@@ -8,9 +8,22 @@ before changing anything structural.
 
 ## Rules that always apply
 
-- **Nobody else can publish.** No CI, no GitHub Actions, no deploy roles, no stored credentials. Deploys run
-  only on the owner's machine with their AWS profile (`yarn deploy`), and only when the owner asks. The
-  Pulumi token lives in the git-ignored `.env`: never print it. `setupEnv` refuses to run under CI.
+- **Only the owner can deploy.** Releases run on GitHub (`.github/workflows/release.yml`), started by hand by
+  the owner (`yarn release`, or Run workflow); merges to `main` only run the checks. Credentials come from
+  GitHub's OIDC token, trusted by AWS and Pulumi Cloud only from this repo's `production` environment on
+  `main` (`core/infra/access.ts`); nothing is stored in GitHub. Only people with write access (the owner)
+  can start a workflow. Never add `pull_request_target`, stored credentials, other environments trusted by
+  the role, or collaborators; never let a workflow other than release.yml get the `production`
+  environment. Pin every action to a commit (the repo refuses unpinned ones). `yarn access deploy` (who may
+  release) runs only on the owner's machine. Start a release only when the owner asks; `yarn deploy`
+  from the owner's machine (AWS profile, Pulumi token in the git-ignored `.env`, never print it) is for
+  emergencies.
+- **Commit messages are Conventional Commits**, because they set the version (README "Releasing"):
+  `feat: ...` for something visitors can see that's new, `fix: ...` for a bug, `perf:`, `refactor:`,
+  `chore:` (data updates, calibrations, dependencies) and `build:` for the rest, `docs:`, `test:`, `ci:`
+  for changes that shouldn't release on their own, and `!` after the type (`feat!:`) only for a change that
+  breaks something for visitors (old links, stored favorites). Keep the summary plain and specific; details
+  go in the body.
 - **No invented data.** Every value in a config or data file needs a source: an official page, an agency
   API, a dataset. Write the source next to the value, as the existing configs do. If no source exists,
   leave the value out and say so; don't estimate.
@@ -22,7 +35,9 @@ before changing anything structural.
 - **Ensembles stay every 6 hours and the forecast stays 15 days.** Don't propose 12-hourly ensembles or a
   shorter forecast as a saving.
 - **Images stay full quality.** Lossless optimisation only (oxipng). Resort logos and home-tile photos are
-  git-ignored (`logos/`) and published from the local copy; strip EXIF from photos first.
+  git-ignored (`logos/`): their originals are in the private assets bucket and every served file is made
+  from its original by profile (`assets.json`, `core/tools/normalize_image.py`, README "Images"). After
+  adding or replacing one, `yarn assets import` then `yarn assets pull`; strip EXIF from photos first.
 - **Every page passes its Content Security Policy** (`core/build/csp.ts`): no inline event handlers (use
   `data-fail` or `addEventListener`); inline scripts are hashed at build time.
 - **The distribution is on CloudFront's Free flat-rate plan** (README "Flat-rate plan"): no charge past its
@@ -37,7 +52,8 @@ before changing anything structural.
 
 Every level opens on a **map sheet** with the same parts: a back link to the level above (none on the US
 page), the title and tagline over a scale bar, a map in a double-ruled frame with a link per place one level
-down. No foot: sources, credits and donations are to get pages of their own.
+down. No foot: sources, credits and donations are to get pages of their own. The one exception is the home
+page's quiet version line under the map (`core/build/version.ts`).
 
 - `core/build/sheet.ts` writes the head of every sheet, and whole pages for the US and a state
   (`core/web/sheet/page.html` + `sheet/relief.css`; the US adds `sheet/us.css` and `sheet/us.js`).
@@ -102,7 +118,8 @@ commits and deploys. The app, its design and its engineering ship without them.
    so the north and central fill it, and the south is a strip with the inset. For a state about as wide as
    it's tall, `landing.keepInView` sets the part of the width phones always show (Wyoming, Utah).
 3. Add the atlas to `domain.config.ts` `atlases`. The home page highlights its state automatically.
-4. The avalanche center's logo in `atlases/<id>/public/logos/<center>.png` (from its official site).
+4. The avalanche center's logo in `atlases/<id>/public/logos/<center>.png` (from its official site), then
+   `yarn assets import && yarn assets pull`.
 
 ### 3. Each region
 1. `yarn new-region <state>/<region>`, then fill `region.config.ts` (primary point, SNOTEL, wind stations,
@@ -114,7 +131,8 @@ commits and deploys. The app, its design and its engineering ship without them.
 4. Resort logos: `yarn tool <state>/<region> logos.py` takes each resort's icon from its own site
    (apple-touch-icon, then `link rel=icon`, then og:image), padded square and recompressed losslessly into
    `public/logos/<id>.png`, and lists what it couldn't get (robots.txt, bot protection, SVG only). Look at each
-   logo; an og:image is often a photo. Never commit `logos/`.
+   logo; an og:image is often a photo. Then `yarn assets import && yarn assets pull` stores the originals and
+   makes the served files (trimmed, square, at most 192 px). Never commit `logos/`.
 5. `yarn check` names anything left from the template, and warns about points without a calibration.
 6. Snow reports: add each resort to `core/server/snow-reports/<state>.js` (README there): its own report's
    24 h snowfall, or `null` with the reason (terms that forbid automated access, bot protection, a token
@@ -132,7 +150,7 @@ commits and deploys. The app, its design and its engineering ship without them.
   worst case it covers; the owner accepted this with Wyoming, and a paid plan may come later), then serve the built pages and load home, the state, each region,
   a forecast, resorts, backcountry and scorecard in a headless browser with the CSP on: no violations, no
   page errors. Screenshot the new pages for the owner.
-- `yarn preview`, push, then the owner approves `yarn deploy`. Afterwards check the live pages, and the first
+- `yarn preview`, push, then the owner approves `yarn release`. Afterwards check the live pages, and the first
   data file of one point per region (it's made on that first request).
 
 ### 5. Follow-ups
