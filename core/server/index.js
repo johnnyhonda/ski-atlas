@@ -247,7 +247,7 @@ async function forecastFile(env, r) {
     snotel: snotelFor(env, r),
     // the resort's own reported 24 h snowfall (snow-reports/), asked once an hour at most: a resort without
     // a usable source has none, and a failed read leaves it out of the file (the card shows nothing)
-    ...(REPORTS[r.id] ? { reported: reportFor(env, r) } : {}),
+    ...(REPORTS[r.id]?.url ? { reported: reportFor(env, r) } : {}),
   };
   const names = Object.keys(jobs);
   const settled = await Promise.allSettled(Object.values(jobs));

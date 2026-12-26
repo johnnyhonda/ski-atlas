@@ -25,8 +25,13 @@ export function reportOf(x, tz) {
     note: `Reported by the resort${rep.at ? `, ${days ? shortDate(date) : 'today'}${time ? ` at ${time}` : ''}` : ''}: ${rep.in24}" new snow (${label}). Read from its snow report${rep.seen ? ` at ${new Date(rep.seen).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })}` : ''}.`,
   };
 }
-// as a pill: `6" reported · 24 hr`, with the day when it isn't today's
-export function reportPill(rep) {
-  if (!rep) return '';
-  return `<span class="pill rep${rep.in24 > 0 ? ' fresh' : ''}" tabindex="0" title="${esc(rep.note)}" data-tip="${esc(rep.note)}">${rep.in24}" reported · ${esc(rep.label)}${rep.day ? ` · ${esc(rep.day)}` : ''}</span>`;
+// as a pill: `6" reported · 24 hr ↗`, with the day when it isn't today's, opening the report it came from;
+// without a reading, a link to the resort's report (`link`, SiteConfig.reportLinks): `Snow report ↗`
+export function reportPill(rep, link) {
+  const page = rep?.page || link?.page;
+  if (!rep && !page) return '';
+  const tag = page ? `a href="${esc(page)}" target="_blank" rel="noopener"` : 'span tabindex="0"';
+  const end = page ? 'a' : 'span';
+  if (!rep) return `<${tag} class="pill rep link" title="Open the resort's own ${esc(link.label.toLowerCase())} page">${esc(link.label)} ↗</${end}>`;
+  return `<${tag} class="pill rep${rep.in24 > 0 ? ' fresh' : ''}" title="${esc(rep.note)}">${rep.in24}" reported · ${esc(rep.label)}${rep.day ? ` · ${esc(rep.day)}` : ''}${page ? ' ↗' : ''}</${end}>`;
 }

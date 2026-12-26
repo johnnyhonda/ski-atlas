@@ -335,7 +335,10 @@ svg.ic { width: 1em; height: 1em; vertical-align: -0.15em; fill: none; stroke: c
 :root[data-theme="paper"] .pill.warn { background: #fde3df; color: #9b1508; }
 .pill.pow { background: rgba(240, 138, 36, 0.16); color: #ffad5c; }
 :root[data-theme="paper"] .pill.pow { background: #ffe8d1; color: #8a3f00; }
-/* the resort's own reported snowfall (rcard.js reportPill): blue once anything fell */
+/* the resort's own reported snowfall (report.js reportPill): blue once anything fell; a link to its report
+   page, above the card's own link */
+a.pill.rep { position: relative; z-index: 2; text-decoration: none; }
+a.pill.rep:hover { filter: brightness(1.15); }
 .pill.rep.fresh { background: rgba(110, 180, 255, 0.16); color: #9ccbff; }
 :root[data-theme="paper"] .pill.rep.fresh { background: #dcebfb; color: #0b4a8a; }
 

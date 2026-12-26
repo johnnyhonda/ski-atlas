@@ -7,6 +7,7 @@ import { SNOW } from '../../forecast/snow.js';
 import { PTYPE_NAME, fitStrips, likelyRange, next15, pastDays, precipType, rangeText, resortBadge, snowClass, snowLegend, wxIcon } from './snowbars.js';
 import { FLAGS } from './avalanche.js';
 import { reportOf, reportPill } from './report.js';
+import SITE from 'virtual:site';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -216,10 +217,11 @@ function renderCumulative(b) {
 // report above what SNOTEL measured
 function renderReported(res) {
   document.querySelectorAll('.pill.rep, #reported').forEach(el => el.remove());
-  const rep = R.kind === 'pass' ? null : reportOf(res, R.tz);
+  if (R.kind === 'pass') return;
+  const rep = reportOf(res, R.tz), link = SITE.reportLinks?.[R.id];
+  if (rep || link) $('opening').insertAdjacentHTML('afterbegin', reportPill(rep, link) + ' ');
   if (!rep) return;
-  $('opening').insertAdjacentHTML('afterbegin', reportPill(rep) + ' ');
-  $('s-observed').querySelector('.card-head').insertAdjacentHTML('afterend', `<p id="reported" class="muted">${esc(rep.note)} <a href="${esc(rep.page)}" target="_blank" rel="noopener">${esc(R.name)} snow report</a></p>`);
+  $('s-observed').querySelector('.card-head').insertAdjacentHTML('afterend', `<p id="reported" class="muted">${esc(rep.note)} <a href="${esc(rep.page || link?.page)}" target="_blank" rel="noopener">${esc(R.name)} snow report</a></p>`);
 }
 
 function renderObserved(data) {

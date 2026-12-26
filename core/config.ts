@@ -251,4 +251,6 @@ export interface SiteConfig {
   /** Points with no calibration file when the site was built: their forecast is the raw model blend, labelled
    * as not calibrated yet. A rebuild once the file lands switches them over. */
   uncalibrated: string[];
+  /** Each resort's own snow report page, for the card's pill (core/server/snow-reports reportLinks) */
+  reportLinks: Record<string, { page: string; label: string }>;
 }

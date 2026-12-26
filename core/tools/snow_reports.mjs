@@ -11,7 +11,8 @@ const only = process.argv.slice(2);
 for (const r of resorts) {
   if (only.length && !only.includes(r.id)) continue;
   if (!(r.id in REPORTS)) { console.log(`${r.id.padEnd(22)} MISSING (not in snow-reports)`); continue; }
-  if (REPORTS[r.id] === null) { console.log(`${r.id.padEnd(22)} none (no usable source)`); continue; }
+  if (REPORTS[r.id] === null) { console.log(`${r.id.padEnd(22)} none (nothing to link to)`); continue; }
+  if (!REPORTS[r.id].url) { console.log(`${r.id.padEnd(22)} link only: ${REPORTS[r.id].page}`); continue; }
   try {
     const x = await readReport(r.id, { 'User-Agent': UA });
     console.log(`${r.id.padEnd(22)} ${String(x.in24).padStart(4)}"  ${x.label.padEnd(10)} at ${x.at ?? '(not given)'}`);

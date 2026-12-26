@@ -62,20 +62,20 @@ export default {
 
   // snowkingmountain.com answers automated requests with a Cloudflare "Just a moment..." challenge (403),
   // re-checked once 2026-12-26 with the ski-atlas User-Agent; we don't get around bot protection.
-  'snow-king': null,
+  'snow-king': { page: 'https://snowkingmountain.com/mountain/conditions/' },   // link only
 
   // whitepineresort.com/play ("View Full Snow Report") only embeds SnoCountry's page
   // (snocountry.com/snow-report/wyoming/white-pine-resort/?embed=true): an aggregator, not the resort's own
   // report, and the site itself publishes no snowfall figure (checked 2026-12-26).
-  'white-pine': null,
+  'white-pine': { page: 'https://www.whitepineresort.com/play' },   // link only
 
   // pinecreekskiresort.com (Wix) publishes no snow report: /weather has only webcams and an iXnay weather
   // station, and no page gives a snowfall figure (checked 2026-12-26).
-  'pine-creek': null,
+  'pine-creek': { page: 'https://www.pinecreekskiresort.com/weather', label: 'Conditions' },   // link only
 
   // snowyrangeski.com/snow-report/ shows only an OnTheSnow widget (aggregator, ruled out) plus a webcam and the
   // road report; the resort publishes no figure of its own (checked 2026-12-26).
-  'snowy-range': null,
+  'snowy-range': { page: 'https://snowyrangeski.com/snow-report/' },   // link only
 
   // The "Daily Report" link on skiantelopebutte.com/weather-reports is the resort's own published Google Sheet
   // ("Antelope Butte Lift-Trail-Snow-Grooming Report"). Its pubhtml view draws the grid with script, so we read
@@ -99,9 +99,9 @@ export default {
 
   // visitmeadowlark.com/conditions shows only the NWS forecast for the lodge; neither it nor /mountain gives a
   // reported snowfall (checked 2026-12-26).
-  meadowlark: null,
+  'meadowlark': { page: 'https://visitmeadowlark.com/conditions', label: 'Conditions' },   // link only
 
   // Hogadon's page on casperwy.gov has hours, webcams and an ArcGIS trail-status dashboard (runs open/groomed
   // only); no reported snowfall anywhere on the city's site (checked 2026-12-26).
-  hogadon: null,
+  'hogadon': { page: 'https://www.casperwy.gov/explore/hogadon_basin_ski_area/index.php', label: 'Conditions' },   // link only
 };

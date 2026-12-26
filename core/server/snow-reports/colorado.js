@@ -195,7 +195,7 @@ export default {
   },
   // A-Basin's snow report is the mtnfeed embed, which reads mtnpowder.com/feed/v3.json?bearer_token=…: a
   // vendor token feed, not used. The page itself renders no numbers.
-  'arapahoe-basin': null,
+  'arapahoe-basin': { page: 'https://www.arapahoebasin.com/snow-report/' },   // link only
   keystone: vail('www.keystoneresort.com'),
   copper: {
     page: 'https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/',
@@ -206,7 +206,7 @@ export default {
   vail: vail('www.vail.com'),
   'beaver-creek': vail('www.beavercreek.com'),
   // Ski Cooper's snow report is a JPEG (wp-content/uploads/…/SNOW_CONDITIONS_<date>.jpg); no figure in text.
-  'ski-cooper': null,
+  'ski-cooper': { page: 'https://www.skicooper.com/snow-trail-report/' },   // link only
   'aspen-mountain': aspen('AspenMountain'),
   'aspen-highlands': aspen('AspenHighlands'),
   buttermilk: aspen('Buttermilk'),
@@ -214,9 +214,9 @@ export default {
 
   // north
   // steamboat.com is behind Imperva: even robots.txt answers with an Incapsula challenge page. Not used.
-  steamboat: null,
+  'steamboat': { page: 'https://www.steamboat.com/the-mountain/mountain-report' },   // link only
   // Winter Park's mountain report is the same mtnfeed embed (mtnpowder bearer-token feed). Not used.
-  'winter-park': null,
+  'winter-park': { page: 'https://www.winterparkresort.com/the-mountain/mountain-report' },   // link only
   eldora: {
     page: 'https://www.eldora.com/the-mountain/current-conditions/snow-report-weather/',
     url: 'https://api.eldora.com/api/v1/dor/agent-friendly/snow-reports',
@@ -233,7 +233,7 @@ export default {
   },
   // Purgatory's Website Terms of Use forbid "any robot, spider or other automatic device, process or means to
   // access the Sites for any purpose, including monitoring" (purgatory.ski/website-terms-of-use, 2026-12-26).
-  purgatory: null,
+  'purgatory': { page: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },   // link only
   telluride: {
     page: 'https://tellurideskiresort.com/snow-report/',
     url: 'https://tellurideskiresort.com/snow-report/',
@@ -244,7 +244,7 @@ export default {
   // Silverton's snow report page shows "24 hours" / "48 hours" in an undated widget next to an OpenSnow-powered
   // forecast, with no update time and no sign it's the patrol's own measurement (5" on 2026-12-26 while
   // Telluride and Wolf Creek reported 2" and 0"): a stale or third-party figure can't be told from a live one.
-  silverton: null,
+  'silverton': { page: 'https://silvertonmountain.com/mountain/snow-report/' },   // link only
   'crested-butte': {
     // skicb.com has no snow-and-weather-report.aspx (404); its weather report page carries the same data
     page: 'https://www.skicb.com/the-mountain/mountain-conditions/weather-report.aspx',

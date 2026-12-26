@@ -3,6 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+import { reportLinks } from "../server/snow-reports/index.js";
 import { type AtlasConfig, type DomainConfig, type RegionConfig, type SiteConfig, regionPath } from "../config.ts";
 
 export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
@@ -149,6 +150,7 @@ export async function loadSite(id: string, finished = true): Promise<Site> {
   if (!region) throw new Error(`no region "${regionId}" in atlases/${atlasId} (regions: ${atlas.regions.join(", ")})`);
   const { landing: _l, regions: _r, ...atlasPublic } = atlas;
   const { terrain: _t, ...regionPublic } = region;
+  const resorts: { id: string }[] = JSON.parse(fs.readFileSync(path.join(atlasDir, "regions", regionId, "public", "data", "resorts.json"), "utf8")).resorts;
   const config: SiteConfig = {
     atlas: { ...atlasPublic, domain: domain.domain, repo: domain.repo },
     region: regionPublic,
@@ -156,8 +158,8 @@ export async function loadSite(id: string, finished = true): Promise<Site> {
     path: regionPath(atlas, region),
     freshness: domain.freshness,
     siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),
-    uncalibrated: uncalibratedPoints(path.join(atlasDir, "regions", regionId, "public", "data"),
-      JSON.parse(fs.readFileSync(path.join(atlasDir, "regions", regionId, "public", "data", "resorts.json"), "utf8")).resorts),
+    uncalibrated: uncalibratedPoints(path.join(atlasDir, "regions", regionId, "public", "data"), resorts),
+    reportLinks: reportLinks(resorts.map(r => r.id)),
   };
   return { kind: "region", id, domain, atlas, region, atlasDir, regionDir: path.join(atlasDir, "regions", regionId), config, outDir };
 }

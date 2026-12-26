@@ -20,9 +20,19 @@ describe("snow report sources", () => {
         const src = REPORTS[r.id];
         if (src === null) continue;
         expect(src.page, r.id).toMatch(/^https:\/\//);
+        if (!src.url) { expect(src.parse, `${r.id}: a link-only entry has no parser`).toBeUndefined(); continue; }
         expect(src.url, r.id).toMatch(/^https:\/\//);
         expect(src.terms, r.id).toBeTruthy();
         expect(typeof src.parse, r.id).toBe("function");
+      }
+    }
+  });
+
+  it("give each region's cards its resorts' report links", async () => {
+    for (const site of await listRegions()) {
+      for (const [id, link] of Object.entries(site.config.reportLinks)) {
+        expect(link.page, id).toBe(REPORTS[id]!.page);
+        expect(["Snow report", "Conditions"], id).toContain(link.label);
       }
     }
   });
@@ -54,11 +64,15 @@ describe("the card's report pill", () => {
     const of = (reported: object) => reportOf({ raw: { data: { reported } } }, tz);
     const today = of({ in24: 6, label: "24 hr", at: "2026-12-26T06:15:00-07:00", page: "https://x" });
     expect(today).toMatchObject({ in24: 6, days: 0, day: "", time: "6:15 AM" });
-    expect(reportPill(today)).toContain('6" reported · 24 hr<');
+    expect(reportPill(today)).toContain('6" reported · 24 hr ↗<');
     expect(reportPill(of({ in24: 2, label: "overnight", at: "2026-12-25" }))).toContain("· Dec 25");
     expect(of({ in24: 2, at: "2026-12-23" })).toBeNull();
     expect(of({ in24: 0, seen: "2026-12-26T15:00:00Z" })).toMatchObject({ in24: 0, days: 0 });
     expect(of({ in24: null })).toBeNull();
     expect(reportOf(undefined, tz)).toBeNull();
+    // the pill opens the report it came from; without a reading, the resort's report page
+    expect(reportPill(today)).toMatch(/^<a href="https:\/\/x" target="_blank"/);
+    expect(reportPill(null, { page: "https://y", label: "Snow report" })).toMatch(/^<a href="https:\/\/y"[^>]*class="pill rep link"[^>]*>Snow report ↗<\/a>$/);
+    expect(reportPill(null, undefined)).toBe("");
   });
 });

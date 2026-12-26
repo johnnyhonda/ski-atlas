@@ -162,7 +162,7 @@ export default {
 
   // The report page reads fine from home, but losttrail.com refuses the server's requests from AWS (403,
   // 2026-12-26): a refusal, not something to work around
-  'lost-trail': null,
+  'lost-trail': { page: 'https://losttrail.com/snow-report/' },   // link only
 
   // Summit 24 h from the report page's "BEGIN POLLING" block; the report is timed in Pacific time
   // ("Last updated: December 26, 2026 at 5:40 AM, PST")
@@ -183,15 +183,15 @@ export default {
 
   // /terms-of-use forbids accessing the site "through automated or non-human means, whether through a bot, script,
   // or otherwise" and any scraper (checked 2026-12-26)
-  'great-divide': null,
+  'great-divide': { page: 'https://www.skigd.com/weather-and-conditions' },   // link only
 
   // Boyne's /policies/terms-and-conditions: "You agree to no scraping, crawling, or automated data extraction from
   // the Sites" (checked 2026-12-26)
-  'big-sky': null,
+  'big-sky': { page: 'https://www.bigskyresort.com/current-conditions' },   // link only
 
   // /terms-of-use forbids accessing the site "through automated or non-human means, whether through a bot, script
   // or otherwise" and any scraper (checked 2026-12-26)
-  'bridger-bowl': null,
+  'bridger-bowl': { page: 'https://bridgerbowl.com/weather/snow-report' },   // link only
 
   // Server-rendered table (rl-snow-report plugin): Base and Mid-Mountain rows; Mid-Mountain (the higher one) 24 Hr.
   // The page gives only the report date ("Daily Report for: Sat, December 26, 2026"; totals updated at 6 AM)
@@ -216,5 +216,5 @@ export default {
   // The page's report is drawn by a script from Firestore with a Google API key in the URL (a token feed), and
   // the script host's robots.txt asks everyone but Google/Bing to stay out of everything but the scripts
   // (checked 2026-12-26; the page itself answered 200 this time)
-  showdown: null,
+  'showdown': { page: 'https://www.showdownmontana.com/snow-report' },   // link only
 };
