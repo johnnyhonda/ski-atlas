@@ -1,8 +1,8 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 0 (the trial), 2026-12-27: every model and both ensembles identical to the API** (summary
-in "Phase 0 results"). Left before the go / no-go: a run from a real Lambda, and ECMWF's radiation
-interpolation. Nothing in the live site has changed. The trial runs
+Status: **Phase 0 (the trial) done, 2026-12-27: every model and both ensembles identical to the API, and the
+ingest measured on a real Lambda inside the free tier** (summary in "Phase 0 results"). Waiting on the
+owner's go / no-go. Nothing in the live site has changed. The trial runs
 on the owner's machine; its results go in "Phase 0 results" below.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -233,9 +233,9 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 
 - **Downloads and requests:** free to us: the bucket owners pay requests and outbound transfer, and inbound
   transfer to us-east-1 is $0.00/GB (Phase 0 results, "Reading the buckets costs us nothing").
-- **Compute:** the ECMWF ensemble measured at 6 ms a field (Phase 0 results): 14k–62k GB-s a month for it,
-  against Lambda's free 400,000. GEFS still to measure; with it, expect well inside the free tier.
-- **ECR, if needed:** about $0.10 a month.
+- **Compute (measured on Lambda):** both ensembles, all four runs a day, about 50k–65k GB-s a month: 12–16% of
+  Lambda's free 400,000. The deterministic models are a few small reads per point.
+- **ECR:** needed (eccodes doesn't fit a zip package); a few cents a month for the image.
 - **Storage for our own record:** cents.
 - **What we gain:**
   - no daily cap
@@ -398,15 +398,49 @@ Per day (4 runs): about 20,000 fields, 10.3 GB; Lambda about 10k–26k GB-s a mo
 | Data | Source | Result |
 |---|---|---|
 | NBM, 8 variables | `s3://openmeteo` | identical |
-| ECMWF, GFS, GEM, all 12 variables | `s3://openmeteo` | identical (ECMWF's solar-aware radiation interpolation still to build: it shows in apparent temperature above 550 W/m², from spring) |
+| ECMWF, GFS, GEM, all 12 variables | `s3://openmeteo` | identical, ECMWF's sunlight interpolation included (tested on sunny June and September weeks) |
 | ECMWF ensemble, 51 members | `s3://ecmwf-forecasts` (raw GRIB) | identical |
 | GEFS, 31 members | `s3://noaa-gefs-pds` (raw GRIB) | identical |
 
 - **Cost:** both ensembles together, about 24k–57k GB-s a month at 1024 MB: 6–14% of Lambda's free 400k.
   Reading the buckets costs us nothing (above).
-- **Still to do before the go / no-go:** measure one ingest from a real Lambda (download speed, especially
-  from eu-central-1, and memory); build and pass the ECMWF radiation interpolation; decide how `learnTemp`
-  gets past forecasts (Phase 4: our own record).
+- **Still to do before the go / no-go:** nothing in the trial. Decide how `learnTemp` gets past forecasts
+  (Phase 4: our own record).
+
+### ECMWF's sunlight interpolation: identical (2026-12-27)
+
+`ski-atlas-opendata/trial/solar.py`. Two sunny weeks from the bucket's history, all 12 variables, the same 3
+points: 2026-06-15..21 (from `historical-forecast-api`, which serves the same files; 180 hours above 550 W/m²)
+and 2026-09-25..10-01 (from Ski Atlas's own endpoint; 87 such hours). **Every value identical**, 12,096 per
+week, `shortwave_radiation` and `apparent_temperature` included; December still identical.
+
+- **How:** each 3-hour mean becomes a clearness index (÷ the clear-sky mean for that interval), which is
+  interpolated by Hermite between interval centres and multiplied back by the target hour's clear-sky mean.
+  Clear sky from the sun's position (NREL SPA via pvlib) at the model cell, in Float32.
+- **Found on the way:** the API writes local times with one fixed offset for the whole reply
+  (`utc_offset_seconds`): America/Denver comes back as GMT-7 in June too, not MDT. The reader in Ski Atlas must
+  keep that rule, so the times it hands the forecast code are the API's.
+
+### The ingest on a real Lambda (2026-12-27)
+
+A test function (arm64, container image), deleted after the runs. Whole runs, every step and member, 74 cells:
+
+| Run | Memory | Duration | Max memory used | GB-s |
+|---|---|---|---|---|
+| ECMWF ensemble 00z (8,619 fields, 3.5 GB from eu-central-1) | 2048 MB | 223 s | 711 MB | 456 |
+| same | 1024 MB | 286–343 s | 765–787 MB | 287–344 |
+| GEFS 12z (4,991 fields, 2.55 GB, us-east-1) | 2048 MB | 92 s | 731 MB | 184 |
+| same | 1024 MB | 187 s | 822 MB | 187 |
+
+- **Fits easily:** the longest run is under 6 minutes, against Lambda's 15.
+- **Per month,** both ensembles at all four runs a day: about **50k GB-s at 1024 MB, 65k at 2048 MB**, which
+  is 12–16% of Lambda's free 400k. Decoding is CPU-bound (40–100 ms a field on Lambda's 0.6–1.2 vCPU), so a
+  bigger Lambda is faster but not cheaper; 1024 MB uses 80% of its memory, so 1536 MB is the safer setting.
+- **Packaging:** eccodes' wheels come to 300 MB, over the 250 MB zip limit, so it ships as a container image
+  (876 MB) on AWS's Lambda Python base image. ECR storage is a few cents a month.
+- **Download speed:** about 12–16 MB/s from Frankfurt and 28 MB/s within us-east-1.
+- **Start it asynchronously.** A synchronous call that runs for minutes can lose its connection and be
+  retried (it happened once in the test, running the ingest twice).
 
 ## Open decisions
 
