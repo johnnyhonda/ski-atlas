@@ -16,6 +16,9 @@ import { BudgetsClient, DescribeBudgetCommand } from '@aws-sdk/client-budgets';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 
 export const VISITORS_NAMESPACE = 'SkierAtlas/Visitors';
+// The alarms the page names: the Lambda's and CloudFront's (core/infra/alarms.ts, named after the function)
+// and the account trail's (core/infra/access.ts). Other alarms in the account are only counted.
+const OWN_ALARMS = [`${process.env.AWS_LAMBDA_FUNCTION_NAME}-`, 'account-'];
 const DAY = 86400;
 const json = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(body) });
 const notFound = { statusCode: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' }, body: 'Not found' };
@@ -193,7 +196,12 @@ async function usage({ openMeteoSpent }) {
     },
     openMeteo: meteo && { today: meteo.find(p => p.day === today)?.calls ?? 0, cap: +env.OPEN_METEO_PER_DAY, free: 10_000, days: meteo },
     cloudwatch: {
-      alarms: alarmList && { count: alarmList.length, free: 10, list: alarmList.map(a => ({ name: a.AlarmName, state: a.StateValue, since: a.StateUpdatedTimestamp })) },
+      // every alarm counts toward the free ten, but only Ski Atlas's own are named (the account holds other sites)
+      alarms: alarmList && {
+        count: alarmList.length, free: 10,
+        list: alarmList.filter(a => OWN_ALARMS.some(p => a.AlarmName.startsWith(p)))
+          .map(a => ({ name: a.AlarmName, state: a.StateValue, since: a.StateUpdatedTimestamp })),
+      },
       customMetrics: custom == null ? null : { count: custom, free: 10 },
     },
     spend,

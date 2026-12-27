@@ -78,6 +78,7 @@
     const c = d.cloudwatch;
     const alarms = c.alarms ? `${meter('Alarms in the account (free)', c.alarms.count, c.alarms.free)}
       ${c.customMetrics ? meter('Custom metrics in the account (free)', c.customMetrics.count, c.customMetrics.free) : ''}
+      <p class="note">Only Ski Atlas's own alarms are listed; the count includes the account's other sites.</p>
       <ul class="adm-list">${c.alarms.list.map(a => `<li><span>${esc(a.name)}</span><span class="state ${esc(a.state)}">${esc(a.state === 'INSUFFICIENT_DATA' ? 'no data' : a.state)}</span></li>`).join('')}</ul>`
       : '<p class="note">Couldn\'t read the alarms.</p>';
 

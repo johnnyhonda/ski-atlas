@@ -225,7 +225,8 @@ read CloudFront's free metrics and need the owner's AWS login.
 **The usage page** (`/admin/`, for the owner, no AWS login) shows unique visitors and every limit the site
 measures against: the plan's requests and data this month and where they're heading, the Lambda's free
 tier (invocations, GB-seconds) and its concurrency cap, Open-Meteo's calls today against the site's cap and
-the free 10,000, CloudWatch's free alarms and custom metrics (and each alarm's state), and the month's Ski
+the free 10,000, CloudWatch's free alarms and custom metrics (and the state of Ski Atlas's own alarms; others are only
+counted), and the month's Ski
 Atlas spending from the budget. The page holds nothing; its data comes from `/api/admin/<key>`
 (`core/infra/admin.mjs`), and the key sits in the address's `#fragment`, which browsers don't send on.
 The key is a random 256-bit string in SSM (`aws.adminKeyParam`, made once by `yarn access deploy`, never in
@@ -241,7 +242,10 @@ nothing but three CloudWatch metrics (`SkierAtlas/Visitors` Daily, Weekly, Month
 devices per day, week and month. At most one request per device per day against the plan. Not counted:
 devices without JavaScript or storage. Counted again: a cleared storage, each private window. Both come
 through one CloudFront route, `/api/*` (the plan allows five cache behaviors, the default included), never
-cached (AWS's managed CachingDisabled policy, allowed on the plan).
+cached (AWS's managed CachingDisabled policy, allowed on the plan). Since every request there runs the
+Lambda, the WAF lets one address make 100 per 5 minutes on `/api/*` (`api-route-ceiling`, the plan's fifth
+and last WAF rule), so a flood can't fill the Lambda's concurrency; a blocked check-in is tried again on the
+next visit.
 
 **Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
 costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):

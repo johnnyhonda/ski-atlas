@@ -46,7 +46,7 @@ before changing anything structural.
 - **The distribution is on CloudFront's Free flat-rate plan** (README "Flat-rate plan"): no charge past its
   allowance. Keep it eligible: managed cache policies only, no Origin Shield or origin failover, no price
   class below `PriceClass_All`, the WAF web ACL attached, one apex domain, at most five cache behaviors
-  (the default included: all five are in use). A change AWS refuses for a plan
+  (the default included) and five WAF rules: all five of each are in use. A change AWS refuses for a plan
   distribution fails the deploy. Its allowance (1M requests, 100 GB a month) is counted in requests first:
   a page change that adds files or requests per visit needs a reason (README "Requests are the plan's
   tight limit"). `yarn usage` shows the month so far.
