@@ -270,9 +270,10 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
             { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
         ],
         orderedCacheBehaviors: [
-            // the visitor count and the owner's usage page (admin.mjs): never cached
-            route("/api/checkin/*", "lambda", undefined, MANAGED.cachingDisabled),
-            route("/api/admin/*", "lambda", undefined, MANAGED.cachingDisabled),
+            // the visitor count and the owner's usage page (/api/checkin/*, /api/admin/*: admin.mjs), never
+            // cached. One route for both: the Free plan allows five cache behaviors, the default included.
+            // A region's API is under its path (/<state>/<region>/api/), so it never matches this one.
+            route("/api/*", "lambda", undefined, MANAGED.cachingDisabled),
             route("/*/api/*", "lambda", viewerRequest.arn),
             route("/*/photo/*", "lambda"),
             route("/*/fc/*", "lambda"),

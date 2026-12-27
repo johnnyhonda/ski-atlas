@@ -239,9 +239,9 @@ the UTC day sends `/api/checkin/d`, with `w` added if it's also its first of the
 of the month, decided from its own localStorage (`sa.seen`). No cookie, no identifier; the Lambda keeps
 nothing but three CloudWatch metrics (`SkierAtlas/Visitors` Daily, Weekly, Monthly), whose sums are the unique
 devices per day, week and month. At most one request per device per day against the plan. Not counted:
-devices without JavaScript or storage. Counted again: a cleared storage, each private window. Both routes
-(`/api/checkin/*`, `/api/admin/*`) are never cached (AWS's managed CachingDisabled policy, allowed on the
-plan).
+devices without JavaScript or storage. Counted again: a cleared storage, each private window. Both come
+through one CloudFront route, `/api/*` (the plan allows five cache behaviors, the default included), never
+cached (AWS's managed CachingDisabled policy, allowed on the plan).
 
 **Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
 costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):
