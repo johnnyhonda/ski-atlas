@@ -1,6 +1,6 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 0 (the trial) started 2026-12-27.** Nothing in the live site has changed. The trial runs
+Status: **Phase 0 (the trial) under way since 2026-12-27: NBM and the ECMWF ensemble identical to the API.** Nothing in the live site has changed. The trial runs
 on the owner's machine; its results go in "Phase 0 results" below.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -230,8 +230,8 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 ## Cost
 
 - **Downloads and requests:** free. The buckets are AWS Open Data, and reads from Lambda are free.
-- **Compute (an estimate, to measure in Phase 0):** about 48,000 fields a day. At about 0.1 s each, that's
-  roughly 300,000 GB-s a month, against Lambda's free 400,000 GB-s. Expect $0–3 a month.
+- **Compute:** the ECMWF ensemble measured at 6 ms a field (Phase 0 results): 14k–62k GB-s a month for it,
+  against Lambda's free 400,000. GEFS still to measure; with it, expect well inside the free tier.
 - **ECR, if needed:** about $0.10 a month.
 - **Storage for our own record:** cents.
 - **What we gain:**
@@ -260,8 +260,8 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
   small, but it's more than an API call.
 - **Attribution.** CC BY 4.0 (ECMWF and Open-Meteo data) needs a credits line. The site has none yet; a
   sources and credits page is already planned (CLAUDE.md, Page structure).
-- **Short runs.** ECMWF's 06z and 18z ensembles reach only 6 days. Days 7–15 come from the latest 00z or 12z
-  run, which is believed to be what Open-Meteo already does. Check in Phase 0.
+- **Short runs.** ECMWF's 06z and 18z ensembles reach only 6 days. Confirmed in Phase 0: the API fills the
+  rest from the latest 00z or 12z run, and so must we.
 - **Upstream changes.** Bucket layouts and GRIB index formats can change without notice. The shadow
   comparison and the API fallback (kept until Phase 5) cover this during the move.
 
@@ -288,7 +288,42 @@ How it matches:
 Timing: about 65 s for 3 points from a home connection, mostly per-file overhead (each read opens the file and
 its index). Not yet measured from Lambda.
 
-Next: one ECMWF IFS ensemble run from the raw GRIB, with Open-Meteo's interpolation and rounding.
+### ECMWF IFS ensemble from raw GRIB: identical (2026-12-27)
+
+`ski-atlas-opendata/trial/ecmwf_ens_parity.py`, the same 3 points, precipitation and 2 m temperature, all
+51 members, 378 hours, against the API's reply for the 2026-12-27 06z run: **every value identical**, 19,278
+per point, variable and unit (231,336 in all), in metric and in Ski Atlas's units. The grid cells match.
+
+What the match depends on (each found from Open-Meteo's code and confirmed by the data):
+- **Members.** Member 0, the control, is the HRES run (`oper-fc`); `enfo-ef` holds members 1–50.
+- **The API mixes runs.** Each 3-hourly value comes from the newest run that has one: here the 06z run for
+  its 144 h, then the 00z run's tail to 360 h, and the previous day's four runs for the past day. Precipitation
+  at a run's hour 0 comes from the previous run. (This settles the "short runs" risk below: a 06z/18z ingest
+  needs the last 00z/12z run's tail too.)
+- **Conversion.** Temperature 2t − 273.15; precipitation de-accumulated (each step minus the last) × 1000;
+  both rounded to storage precision (0.1 mm, 0.05 °C).
+- **6-hourly to 3-hourly** (after 144 h): round the native steps, then fill the gaps (precipitation split
+  evenly, temperature by Hermite), then round again. Filling before rounding was off by one storage step
+  on about 7% of that part; the order fixed it.
+- **Hourly.** Precipitation is the next 3-hourly amount × 1/3; temperature is a Hermite curve rounded to
+  0.05 °C, then the elevation correction. Then units and the API's decimals.
+- **Alta's 0.25° cell is 827 m below the point** (2189 m), so its ensemble temperatures lean on the
+  elevation correction, as they already do through the API.
+
+Measured (one comparison, home connection, 6 parallel range downloads from `ecmwf-forecasts` in
+eu-central-1): 9,843 fields, 3.93 GB (0.40 MB a field), **decode 6 ms a field** (the plan assumed 100 ms),
+307 s wall; reruns from cache 11 s.
+
+Extrapolated (cost is per field, not per point, so this holds for 74 points):
+- **Per day:** a 00z/12z run is 8,619 fields (about 3.5 GB), a 06z/18z run 4,947 (about 2.0 GB): 27,132
+  fields and about 10.8 GB a day for the ECMWF ensemble.
+- **Lambda:** about 450–1,030 s a day including downloads, so 14k–31k GB-s a month at 1024 MB (28k–62k at
+  2048 MB): 3–16% of the free 400k. A 00z run takes about 1.5–5 minutes, inside the 15-minute limit.
+- **Still to check from a real Lambda:** download speed from eu-central-1, and that reads from a bucket in
+  another region cost us nothing (the Open Data program pays egress for its buckets; confirm for this one).
+
+Next: GEFS from `noaa-gefs-pds` (same method; 31 members, public domain), then the deterministic ECMWF, GFS
+and GEM from the bucket.
 
 ## Open decisions
 
