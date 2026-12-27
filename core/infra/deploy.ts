@@ -62,10 +62,14 @@ async function preview([arg]: string[]) {
     await printBudget();
 }
 
-// Upload each site's changed files, update the stack, then clear the CDN's copy of each changed site's
-// path. Files go up first, so a route never points at a path that isn't there yet.
+// Upload each site's changed files, clear the CDN's copy of each changed site's path, then update the
+// stack. Files go up first, so a route never points at a path that isn't there yet; the copies are cleared
+// before the stack changes, so a stack update that fails can't leave new files behind old cached copies
+// (the next deploy finds nothing to upload, so it wouldn't clear them).
 async function deploy([arg]: string[]) {
     const { domain } = await loadAll();
+    const stack = await domainStack();
+    const before = (await stack.outputs()).distributionId?.value;
     const changed: string[] = [], regions: string[] = [];
     for (const id of await sitesOf(arg)) {
         const site = await loadSite(id);
@@ -78,12 +82,14 @@ async function deploy([arg]: string[]) {
         else changed.push(`${sitePath(site)}/*`);
         if (site.kind === "region") regions.push(sitePath(site));
     }
-    const result = await (await domainStack()).up(streamOutput);
-    const distributionId = result.outputs.distributionId?.value;
-    if (changed.length && distributionId) {
+    if (changed.length && before) {
         console.log(`Files changed: invalidating ${changed.join(" ")}`);
-        await invalidate(distributionId, changed);
+        await invalidate(before, changed);
     }
+    const result = await stack.up(streamOutput);
+    const distributionId = result.outputs.distributionId?.value;
+    // a first deploy: the distribution is new, with nothing cached
+    if (changed.length && distributionId && !before) await invalidate(distributionId, changed);
     console.log(`Done: https://${domain.domain}/ (distribution ${distributionId})`);
     // a phone without the developer switch (theme.js) takes up to an hour to see a region's new version:
     // one of these, opened on it, turns the switch on and updates that region now
