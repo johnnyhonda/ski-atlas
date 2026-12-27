@@ -255,26 +255,14 @@ function accountTrail(domain: DomainConfig) {
 // Route 53 zones, tagged in runAccess), so whatever a later release adds is counted too. Billing sorts costs
 // by a tag once it's activated, and a tag can be activated only after billing has seen it on a resource (up
 // to a day after it's first put on one), so until then the activation and the anomaly monitor wait for the
-// next `yarn access deploy`. The budget emails the owner's address, taken from the account's own budget
+// next `yarn access deploy`. The budgets email the owner's address, taken from the account's own budget
 // (account-monthly), so none is in the repo. Budgets without actions and anomaly detection are free.
 // Not counted: the domain's registration (Route 53 Domains, a yearly charge billing doesn't tag), and
 // CloudFront's flat-rate plan, which is $0.
 async function billing(domain: DomainConfig, tagKnown: boolean) {
-    const { accountId, costTag, budgetUsd } = domain.aws;
+    const { accountId, costTag, budgetLadderUsd } = domain.aws;
     const to = pulumi.secret(await accountBudgetEmails(accountId));
-    const notify = (notificationType: string, threshold: number) => ({
-        notificationType, threshold, thresholdType: "PERCENTAGE", comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
-    });
-    const budget = new aws.budgets.Budget("app-budget", {
-        accountId,
-        name: `${costTag.value}-monthly`,
-        budgetType: "COST",
-        timeUnit: "MONTHLY",
-        limitAmount: String(budgetUsd),
-        limitUnit: "USD",
-        costFilters: [{ name: "TagKeyValue", values: ["user:" + costTag.key + "$" + costTag.value] }],
-        notifications: [notify("ACTUAL", 80), notify("FORECASTED", 100)],
-    });
+    const budgets = BUDGET_LADDERS.map(ladder => budgetLadder(ladder, budgetLadderUsd, costTag, accountId, to));
     if (tagKnown) {
         new aws.costexplorer.CostAllocationTag("app-cost-tag", { tagKey: costTag.key, status: "Active" });
         // spend unusual for Ski Atlas: a daily email when the day's anomalies add up to $1 or more
@@ -291,7 +279,35 @@ async function billing(domain: DomainConfig, tagKnown: boolean) {
             thresholdExpression: { dimension: { key: "ANOMALY_TOTAL_IMPACT_ABSOLUTE", matchOptions: ["GREATER_THAN_OR_EQUAL"], values: ["1"] } },
         });
     }
-    return budget.name;
+    return pulumi.all(budgets.map(b => b.name));
+}
+
+// Two ladders of budget emails, a budget each (AWS's documentation gives a budget's limit as five
+// notifications in one place and ten in another, so one ladder a budget stays within either): one email
+// as the month's Ski Atlas spending passes each step, and one as the month's forecast does, which comes
+// earlier, while there's still time to act.
+const BUDGET_LADDERS = [
+    { id: "spent", type: "ACTUAL" },
+    { id: "forecast", type: "FORECASTED" },
+] as const;
+
+/** A budget emailing at every step of a ladder (US dollars, at most five steps), on Ski Atlas's tag only */
+function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], steps: number[], tag: { key: string; value: string },
+    accountId: string, to: pulumi.Output<string[]>) {
+    if (!steps.length || steps.length > 5) throw new Error(`aws.budgetLadderUsd: 1 to 5 steps, not ${steps.length}`);
+    return new aws.budgets.Budget(`app-budget-${ladder.id}`, {
+        accountId,
+        name: `${tag.value}-${ladder.id}`,
+        budgetType: "COST",
+        timeUnit: "MONTHLY",
+        limitAmount: String(Math.max(...steps)),
+        limitUnit: "USD",
+        costFilters: [{ name: "TagKeyValue", values: ["user:" + tag.key + "$" + tag.value] }],
+        notifications: steps.map(usd => ({
+            notificationType: ladder.type, threshold: usd, thresholdType: "ABSOLUTE_VALUE",
+            comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
+        })),
+    });
 }
 
 /** The email addresses the account's own budget (account-monthly) notifies, never printed */

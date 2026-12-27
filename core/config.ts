@@ -116,8 +116,9 @@ export interface DomainConfig {
     alarmTopic: string;
     /** The tag on every Ski Atlas resource, which billing sorts the account's costs by (README "Billing") */
     costTag: { key: string; value: string };
-    /** The Ski Atlas budget a month, in US dollars: an email at 80% spent and at 100% forecast */
-    budgetUsd: number;
+    /** Ski Atlas's monthly spending, in US dollars, at which the budgets email: as spending passes each
+     *  step, and as the month's forecast does (core/infra/access.ts budgetLadder; at most five) */
+    budgetLadderUsd: number[];
   };
   /** Who may release, and how (core/infra/access.ts, `yarn access deploy` on the owner's machine) */
   release: {

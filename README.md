@@ -137,9 +137,10 @@ but nothing in the repo or in GitHub gives them a way to publish.
 - **Ski Atlas's own bill** (`billing` in `core/infra/access.ts`; the account holds other sites too): every
   Ski Atlas resource carries the tag `app=skieratlas` (`aws.costTag`). The domain stack's AWS provider puts
   it on everything it makes, so whatever a later release adds is counted without anyone remembering to.
-  The access stack tags its own Ski Atlas resources and the two Route 53 zones. The budget
-  `skieratlas-monthly` (`aws.budgetUsd`, $5) emails at 80% spent and at 100% forecast, to the address the
-  account's own budget uses, so none is in the repo. Billing sorts costs by a tag only once it's activated,
+  The access stack tags its own Ski Atlas resources and the two Route 53 zones. Two budgets
+  email at each step of `aws.budgetLadderUsd` ($5, $10, $15, $20, $25 a month): `skieratlas-spent` as the
+  month's spending passes a step, `skieratlas-forecast` as its forecast does (earlier, while there's time
+  to act). They go to the address the account's own budget uses, so none is in the repo. Billing sorts costs by a tag only once it's activated,
   and a tag can be activated only after billing has seen it, up to a day after it first appears. Until
   then `yarn access deploy` says so; run it again a day later to activate the tag and start a cost anomaly
   monitor on it (a daily email when unusual spend adds up to $1). Both are free. Not counted: the domain
