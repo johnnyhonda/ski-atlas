@@ -229,7 +229,8 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 
 ## Cost
 
-- **Downloads and requests:** free. The buckets are AWS Open Data, and reads from Lambda are free.
+- **Downloads and requests:** free to us: the bucket owners pay requests and outbound transfer, and inbound
+  transfer to us-east-1 is $0.00/GB (Phase 0 results, "Reading the buckets costs us nothing").
 - **Compute:** the ECMWF ensemble measured at 6 ms a field (Phase 0 results): 14k–62k GB-s a month for it,
   against Lambda's free 400,000. GEFS still to measure; with it, expect well inside the free tier.
 - **ECR, if needed:** about $0.10 a month.
@@ -319,8 +320,22 @@ Extrapolated (cost is per field, not per point, so this holds for 74 points):
   fields and about 10.8 GB a day for the ECMWF ensemble.
 - **Lambda:** about 450–1,030 s a day including downloads, so 14k–31k GB-s a month at 1024 MB (28k–62k at
   2048 MB): 3–16% of the free 400k. A 00z run takes about 1.5–5 minutes, inside the 15-minute limit.
-- **Still to check from a real Lambda:** download speed from eu-central-1, and that reads from a bucket in
-  another region cost us nothing (the Open Data program pays egress for its buckets; confirm for this one).
+- **Still to check from a real Lambda:** download speed from eu-central-1.
+
+### Reading the buckets costs us nothing (confirmed 2026-12-27)
+
+- **None is Requester Pays.** `s3api get-bucket-request-payment` gives `BucketOwner` for `ecmwf-forecasts`
+  (eu-central-1), `noaa-gefs-pds` (us-east-1) and `openmeteo` (us-west-2). AWS: "In general, bucket owners
+  pay for all Amazon S3 storage and data transfer costs that are associated with their bucket"
+  ([Requester Pays](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html)).
+  That covers the GET requests too.
+- **Transfer between regions is charged on the sending side only.** AWS Price List API (`AWSDataTransfer`):
+  "EU (Germany) data transfer to US East (Northern Virginia)", InterRegion Outbound, $0.02/GB (charged in
+  Frankfurt, to the bucket owner); "US East (Northern Virginia) data transfer from EU (Germany)",
+  InterRegion Inbound, **$0.00/GB**; the same $0.00 from US West (Oregon).
+- **GEFS** is in us-east-1 with our Lambda: no transfer between regions at all.
+- **Design rule:** the ingest Lambda stays outside a VPC, as the API Lambda is. A NAT gateway would add
+  $0.045/GB of processing on our side.
 
 Next: GEFS from `noaa-gefs-pds` (same method; 31 members, public domain), then the deterministic ECMWF, GFS
 and GEM from the bucket.
