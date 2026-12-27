@@ -54,15 +54,15 @@
     "mime-types": "3.0.2"
   },
   "devDependencies": {
-    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/exec": "8.0.1",
     "@types/mime-types": "3.0.1",
-    "@types/node": "22.20.4",
-    "conventional-changelog-conventionalcommits": "9.3.1",
+    "@types/node": "26.6.12",
+    "conventional-changelog-conventionalcommits": "10.4.3",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "puppeteer-core": "^26.3.0",
-    "semantic-release": "25.0.9",
-    "tsx": "4.23.15",
+    "semantic-release": "26.0.3",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
