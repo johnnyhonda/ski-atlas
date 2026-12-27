@@ -50,6 +50,14 @@ export async function smoke(args: string[]) {
         await check("/", b => b.includes('class="sheet-foot"') ? null : "no version line");
     }
 
+    // the owner's usage page, and its data route turning away a made-up key (core/infra/admin.mjs)
+    await check("/admin/", b => b.includes("/api/admin/") ? null : "not the usage page");
+    {
+        const { status } = await get(`/api/admin/${"x".repeat(40)}`).catch(() => ({ status: 0 }));
+        if (status === 404) console.log("ok   /api/admin/ turns away a wrong key");
+        else { console.log(`FAIL /api/admin/ answered a wrong key with HTTP ${status}`); failures.push("/api/admin/ wrong key"); }
+    }
+
     for (const id of await listSites()) {
         const site = await loadSite(id);
         if (site.kind === "landing") await check(`/${site.atlas.id}/`, b => b.includes(site.atlas.name) ? null : `no "${site.atlas.name}"`);

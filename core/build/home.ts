@@ -12,6 +12,7 @@ import { type State, pathOf, placer, regionMarkers, usStates } from "./landing.t
 import { TAGLINE, esc, reliefSheetHtml, round } from "./sheet.ts";
 import { type HomeSite, coreDir, homeDir } from "./site.ts";
 import { STAR_BUTTON, STARRED_REDIRECT, favoritesHtml } from "./favorites.ts";
+import { adminHtml } from "./admin.ts";
 import { buildVersion } from "./version.ts";
 
 /** What a state links to, if it has an atlas */
@@ -85,6 +86,9 @@ export function buildHome(site: HomeSite) {
   fs.writeFileSync(path.join(site.outDir, "index.html"), homeHtml(site));
   fs.mkdirSync(path.join(site.outDir, "favorites"), { recursive: true });
   fs.writeFileSync(path.join(site.outDir, "favorites", "index.html"), favoritesHtml(site));
+  // the owner's usage page (admin.ts)
+  fs.mkdirSync(path.join(site.outDir, "admin"), { recursive: true });
+  fs.writeFileSync(path.join(site.outDir, "admin", "index.html"), adminHtml(site));
   // the page's first address
   fs.mkdirSync(path.join(site.outDir, "starred"), { recursive: true });
   fs.writeFileSync(path.join(site.outDir, "starred", "index.html"), STARRED_REDIRECT);

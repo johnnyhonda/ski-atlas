@@ -5,6 +5,7 @@
 //   yarn nightly [<region>]            run the nightly job now, for every region or one
 //   yarn logs [--follow]               the Lambda's logs
 //   yarn usage                         this month's use of the CloudFront plan's allowance (usage.ts)
+//   yarn admin-link [--rotate]         the address of the owner's usage page, with its key (--rotate: a new key)
 //   yarn kv-put <region> <bulk.json>   write entries to a region's store
 //   yarn teardown                      take the domain offline (buckets kept)
 //   yarn pulumi <args>                 the pinned Pulumi CLI
@@ -18,6 +19,8 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetParameterCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { randomBytes } from "node:crypto";
 import { buildLambda, buildSite } from "../build/build.ts";
 import { type Site, listRegions, listSites, loadAll, loadSite, sitePath } from "../build/site.ts";
 import { printBudget } from "./budget.ts";
@@ -140,10 +143,31 @@ async function teardown(args: string[]) {
     console.log("Torn down. `yarn deploy` brings it back.");
 }
 
+// The usage page's address with its key, for the owner's bookmark (core/build/admin.ts). --rotate puts a new
+// key in its place (the old address stops working within five minutes); the access stack made the first.
+async function adminLink(args: string[]) {
+    const { domain } = await loadAll();
+    const ssm = new SSMClient({});
+    const Name = domain.aws.adminKeyParam;
+    if (args.includes("--rotate")) {
+        await ssm.send(new PutParameterCommand({ Name, Value: randomBytes(32).toString("base64url"), Type: "SecureString", Overwrite: true }));
+        console.log("New key: the old address stops working within five minutes.");
+    }
+    let key: string | undefined;
+    try {
+        key = (await ssm.send(new GetParameterCommand({ Name, WithDecryption: true }))).Parameter?.Value;
+    } catch (e) {
+        if ((e as Error).name === "ParameterNotFound") throw new Error(`no key yet: yarn access deploy makes it (${Name})`);
+        throw e;
+    }
+    console.log(`https://${domain.domain}/admin/#${key}`);
+}
+
 const commands: Record<string, (args: string[]) => Promise<void>> = {
     preview, deploy, refresh: invokeJob("refresh"), nightly: invokeJob("nightly"), logs, "kv-put": kvPut, teardown,
     budget: () => printBudget(),
     usage: async () => printUsage((await loadAll()).domain),
+    "admin-link": adminLink,
     pulumi: args => runPulumi(args),
     assets: async args => (await import("./assets.ts")).runAssets(args),
     access: async args => (await import("./access.ts")).runAccess(args),

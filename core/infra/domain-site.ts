@@ -24,7 +24,7 @@
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { AtlasConfig, DomainConfig } from "../config.ts";
-import { MANAGED, privateBucket, viewerRequestCode } from "./common.ts";
+import { MANAGED, budgetName, budgetSteps, privateBucket, viewerRequestCode } from "./common.ts";
 import { zoneFor } from "./env.ts";
 import { PLAN, usageDashboard } from "./usage.ts";
 import { alarms } from "./alarms.ts";
@@ -134,6 +134,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
 
     // ---------- Lambda: every region's API, data files and nightly job ----------
     const fnName = domain.aws.functionName;
+    const MEMORY_MB = 1024;
     const role = new aws.iam.Role("lambda-role", {
         name: `${fnName}-lambda`,
         assumeRolePolicy: aws.iam.assumeRolePolicyForPrincipal({ Service: "lambda.amazonaws.com" }),
@@ -152,6 +153,11 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*", "public/*"] } } },
                 // a data file's remake runs separately, so the visitor gets the old copy without waiting
                 { Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${domain.aws.accountId}:function:${fnName}` },
+                // the owner's usage page (admin.mjs): its key, the metrics and alarms it shows (CloudWatch and
+                // CloudFront's listing take no narrower resource), and Ski Atlas's budget
+                { Effect: "Allow", Action: "ssm:GetParameter", Resource: `arn:aws:ssm:${domain.aws.region}:${domain.aws.accountId}:parameter${domain.aws.adminKeyParam}` },
+                { Effect: "Allow", Action: ["cloudwatch:GetMetricData", "cloudwatch:DescribeAlarms", "cloudwatch:ListMetrics", "cloudfront:ListDistributions"], Resource: "*" },
+                { Effect: "Allow", Action: "budgets:ViewBudget", Resource: `arn:aws:budgets::${domain.aws.accountId}:budget/${domain.aws.costTag.value}-*` },
             ],
         }),
     });
@@ -164,13 +170,20 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         handler: "index.handler",
         code: new pulumi.asset.FileArchive(lambdaDir),
         role: role.arn,
-        memorySize: 1024,
+        memorySize: MEMORY_MB,
         // a refresh of many files stops starting work a minute before this (lambda-handler.mjs)
         timeout: 900,
         // A ceiling on cost however many requests arrive. Past it CloudFront gets an error and the pages
         // fall back (the map to the USGS imagery under the photo, the forecasts to the sources themselves).
         reservedConcurrentExecutions: domain.aws.maxConcurrency,
-        environment: { variables: { DATA_BUCKET: data.bucket, SITE_HOST: canonical } },
+        environment: { variables: {
+            DATA_BUCKET: data.bucket, SITE_HOST: canonical,
+            // for the usage page (admin.mjs): its key's name, and the limits it measures against
+            ADMIN_KEY_PARAM: domain.aws.adminKeyParam, ACCOUNT_ID: domain.aws.accountId,
+            PLAN_REQUESTS: String(PLAN.requests), PLAN_GB: String(PLAN.gb), MEMORY_MB: String(MEMORY_MB),
+            MAX_CONCURRENCY: String(domain.aws.maxConcurrency), OPEN_METEO_PER_DAY: String(domain.freshness.openMeteoPerDay),
+            BUDGET_NAME: budgetName(domain.aws.costTag.value, "spent", budgetSteps(domain.aws.budgetLadder)[0]),
+        } },
         loggingConfig: { logFormat: "Text", logGroup: logGroup.name },
     });
     // Background runs (a data file's remake, the nightly job) aren't retried: a remake that failed is tried
@@ -257,6 +270,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
             { originId: "s3", domainName: site.bucketRegionalDomainName, originAccessControlId: s3Oac.id },
         ],
         orderedCacheBehaviors: [
+            // the visitor count and the owner's usage page (admin.mjs): never cached
+            route("/api/checkin/*", "lambda", undefined, MANAGED.cachingDisabled),
+            route("/api/admin/*", "lambda", undefined, MANAGED.cachingDisabled),
             route("/*/api/*", "lambda", viewerRequest.arn),
             route("/*/photo/*", "lambda"),
             route("/*/fc/*", "lambda"),
@@ -353,7 +369,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
 // A region route: GET and HEAD only (read-only, same-origin pages need no preflight, and every request
 // allowed is a cached one). Only what the cache key holds goes on to the origin (the query parameters
 // the API reads; no viewer headers or cookies), so nothing outside the key can change an answer.
-function route(pathPattern: string, targetOriginId: string, viewerRequestArn?: pulumi.Input<string>) {
+function route(pathPattern: string, targetOriginId: string, viewerRequestArn?: pulumi.Input<string>, cachePolicyId = MANAGED.cachingOptimized) {
     return {
         pathPattern,
         targetOriginId,
@@ -361,7 +377,7 @@ function route(pathPattern: string, targetOriginId: string, viewerRequestArn?: p
         allowedMethods: ["GET", "HEAD"],
         cachedMethods: ["GET", "HEAD"],
         compress: true,
-        cachePolicyId: MANAGED.cachingOptimized,
+        cachePolicyId,
         responseHeadersPolicyId: MANAGED.securityHeaders,
         functionAssociations: viewerRequestArn ? [{ eventType: "viewer-request", functionArn: viewerRequestArn }] : [],
     };

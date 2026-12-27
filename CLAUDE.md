@@ -61,6 +61,10 @@ page's quiet version line under the map (`core/build/version.ts`).
 - `core/build/sheet.ts` writes the head of every sheet, and whole pages for the US and a state
   (`core/web/sheet/page.html` + `sheet/relief.css`; the US adds `sheet/us.css` and `sheet/us.js`).
 - `core/web/css/sheet.css` styles all three levels; `core/web/css/home.css` adds a region's two-tile map.
+- Every page carries the visitor check-in (`core/web/src/checkin.js`, inlined after look.js): at most one
+  request a day per device, nothing about the visitor sent or kept (README "The usage page"). Keep it that
+  way: no cookies, identifiers, IPs or third-party analytics. `/admin/` (`core/build/admin.ts`) is the
+  owner's usage page, its data behind the key in SSM (`yarn admin-link`); it isn't linked from any page.
 - The US sheet adds a star button beside the light / dark switch: it opens `/favorites/` (`core/build/favorites.ts`,
   `sheet/favorites.js`): the Snowfall cards of every point starred on any region's Snowfall page. Each region's
   build emits `cards.js` (`core/web/src/entries/cards.js`), which draws its cards with its own forecast

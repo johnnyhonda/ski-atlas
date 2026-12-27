@@ -77,6 +77,7 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 | `yarn test` / `yarn test:e2e` / `yarn typecheck` | unit tests; browser screenshots; types |
 | `yarn budget` | the most the site can ask of each public source per day |
 | `yarn usage` | this month's use of the CloudFront plan's allowance so far, and where the month is heading (charts: the `skieratlas-usage` CloudWatch dashboard) |
+| `yarn admin-link [--rotate]` | the address of the owner's usage page (`/admin/`), with its key; `--rotate` makes a new key |
 | `yarn release [--dry-run] [v1.2.3]` | start a release on GitHub and follow it; a tag redeploys that release (see Releasing) |
 | `yarn smoke [--version v1.2.3]` | check the live site (a release runs it before tagging) |
 | `yarn preview [<site>\|all]` | build, then Pulumi preview of the domain stack (read-only), then the budget |
@@ -219,7 +220,28 @@ Premium Origin Shield and origin failover.
 them), the share of the allowance, and where the month is heading at the last week's pace. The
 `skieratlas-usage` CloudWatch dashboard (`core/infra/usage.ts`, in the stack) charts requests and data per
 day against the allowance's daily share, running totals, error rates, the firewall and the Lambda. Both
-read CloudFront's free metrics and need the owner's AWS login: nothing about usage is served on the site.
+read CloudFront's free metrics and need the owner's AWS login.
+
+**The usage page** (`/admin/`, for the owner, no AWS login) shows unique visitors and every limit the site
+measures against: the plan's requests and data this month and where they're heading, the Lambda's free
+tier (invocations, GB-seconds) and its concurrency cap, Open-Meteo's calls today against the site's cap and
+the free 10,000, CloudWatch's free alarms and custom metrics (and each alarm's state), and the month's Ski
+Atlas spending from the budget. The page holds nothing; its data comes from `/api/admin/<key>`
+(`core/infra/admin.mjs`), and the key sits in the address's `#fragment`, which browsers don't send on.
+The key is a random 256-bit string in SSM (`aws.adminKeyParam`, made once by `yarn access deploy`, never in
+the repo); `yarn admin-link` prints the address to bookmark, `yarn admin-link --rotate` replaces the key (the
+old address stops working within five minutes). A wrong key gets a 404. Each view reads about 15
+CloudWatch metrics ($0.01 per 1,000) and nothing runs while nobody looks.
+
+**Visitors are counted without knowing who they are.** Each page carries a check-in
+(`core/web/src/checkin.js`, inlined with the theme script, so no extra file): a device's first visit of
+the UTC day sends `/api/checkin/d`, with `w` added if it's also its first of the week (from Monday) and `m`
+of the month, decided from its own localStorage (`sa.seen`). No cookie, no identifier; the Lambda keeps
+nothing but three CloudWatch metrics (`SkierAtlas/Visitors` Daily, Weekly, Monthly), whose sums are the unique
+devices per day, week and month. At most one request per device per day against the plan. Not counted:
+devices without JavaScript or storage. Counted again: a cleared storage, each private window. Both routes
+(`/api/checkin/*`, `/api/admin/*`) are never cached (AWS's managed CachingDisabled policy, allowed on the
+plan).
 
 **Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
 costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):

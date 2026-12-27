@@ -82,6 +82,8 @@ export default defineDomain({
     // zones are $1 a month of it)
     costTag: { key: "app", value: "skieratlas" },
     budgetLadder: { stepUsd: 5, upToUsd: 100 },
+    // the key to the owner's usage page (skieratlas.com/admin/): made by `yarn access deploy`, never in the repo
+    adminKeyParam: "/skieratlas/admin-key",
   },
   // Releases: the owner presses Run on .github/workflows/release.yml (or `yarn release`); only that
   // workflow, run from main in the production environment, can get AWS and Pulumi credentials, and only

@@ -9,7 +9,7 @@
 //   yarn setup-region <atlas>/<id> [--force]   a region's data tools in order (core/build/setup.ts)
 //   yarn release [--dry-run] [v1.2.3]   start a release on GitHub and follow it (core/infra/release.ts)
 //   yarn smoke [--version v1.2.3]  check the live site (core/infra/smoke.ts); a release runs it before tagging
-//   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|usage|pulumi|assets|access   AWS (core/infra/deploy.ts)
+//   yarn preview|deploy|refresh|nightly|logs|kv-put|teardown|budget|usage|admin-link|pulumi|assets|access   AWS (core/infra/deploy.ts)
 // Releases run on GitHub (.github/workflows/release.yml), started by the owner; `yarn deploy` on the owner's
 // machine (AWS profile from domain.config.ts, Pulumi token from .env) stays for emergencies (env.ts).
 import { buildSite } from "../build/build.ts";
@@ -19,7 +19,7 @@ import { runTool } from "../build/tools.ts";
 import { serve } from "./dev.ts";
 import { newRegion } from "./scaffold.ts";
 
-const INFRA = ["preview", "deploy", "refresh", "nightly", "logs", "kv-put", "teardown", "budget", "usage", "pulumi", "assets", "access"];
+const INFRA = ["preview", "deploy", "refresh", "nightly", "logs", "kv-put", "teardown", "budget", "usage", "admin-link", "pulumi", "assets", "access"];
 
 const portOf = (args: string[]) => {
     const i = args.indexOf("--port");

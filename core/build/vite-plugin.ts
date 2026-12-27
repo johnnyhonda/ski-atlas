@@ -56,9 +56,11 @@ export function themeScript(site: RegionSite, minify: boolean) {
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
 }
 
-/** look.js for a domain: the theme, with its cookie on that domain (shared by every site on it) */
+/** look.js for a domain: the theme, with its cookie on that domain (shared by every site on it), and the
+ *  visitor count's daily check-in (checkin.js), which every page carries the same way */
 export function lookScript(domain: string, minify: boolean) {
-  const src = fs.readFileSync(path.join(coreDir, "web", "src", "look.js"), "utf8").replaceAll("__COOKIE_DOMAIN__", domain);
+  const src = ["look.js", "checkin.js"].map(f => fs.readFileSync(path.join(coreDir, "web", "src", f), "utf8")).join("\n")
+    .replaceAll("__COOKIE_DOMAIN__", domain);
   return minify ? transformSync(src, { minify: true, target: "es2020" }).code.trim() : src;
 }
 

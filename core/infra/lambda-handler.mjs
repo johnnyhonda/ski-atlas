@@ -9,6 +9,8 @@
 //     (asynchronously) when a visitor got an expired copy; `yarn refresh [<region> [<file>]]` sends it too
 //     (no name: every expired file of the region or of all regions).
 //   - EventBridge sends { job: "nightly" } once a day (`yarn nightly [<region>]` the same).
+//   - CloudFront also sends /api/checkin/* (a device's first visit of the day) and /api/admin/* (the owner's
+//     usage page), never cached: core/infra/admin.mjs.
 // The data bucket (DATA_BUCKET) holds every region, under its path:
 //   kv/<atlas>/<region>/<key>       the region's store, its record (scorecard history, corrections)
 //   cache/<atlas>/<region>/<key>    working copies its files' makers can remake (old versions kept a day),
@@ -23,6 +25,7 @@ import { readFile } from 'node:fs/promises';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { withStaleIfError } from './stale-if-error.mjs';
+import { adminRequest, countVisit } from './admin.mjs';
 
 const s3 = new S3Client({});
 const lambda = new LambdaClient({});
@@ -99,6 +102,15 @@ const budget = {
     }
   },
 };
+
+// The last two weeks' counts, for the usage page: [{ day, calls }]
+async function openMeteoSpent() {
+  const days = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10)).reverse();
+  return Promise.all(days.map(async day => {
+    const o = await getObject(`cache/_domain/open-meteo/${day}`);
+    return { day, calls: o ? JSON.parse(await o.Body.transformToString()).calls : 0 };
+  }));
+}
 
 // one for the whole domain: points of different regions ask some of the same things (an NWS office's
 // discussion, an avalanche center's map)
@@ -202,6 +214,12 @@ export const handler = async (event, context) => {
   // Function URL request (payload 2.0), forwarded by CloudFront (GET, HEAD and OPTIONS only)
   let raw = event.rawPath || '/';
   if (!CANONICAL_PATH.test(raw) || /\/\.{1,2}(\/|$)/.test(raw)) return notFound;
+  // the visitor count and the owner's usage page (admin.mjs), on routes CloudFront never caches
+  const visit = raw.match(/^\/api\/checkin\/(d|dw|dm|dwm)$/);
+  if (visit) return countVisit(visit[1]);
+  const admin = raw.match(/^\/api\/admin\/([A-Za-z0-9_-]{32,128})$/);
+  if (admin) return adminRequest(admin[1], { openMeteoSpent });
+  if (raw.startsWith('/api/')) return { ...notFound, headers: { ...notFound.headers, 'cache-control': 'no-store' } };
   // an /api query, folded into the path by CloudFront's viewer-request function (core/infra/viewer-request.js)
   let query = event.rawQueryString || '';
   const folded = raw.match(/^(.*\/api\/.*)\/_q((?:[0-9a-f]{2})+)$/);

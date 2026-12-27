@@ -119,6 +119,8 @@ export interface DomainConfig {
     /** The budgets' emails: one at every stepUsd of Ski Atlas's monthly spending up to upToUsd, and one as
      *  the month's forecast passes each (core/infra/access.ts budgetLadder) */
     budgetLadder: { stepUsd: number; upToUsd: number };
+    /** The SSM parameter holding the owner's usage page key (made by the access stack; `yarn admin-link`) */
+    adminKeyParam: string;
   };
   /** Who may release, and how (core/infra/access.ts, `yarn access deploy` on the owner's machine) */
   release: {

@@ -171,6 +171,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@aws-sdk/client-ssm@npm:3.1144.0":
+  version: 3.1144.0
+  resolution: "@aws-sdk/client-ssm@npm:3.1144.0"
+  dependencies:
+    "@aws-sdk/core": "npm:^3.978.1"
+    "@aws-sdk/credential-provider-node": "npm:^3.972.84"
+    "@aws-sdk/types": "npm:^3.974.6"
+    "@smithy/core": "npm:^3.35.0"
+    "@smithy/fetch-http-handler": "npm:^5.8.0"
+    "@smithy/node-http-handler": "npm:^4.12.1"
+    "@smithy/types": "npm:^4.19.0"
+    tslib: "npm:^2.6.2"
+  checksum: 10c0/4e72434de9eed1e7e3d04212674ff1091465514de7bdb73a4eac51e3a8c668307e5dd9bac1a7079f0f16f62931932ec3e8d3139b098a9f891b63efd7a828df60
+  languageName: node
+  linkType: hard
+
 "@aws-sdk/core@npm:^3.978.1, @aws-sdk/core@npm:^3.982.2":
   version: 3.982.2
   resolution: "@aws-sdk/core@npm:3.982.2"
@@ -5584,6 +5600,7 @@ __metadata:
     "@aws-sdk/client-lambda": "npm:3.1144.0"
     "@aws-sdk/client-route-53": "npm:3.1144.0"
     "@aws-sdk/client-s3": "npm:3.1144.0"
+    "@aws-sdk/client-ssm": "npm:3.1144.0"
     "@pulumi/aws": "npm:7.48.0"
     "@pulumi/github": "npm:6.15.2"
     "@pulumi/pulumi": "npm:3.281.0"

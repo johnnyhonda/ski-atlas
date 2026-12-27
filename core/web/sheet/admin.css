@@ -1,0 +1,31 @@
+/* The owner's usage page (core/build/admin.ts, admin.js) */
+.admin .page-main { max-width: 880px; }
+.adm-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4); box-shadow: var(--card-shine); }
+.adm-card h2 { margin: 0 0 var(--sp-3); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; letter-spacing: -0.01em; }
+.adm-card .note { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; }
+.adm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.adm-stat b { display: block; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.adm-stat span { font-size: var(--fs-xs); color: var(--muted); }
+.adm-meter { margin: var(--sp-3) 0; }
+.adm-meter .row { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); margin-bottom: 4px; }
+.adm-meter .row em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.adm-meter .bar { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+.adm-meter .bar i { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-pill); background: var(--ok); }
+.adm-meter .bar s { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .45; }
+.adm-meter.warn .bar i { background: var(--warn); }
+.adm-meter.over .bar i { background: var(--danger); }
+.adm-chart { display: block; width: 100%; height: 110px; }
+.adm-chart rect { fill: var(--accent); }
+.adm-axis { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
+.adm-chart .zero { fill: var(--line); }
+.adm-chart-title { font-size: var(--fs-sm); margin: var(--sp-3) 0 var(--sp-1); }
+.adm-list { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); }
+.adm-list li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 6px 0; border-top: 1px solid var(--line); }
+.adm-list li:first-child { border-top: 0; }
+.adm-list .state { font-weight: 700; }
+.adm-list .state.OK { color: var(--ok); }
+.adm-list .state.ALARM { color: var(--danger); }
+.adm-list .state.INSUFFICIENT_DATA { color: var(--muted); }
+.adm-key { display: grid; gap: var(--sp-2); }
+.adm-key input { font: inherit; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
+.adm-key button { justify-self: start; }

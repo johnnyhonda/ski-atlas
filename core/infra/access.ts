@@ -3,6 +3,7 @@
 //   - the private, versioned bucket of image originals (assets.json, core/infra/assets.ts)
 //   - the account's audit trail and its two security alarms (accountTrail, below)
 //   - Ski Atlas's own budget and cost anomaly monitor, by its cost tag (billing, below)
+//   - the key to the owner's usage page (/admin/), in SSM
 //   - the IAM role a release assumes, trusted only for GitHub's OIDC token from this repository (by its
 //     numeric ids) in the production environment
 //   - Pulumi Cloud's trust of the same token, for a short-lived personal access token (no stored token)
@@ -13,6 +14,7 @@
 // Only people with write access can run a workflow by hand, and the owner is the only one: everyone else
 // works from a fork, whose runs get no credentials.
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { BudgetsClient, DescribeNotificationsForBudgetCommand, DescribeSubscribersForNotificationCommand } from "@aws-sdk/client-budgets";
 import { CostExplorerClient, ListCostAllocationTagsCommand } from "@aws-sdk/client-cost-explorer";
 import { ChangeTagsForResourceCommand, Route53Client } from "@aws-sdk/client-route-53";
@@ -22,7 +24,7 @@ import * as pulumi from "@pulumi/pulumi";
 import * as pulumiservice from "@pulumi/pulumiservice";
 import type { DomainConfig } from "../config.ts";
 import { loadAll } from "../build/site.ts";
-import { privateBucket } from "./common.ts";
+import { budgetName, budgetSteps, privateBucket } from "./common.ts";
 import { selectStack, streamOutput } from "./pulumi.ts";
 
 const GITHUB_OIDC = "token.actions.githubusercontent.com";
@@ -174,6 +176,17 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
         const trail = accountTrail(domain);
         const budget = await billing(domain, tagKnown);
 
+        // The key to the owner's usage page (core/infra/admin.mjs): made once, at random, and changed only by
+        // `yarn admin-link --rotate`, so Pulumi leaves its value alone. SSM's standard parameters are free,
+        // and SecureString uses AWS's own key for SSM (free). The Lambda reads it; nobody else can.
+        new aws.ssm.Parameter("admin-key", {
+            name: a.adminKeyParam,
+            description: "The key to the Ski Atlas usage page: yarn admin-link prints its address",
+            type: "SecureString",
+            value: pulumi.secret(randomBytes(32).toString("base64url")),
+            tags,
+        }, { ignoreChanges: ["value"] });
+
         return { roleArn: role.arn, assetsBucket: assets.bucket, trail, budget };
     };
 }
@@ -292,20 +305,15 @@ const BUDGET_LADDERS = [
     { id: "spent", type: "ACTUAL" },
     { id: "forecast", type: "FORECASTED" },
 ] as const;
-const STEPS_PER_BUDGET = 5;
 
 /** The budgets of one ladder: an email at every stepUsd up to upToUsd, on Ski Atlas's tag only */
-function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], { stepUsd, upToUsd }: { stepUsd: number; upToUsd: number },
+function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], rungs: { stepUsd: number; upToUsd: number },
     tag: { key: string; value: string }, accountId: string, to: pulumi.Output<string[]>) {
-    if (!(stepUsd > 0) || upToUsd < stepUsd) throw new Error("aws.budgetLadder: stepUsd above 0, upToUsd at least stepUsd");
-    const steps = Array.from({ length: Math.floor(upToUsd / stepUsd) }, (_, i) => (i + 1) * stepUsd);
-    const budgets: aws.budgets.Budget[] = [];
-    for (let i = 0; i < steps.length; i += STEPS_PER_BUDGET) {
-        const part = steps.slice(i, i + STEPS_PER_BUDGET);
-        const range = `${part[0]}-${part[part.length - 1]}`;
-        budgets.push(new aws.budgets.Budget(`app-budget-${ladder.id}-${range}`, {
+    return budgetSteps(rungs).map(part => {
+        const name = budgetName(tag.value, ladder.id, part);
+        return new aws.budgets.Budget(`app-budget-${name.slice(tag.value.length + 1)}`, {
             accountId,
-            name: `${tag.value}-${ladder.id}-${range}`,
+            name,
             budgetType: "COST",
             timeUnit: "MONTHLY",
             limitAmount: String(part[part.length - 1]),
@@ -315,9 +323,8 @@ function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], { stepUsd, upToUs
                 notificationType: ladder.type, threshold: usd, thresholdType: "ABSOLUTE_VALUE",
                 comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
             })),
-        }));
-    }
-    return budgets;
+        });
+    });
 }
 
 /** The email addresses the account's own budget (account-monthly) notifies, never printed */
