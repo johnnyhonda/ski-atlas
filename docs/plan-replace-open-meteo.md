@@ -19,6 +19,12 @@ Anything built from this plan has to meet all three. Each has a test that proves
    temperature bias) has its own switch, can go back to Open-Meteo with a config change, and falls back
    to Open-Meteo automatically when a run is missing. Removing the module returns the site to exactly
    what it is today. *Proof:* the switch (Design, 3) with tests for each setting.
+4. **Ski Atlas builds, deploys and runs without the new repo** (owner, 2026-12-27). `ski-atlas-opendata` is
+   private and is never a build, test or deploy dependency of Ski Atlas: no package, submodule, import or
+   CI step from it. Ski Atlas reads its S3 files only when a part's switch is not `"open-meteo"`, and with
+   every switch at `"open-meteo"` (the default) Ski Atlas is exactly what it is today. *Proof:* CI builds
+   and tests Ski Atlas without access to the private repo; with a switch on, deleting the files falls
+   back to Open-Meteo.
 
 ## Why
 
@@ -171,8 +177,8 @@ for the temperature bias has no gaps.
 All Open-Meteo forecast data reaches the server through one place: the cached `source(...)` →
 `upstream(url)` calls in `core/server/index.js`. The swap goes there.
 
-- **A separate repo, `ski-atlas-opendata`** (owner's call, 2026-12-27, to keep Ski Atlas from becoming a
-  monolith): the ingest, its Lambda and its Python dependencies. It writes files in the shape of
+- **A separate private repo, `johnnyhonda/ski-atlas-opendata`** (owner's call, 2026-12-27, to keep Ski
+  Atlas from becoming a monolith): the ingest, its Lambda and its Python dependencies. It writes files in the shape of
   Open-Meteo's API responses to S3; that is the whole contract.
 - **In Ski Atlas, only a thin reader** that fetches those files where it would call the API, so blending,
   calibration and the pages don't know the difference.

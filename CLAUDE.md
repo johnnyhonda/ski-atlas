@@ -52,6 +52,10 @@ before changing anything structural.
   distribution fails the deploy. Its allowance (1M requests, 100 GB a month) is counted in requests first:
   a page change that adds files or requests per visit needs a reason (README "Requests are the plan's
   tight limit"). `yarn usage` shows the month so far.
+- **Ski Atlas never depends on `ski-atlas-opendata`** (the private repo that may replace Open-Meteo calls;
+  `docs/plan-replace-open-meteo.md`): no package, submodule, import or CI step from it. Ski Atlas only
+  reads the files it writes to S3, behind a per-model switch that defaults to Open-Meteo and falls back to
+  it, so Ski Atlas builds, deploys and runs the same without it.
 - Don't delete files or stop processes you didn't start without asking.
 
 ## Page structure
