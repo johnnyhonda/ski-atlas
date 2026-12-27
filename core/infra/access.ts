@@ -260,9 +260,9 @@ function accountTrail(domain: DomainConfig) {
 // Not counted: the domain's registration (Route 53 Domains, a yearly charge billing doesn't tag), and
 // CloudFront's flat-rate plan, which is $0.
 async function billing(domain: DomainConfig, tagKnown: boolean) {
-    const { accountId, costTag, budgetLadderUsd } = domain.aws;
+    const { accountId, costTag, budgetLadder: rungs } = domain.aws;
     const to = pulumi.secret(await accountBudgetEmails(accountId));
-    const budgets = BUDGET_LADDERS.map(ladder => budgetLadder(ladder, budgetLadderUsd, costTag, accountId, to));
+    const budgets = BUDGET_LADDERS.flatMap(ladder => budgetLadder(ladder, rungs, costTag, accountId, to));
     if (tagKnown) {
         new aws.costexplorer.CostAllocationTag("app-cost-tag", { tagKey: costTag.key, status: "Active" });
         // spend unusual for Ski Atlas: a daily email when the day's anomalies add up to $1 or more
@@ -282,32 +282,42 @@ async function billing(domain: DomainConfig, tagKnown: boolean) {
     return pulumi.all(budgets.map(b => b.name));
 }
 
-// Two ladders of budget emails, a budget each (AWS's documentation gives a budget's limit as five
-// notifications in one place and ten in another, so one ladder a budget stays within either): one email
-// as the month's Ski Atlas spending passes each step, and one as the month's forecast does, which comes
-// earlier, while there's still time to act.
+// Two ladders of budget emails, every step from the first to the top (aws.budgetLadder): one email as the
+// month's Ski Atlas spending passes each step, and one as the month's forecast does, which comes earlier,
+// while there's still time to act. Each email goes once a month, when its step is passed. A budget holds
+// five steps here (AWS's documentation gives its limit as five notifications in one place and ten in
+// another), so a ladder is as many budgets as it needs, named by their range (skieratlas-spent-5-25).
+// Budgets without actions are free.
 const BUDGET_LADDERS = [
     { id: "spent", type: "ACTUAL" },
     { id: "forecast", type: "FORECASTED" },
 ] as const;
+const STEPS_PER_BUDGET = 5;
 
-/** A budget emailing at every step of a ladder (US dollars, at most five steps), on Ski Atlas's tag only */
-function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], steps: number[], tag: { key: string; value: string },
-    accountId: string, to: pulumi.Output<string[]>) {
-    if (!steps.length || steps.length > 5) throw new Error(`aws.budgetLadderUsd: 1 to 5 steps, not ${steps.length}`);
-    return new aws.budgets.Budget(`app-budget-${ladder.id}`, {
-        accountId,
-        name: `${tag.value}-${ladder.id}`,
-        budgetType: "COST",
-        timeUnit: "MONTHLY",
-        limitAmount: String(Math.max(...steps)),
-        limitUnit: "USD",
-        costFilters: [{ name: "TagKeyValue", values: ["user:" + tag.key + "$" + tag.value] }],
-        notifications: steps.map(usd => ({
-            notificationType: ladder.type, threshold: usd, thresholdType: "ABSOLUTE_VALUE",
-            comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
-        })),
-    });
+/** The budgets of one ladder: an email at every stepUsd up to upToUsd, on Ski Atlas's tag only */
+function budgetLadder(ladder: (typeof BUDGET_LADDERS)[number], { stepUsd, upToUsd }: { stepUsd: number; upToUsd: number },
+    tag: { key: string; value: string }, accountId: string, to: pulumi.Output<string[]>) {
+    if (!(stepUsd > 0) || upToUsd < stepUsd) throw new Error("aws.budgetLadder: stepUsd above 0, upToUsd at least stepUsd");
+    const steps = Array.from({ length: Math.floor(upToUsd / stepUsd) }, (_, i) => (i + 1) * stepUsd);
+    const budgets: aws.budgets.Budget[] = [];
+    for (let i = 0; i < steps.length; i += STEPS_PER_BUDGET) {
+        const part = steps.slice(i, i + STEPS_PER_BUDGET);
+        const range = `${part[0]}-${part[part.length - 1]}`;
+        budgets.push(new aws.budgets.Budget(`app-budget-${ladder.id}-${range}`, {
+            accountId,
+            name: `${tag.value}-${ladder.id}-${range}`,
+            budgetType: "COST",
+            timeUnit: "MONTHLY",
+            limitAmount: String(part[part.length - 1]),
+            limitUnit: "USD",
+            costFilters: [{ name: "TagKeyValue", values: ["user:" + tag.key + "$" + tag.value] }],
+            notifications: part.map(usd => ({
+                notificationType: ladder.type, threshold: usd, thresholdType: "ABSOLUTE_VALUE",
+                comparisonOperator: "GREATER_THAN", subscriberEmailAddresses: to,
+            })),
+        }));
+    }
+    return budgets;
 }
 
 /** The email addresses the account's own budget (account-monthly) notifies, never printed */

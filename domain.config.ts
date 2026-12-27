@@ -81,7 +81,7 @@ export default defineDomain({
     // account; the budgets email as the month's spending, and its forecast, pass each step (Route 53's two
     // zones are $1 a month of it)
     costTag: { key: "app", value: "skieratlas" },
-    budgetLadderUsd: [5, 10, 15, 20, 25],
+    budgetLadder: { stepUsd: 5, upToUsd: 100 },
   },
   // Releases: the owner presses Run on .github/workflows/release.yml (or `yarn release`); only that
   // workflow, run from main in the production environment, can get AWS and Pulumi credentials, and only
