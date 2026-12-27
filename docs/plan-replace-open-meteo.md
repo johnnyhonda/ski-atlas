@@ -1,6 +1,7 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 0 (the trial) under way since 2026-12-27: NBM and the ECMWF ensemble identical to the API.** Nothing in the live site has changed. The trial runs
+Status: **Phase 0 (the trial) under way since 2026-12-27: NBM, ECMWF, GFS, GEM and the ECMWF ensemble
+identical to the API; GEFS in progress.** Nothing in the live site has changed. The trial runs
 on the owner's machine; its results go in "Phase 0 results" below.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -337,8 +338,42 @@ Extrapolated (cost is per field, not per point, so this holds for 74 points):
 - **Design rule:** the ingest Lambda stays outside a VPC, as the API Lambda is. A NAT gateway would add
   $0.045/GB of processing on our side.
 
-Next: GEFS from `noaa-gefs-pds` (same method; 31 members, public domain), then the deterministic ECMWF, GFS
-and GEM from the bucket.
+### ECMWF, GFS and GEM from the bucket: identical (2026-12-27)
+
+`ski-atlas-opendata/trial/det_parity.py`, the same 3 points, all 12 of Ski Atlas's hourly variables, Ski
+Atlas's exact global-models request (the three models together, the point's elevation, 16 days + 1 past
+day, local time). Two snapshots a minute apart, the bucket unchanged during each: **every value identical**,
+71,352 per snapshot (216 point × model × variable × unit combinations), compared as the API's JSON writes them.
+
+| Model | Hours | Result |
+|---|---|---|
+| `ecmwf_ifs025` | 378 | 11 variables identical; freezing level is null from the API too |
+| `gfs_global` | 408 | all 12 identical |
+| `gem_seamless` | 258 | 11 variables identical; freezing level is null from the API too |
+
+What the match depends on:
+- **GFS:** the 0.13° surface model, with the 0.25° model filling what it lacks (700 hPa, freezing level,
+  gusts); both hourly, joined before wind is derived. No seam at day 5 in the merged series.
+- **GEM:** a ranked list, HRDPS continental → RDPS 10 km → GDPS 15 km → GDPS 15 km upper levels (3-hourly).
+  Each is derived on its own, then the highest available wins; where a lower one takes over, the last 3 hours
+  of the higher one are blended toward it (¾, ½, ¼). HRDPS doesn't reach Steamboat or Alta (just outside its
+  southern edge), so GEM starts with RDPS there; Jackson gets HRDPS.
+- **3-hourly to hourly** (ECMWF, GDPS upper levels): Hermite with Open-Meteo's edge rules, rounded to each
+  file's scale and bounded for humidity, cloud and wind; exact steps pass through unchanged. Precipitation:
+  the next 3-hour amount × 1/3. GDPS 700 hPa direction: linear in degrees.
+- **Derived:** wind speed √(u²+v²) from the interpolated components; direction with Open-Meteo's fast atan2
+  in Float32; apparent temperature from the corrected temperature; temperature corrected by 0.0065 °C/m from
+  each model's own cell.
+- **Units** in Float32 (mph ×2.237, feet ×3.280839895), formatted as the API writes them.
+
+**Not yet built: ECMWF's solar-aware interpolation of 3-hourly radiation.** It only changes apparent
+temperature in hours above 550 W/m². The highest ECMWF hour in this window was 533 W/m² (Alta, Jan 9), so it
+didn't show; from spring on it will. It must be built and pass before ECMWF switches over.
+
+Reads: 90–112 chunks, about 140–176 KB and 6–8 s per point (16 parallel reads, home connection).
+
+Next: GEFS from `noaa-gefs-pds` (in progress: waiting for Open-Meteo to merge a run so both sides compare the
+same run).
 
 ## Open decisions
 
