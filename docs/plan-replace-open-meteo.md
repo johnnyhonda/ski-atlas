@@ -1,7 +1,24 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **proposed, not started** (written 2026-12-27). Nothing here is built. If we go ahead, start with
-Phase 0 (the trial) and update this file as decisions are made.
+Status: **Phase 0 (the trial) started 2026-12-27.** Nothing in the live site has changed. The trial runs
+on the owner's machine; its results go in "Phase 0 results" below.
+
+## Requirements (set by the owner, 2026-12-27)
+
+Anything built from this plan has to meet all three. Each has a test that proves it before a part ships.
+
+1. **Same scale and cost model as the rest of the site.** Data on request, nothing on a timer; one ingest
+   per model run shared by every point; free reads from AWS Open Data; inside Lambda's free tier. While
+   everything is switched to Open-Meteo, the new resources aren't deployed and cost nothing.
+   *Proof:* measured GB-s per run in Phase 0, then an alarm under the free tier and a line on the usage
+   page.
+2. **The data replicates what we use from Open-Meteo exactly.** Same model run, same point: the same
+   numbers the API returns, at the precision it returns them. *Proof:* the parity test (Design, 5). Any
+   gap is shown to the owner, who decides; nothing switches on a "close enough" judged by us.
+3. **Modular, and able to live alongside Open-Meteo.** Every part (each model, the ensembles, the
+   temperature bias) has its own switch, can go back to Open-Meteo with a config change, and falls back
+   to Open-Meteo automatically when a run is missing. Removing the module returns the site to exactly
+   what it is today. *Proof:* the switch (Design, 3) with tests for each setting.
 
 ## Why
 
@@ -150,9 +167,28 @@ background under the existing lock. Visitors meanwhile get the last copy, as now
 serves all 74 points. With nobody looking, nothing runs. The nightly rule can start one too, so the record
 for the temperature bias has no gaps.
 
-### 3. An adapter in the forecast code
-It returns the same shape Open-Meteo's responses have, so blending, calibration and the pages barely change.
-`forecast-data.js` keeps its interface.
+### 3. A module behind a switch
+All Open-Meteo forecast data reaches the server through one place: the cached `source(...)` →
+`upstream(url)` calls in `core/server/index.js`. The swap goes there.
+
+- **A separate repo, `ski-atlas-opendata`** (owner's call, 2026-12-27, to keep Ski Atlas from becoming a
+  monolith): the ingest, its Lambda and its Python dependencies. It writes files in the shape of
+  Open-Meteo's API responses to S3; that is the whole contract.
+- **In Ski Atlas, only a thin reader** that fetches those files where it would call the API, so blending,
+  calibration and the pages don't know the difference.
+- **A switch per part in `domain.config.ts`:**
+
+  ```ts
+  forecastSource: { nbm: "open-meteo", ecmwf: "open-meteo", gfs: "open-meteo", gem: "open-meteo",
+                    ensembles: "open-meteo", tempBias: "open-meteo" }
+  // each: "open-meteo" | "compare" | "open-data"
+  ```
+
+  - `"open-meteo"`: today's behavior. When every part is set to it, the ingest isn't deployed.
+  - `"compare"`: serve Open-Meteo's data; also build ours and run the parity test on live runs.
+  - `"open-data"`: serve ours, and fall back to Open-Meteo automatically if a run is missing.
+- **Easy to undo.** Any part goes back with a config change and a release; deleting the module returns
+  the site to what it is today.
 
 ### 4. Reproducing Open-Meteo's processing
 **This is the hard part.** The calibrations were fitted on API output, so the new inputs have to match it:
@@ -166,9 +202,24 @@ It returns the same shape Open-Meteo's responses have, so blending, calibration 
 
 If any of this can't be matched, the affected calibrations need refitting on the new inputs.
 
-### 5. Shadow mode before each switch
-For a while both paths run. The nightly job compares them, and the site keeps using the API until they
-agree. The scorecard is the final check.
+Open-Meteo's processing code is open source under AGPL-3.0; this repo is MIT. We use their code as the
+reference for *what* each step does and write our own, with the parity test as the proof, rather than
+copying their code in (AGPL code would bring obligations an MIT repo doesn't have). This is a reading of
+the licenses, not legal advice.
+
+### 5. The parity test, then shadow mode
+Open-Meteo builds from the same inputs we'd read: the regular models are the values in its own bucket,
+and the ensembles come from the same ECMWF and NOAA files. So "exact" is testable:
+
+- **The rule:** for the same model run, point, hour, variable and member, our value equals the API's
+  value as the API returns it. For ensembles from raw GRIB, Open-Meteo rounds values when it stores them;
+  we apply the same rounding before comparing.
+- **The report:** a script compares every point, hour, variable and member of a run with the API and lists
+  every mismatch with its size. Then it runs the whole forecast both ways and compares the outputs
+  (snowfall totals, the likely range, the day 5+ average).
+- **The gate:** a part switches only when its report shows no mismatches. Any gap goes to the owner.
+- **Shadow mode:** in `"compare"`, the same report runs nightly on live runs. The scorecard is the final
+  check.
 
 ## Cost
 
@@ -187,8 +238,8 @@ agree. The scorecard is the final check.
 
 | # | Phase | Done when |
 |---|---|---|
-| 0 | **Trial.** Rebuild NBM, ECMWF and both ensembles for 3 points (Steamboat, Alta, Jackson) over a week, from the bucket and the raw files, on the owner's machine or a scratch Lambda | Hourly precipitation matches the API; 2 m temperature within about 0.3 °F; one ingest run fits in Lambda's 15 minutes; GB-s measured. **Go or no-go.** |
-| 1 | The model store and adapter, in shadow mode. Start keeping our own daily forecast record | A nightly comparison report |
+| 0 | **Trial**, on the owner's machine ($0, nothing live touched). First NBM from the bucket for 3 points (Steamboat, Alta, Jackson), then one ECMWF ensemble run from the raw files | The parity report shows no mismatches (or each gap is explained to the owner); decode times measured, so the cost estimate becomes a figure. **Go or no-go.** |
+| 1 | The module, the switch and the model store, set to `"compare"` for NBM. Start keeping our own daily forecast record | A nightly parity report |
 | 2 | Deterministic models from the bucket: NBM and ECMWF first, then GFS and GEM with their grids joined | Shadow comparisons agree; forecast files unchanged in output after the switch |
 | 3 | Ensembles from raw GRIB | Same, plus the likely range and the day 5+ average unchanged |
 | 4 | Temperature bias (`learnTemp`) from our own record | 16 days of record kept |
@@ -207,6 +258,31 @@ agree. The scorecard is the final check.
   run, which is believed to be what Open-Meteo already does. Check in Phase 0.
 - **Upstream changes.** Bucket layouts and GRIB index formats can change without notice. The shadow
   comparison and the API fallback (kept until Phase 5) cover this during the move.
+
+## Phase 0 results
+
+### NBM from the bucket: identical (2026-12-27)
+
+`ski-atlas-opendata/trial/nbm_parity.py`, 3 points (Steamboat, Alta, Jackson Hole), the live run, every
+hour the API returns (294 per point; NBM ends there):
+
+| Variable | Result |
+|---|---|
+| precipitation, temperature_2m, relative_humidity_2m, wind_speed_10m, wind_direction_10m, wind_gusts_10m, cloud_cover | identical on every hour, in metric and in Ski Atlas's units |
+| apparent_temperature (derived: Steadman, from the corrected temperature, humidity, 10 m wind and shortwave radiation) | identical on every hour |
+| temperature_700hPa, freezing_level_height, wind_speed_700hPa, wind_direction_700hPa | null from the API for NBM too: nothing to rebuild |
+
+How it matches:
+- **Grid cell.** The API's default choice: the nearest cell if within 100 m of the requested elevation,
+  else the best elevation match in the 3×3 around it, each km away costing 30 m. Same cells as the API.
+- **Temperature.** +0.0065 °C per metre from the cell's elevation to the requested one, in Float32.
+- **Reads.** One point's whole series is one compressed chunk (1×9 cells × 313 h) per variable: a few small
+  reads per point.
+
+Timing: about 65 s for 3 points from a home connection, mostly per-file overhead (each read opens the file and
+its index). Not yet measured from Lambda.
+
+Next: one ECMWF IFS ensemble run from the raw GRIB, with Open-Meteo's interpolation and rounding.
 
 ## Open decisions
 
