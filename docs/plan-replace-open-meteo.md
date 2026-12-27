@@ -1,7 +1,8 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 0 (the trial) under way since 2026-12-27: NBM, ECMWF, GFS, GEM and the ECMWF ensemble
-identical to the API; GEFS in progress.** Nothing in the live site has changed. The trial runs
+Status: **Phase 0 (the trial), 2026-12-27: every model and both ensembles identical to the API** (summary
+in "Phase 0 results"). Left before the go / no-go: a run from a real Lambda, and ECMWF's radiation
+interpolation. Nothing in the live site has changed. The trial runs
 on the owner's machine; its results go in "Phase 0 results" below.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -372,8 +373,40 @@ didn't show; from spring on it will. It must be built and pass before ECMWF swit
 
 Reads: 90–112 chunks, about 140–176 KB and 6–8 s per point (16 parallel reads, home connection).
 
-Next: GEFS from `noaa-gefs-pds` (in progress: waiting for Open-Meteo to merge a run so both sides compare the
-same run).
+### GEFS from raw GRIB: identical (2026-12-27)
+
+`ski-atlas-opendata/trial/gefs_ens_parity.py`, the same 3 points, precipitation and 2 m temperature, all 31
+members, 270 hours, against the API's reply for the 2026-12-27 12z run (saved after Open-Meteo merged it):
+**every value identical**, 100,440 in all (8,370 per point, variable and unit). The grid cells match.
+
+What the match depends on:
+- **Which files.** Ski Atlas's `gfs025` is `ncep_gefs025`: the 0.25° `pgrb2sp25` files alone, every 3 h to
+  240 h, all four runs a day. No 0.5° tail (that is a different model, `ncep_gefs_seamless`). The API's last
+  value is the latest run + 240 h.
+- **Members.** The control is `gec00`, members 1–30 `gep01`–`gep30`.
+- **Grid.** NOAA's columns start at 0° E and rows run north to south; Open-Meteo shifts by 180° and flips.
+- **Precipitation.** NOAA's totals restart every 6 h (0-3, 0-6, 6-9, 6-12, …). Each step minus the previous
+  one, unless that step starts a 6-hour block; hour 0 skipped. Storage 0.1 mm; temperature TMP − 273.15 at
+  0.05 °C. All steps are 3-hourly, so no gap filling; the hourly read is the ECMWF trial's, unchanged.
+- **Runs mixed** as for ECMWF: the newest run for its whole 240 h, and the previous day's runs for the past day.
+
+Measured (home connection): 5,704 fields, 2.94 GB (0.52 MB a field), decode 5.6 ms a field, 200 s wall.
+Per day (4 runs): about 20,000 fields, 10.3 GB; Lambda about 10k–26k GB-s a month at 1024 MB.
+
+### Phase 0 summary
+
+| Data | Source | Result |
+|---|---|---|
+| NBM, 8 variables | `s3://openmeteo` | identical |
+| ECMWF, GFS, GEM, all 12 variables | `s3://openmeteo` | identical (ECMWF's solar-aware radiation interpolation still to build: it shows in apparent temperature above 550 W/m², from spring) |
+| ECMWF ensemble, 51 members | `s3://ecmwf-forecasts` (raw GRIB) | identical |
+| GEFS, 31 members | `s3://noaa-gefs-pds` (raw GRIB) | identical |
+
+- **Cost:** both ensembles together, about 24k–57k GB-s a month at 1024 MB: 6–14% of Lambda's free 400k.
+  Reading the buckets costs us nothing (above).
+- **Still to do before the go / no-go:** measure one ingest from a real Lambda (download speed, especially
+  from eu-central-1, and memory); build and pass the ECMWF radiation interpolation; decide how `learnTemp`
+  gets past forecasts (Phase 4: our own record).
 
 ## Open decisions
 
