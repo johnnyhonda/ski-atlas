@@ -239,21 +239,9 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 statement: { rateBasedStatement: { limit: 20000, evaluationWindowSec: 300, aggregateKeyType: "IP" } },
                 visibilityConfig: visibility("per-address-ceiling"),
             },
-            // The never-cached /api/* route (the check-in and the usage page: admin.mjs) runs the Lambda on every
-            // request, so one address gets 100 there per 5 minutes: a device checks in once a day, and a flood
-            // can't fill the Lambda's concurrency and hold up the data files. A blocked check-in is tried again
-            // on the next visit. The Free plan allows five rules: this is the fifth.
-            {
-                name: "api-route-ceiling", priority: 4, action: { block: {} },
-                statement: { rateBasedStatement: {
-                    limit: 100, evaluationWindowSec: 300, aggregateKeyType: "IP",
-                    scopeDownStatement: { byteMatchStatement: {
-                        fieldToMatch: { uriPath: {} }, positionalConstraint: "STARTS_WITH", searchString: "/api/",
-                        textTransformations: [{ priority: 0, type: "NONE" }],
-                    } },
-                } },
-                visibilityConfig: visibility("api-route-ceiling"),
-            },
+            // No narrower limit for the never-cached /api/* route: the Free plan refused a rate rule scoped to a
+            // path (WAFFeatureNotIncludedInPricingPlanException, 2026-12-27). That route is cheap to answer, and
+            // the Lambda's concurrency cap bounds what a flood can cost.
         ],
         visibilityConfig: visibility(`${name}-web-acl`),
     });

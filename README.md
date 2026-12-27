@@ -242,10 +242,10 @@ nothing but three CloudWatch metrics (`SkierAtlas/Visitors` Daily, Weekly, Month
 devices per day, week and month. At most one request per device per day against the plan. Not counted:
 devices without JavaScript or storage. Counted again: a cleared storage, each private window. Both come
 through one CloudFront route, `/api/*` (the plan allows five cache behaviors, the default included), never
-cached (AWS's managed CachingDisabled policy, allowed on the plan). Since every request there runs the
-Lambda, the WAF lets one address make 100 per 5 minutes on `/api/*` (`api-route-ceiling`, the plan's fifth
-and last WAF rule), so a flood can't fill the Lambda's concurrency; a blocked check-in is tried again on the
-next visit.
+cached (AWS's managed CachingDisabled policy, allowed on the plan). Every request there runs the Lambda.
+The Free plan refused a WAF rate limit scoped to `/api/*`, so only the site-wide per-address ceiling (20,000
+requests per 5 minutes) applies there; answering a check-in or a wrong key takes milliseconds, and the
+Lambda's concurrency cap bounds what a flood can cost.
 
 **Requests are the plan's tight limit**, so the pages ask for few files. A regular visitor's return visit
 costs one or two requests, a first visit about a dozen (measured 2026-12-25, Colorado Central):
