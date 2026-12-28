@@ -29,7 +29,7 @@ import { readFile } from 'node:fs/promises';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { withStaleIfError } from './stale-if-error.mjs';
-import { adminRequest, countVisit } from './admin.mjs';
+import { addFallbacks, addParity, adminRequest, countVisit } from './admin.mjs';
 
 const s3 = new S3Client({});
 const lambda = new LambdaClient({});
@@ -116,7 +116,7 @@ async function openMeteoSpent() {
   }));
 }
 
-// The open-data ingest (the private ski-atlas-opendata repo's own stack; docs/plan-replace-open-meteo.md,
+// The open-data ingest (the ski-atlas-opendata repo's own stack; docs/plan-replace-open-meteo.md,
 // Design 3a), only while a part of the forecast uses it. Every point the ingest builds is in the bundle's
 // points.json (core/build/build.ts openDataPoints), published here before each start, so a new state or point
 // needs nothing in the ingest. INGEST_MODELS: the models the nightly job runs it for before its parity check.
@@ -240,9 +240,42 @@ async function nightlyJob(regions, context) {
   if (openData) for (const model of INGEST_MODELS) {
     try { ingest[model] = await openData.start(model, { wait: true }); } catch (e) { ingest[model] = `failed: ${e.message || e}`; }
   }
+  if (openData && INGEST_MODELS.length) {
+    await putObject(`${OPEN_DATA_NOTES}ingest/${new Date().toISOString().slice(0, 10)}`, JSON.stringify(ingest)).catch(e => console.log(`open data: nightly ingest not noted (${e.message || e})`));
+  }
   const report = await pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).nightly(envFor(region)) })), 2, context);
   return INGEST_MODELS.length && openData ? { ingest, ...report } : report;
 }
+// The open-data card of the usage page, while a part of the forecast uses it: each model's switch, its newest
+// run (latest.json), the last two weeks' nightly ingests, parity checks (every region's, added up) and
+// fallbacks (each region's count, added up). About 25 small reads a region per page view, in parallel.
+const OPEN_DATA_NOTES = 'cache/_domain/opendata/';
+const DAYS = 14;
+async function openDataUsage() {
+  if (!openData) return null;
+  const days = Array.from({ length: DAYS }, (_, i) => new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10)).reverse();
+  const read = async key => { const o = await getObject(key); return o ? JSON.parse(await o.Body.transformToString()) : null; };
+  const at = REGIONS.map(r => r.path.slice(1));
+  const [nightly, fallbacks, models] = await Promise.all([
+    Promise.all(days.map(async day => ({ day, ingest: await read(`${OPEN_DATA_NOTES}ingest/${day}`) }))),
+    Promise.all(days.map(async day => addFallbacks(day, await Promise.all(at.map(a => read(`cache/${a}/opendata/fallbacks/${day}`)))))),
+    Promise.all(INGEST_MODELS.map(async model => {
+      const latest = await read(`${MODELS_PREFIX}${model}/latest.json`);
+      const parity = await Promise.all(days.map(async day =>
+        addParity(day, await Promise.all(at.map(a => read(`cache/${a}/opendata/parity/${model}/${day}`))), at.length)));
+      return {
+        model,
+        latest: latest && { run: latest.run, modified: latest.modified, ingested: latest.ingested, seconds: latest.seconds,
+          points: latest.points, missing: latest.missing?.length ?? 0, regions: Object.keys(latest.files || {}).length },
+        parity,
+      };
+    })),
+  ]);
+  let modes = {};
+  try { modes = JSON.parse(process.env.OPEN_DATA_MODES || '{}'); } catch { /* shown as unknown */ }
+  return { modes, models, nightly, fallbacks };
+}
+
 const JOBS = { refresh: refreshJob, nightly: (event, regions, context) => nightlyJob(regions, context) };
 
 const TEXT = /^(text\/|application\/(json|javascript|geo\+json|xml))/;
@@ -268,7 +301,7 @@ export const handler = async (event, context) => {
   const visit = raw.match(/^\/api\/checkin\/(d|dw|dm|dwm)$/);
   if (visit) return countVisit(visit[1]);
   const admin = raw.match(/^\/api\/admin\/([A-Za-z0-9_-]{32,128})$/);
-  if (admin) return adminRequest(admin[1], { openMeteoSpent });
+  if (admin) return adminRequest(admin[1], { openMeteoSpent, openData: openDataUsage });
   if (raw.startsWith('/api/')) return { ...notFound, headers: { ...notFound.headers, 'cache-control': 'no-store' } };
   // an /api query, folded into the path by CloudFront's viewer-request function (core/infra/viewer-request.js)
   let query = event.rawQueryString || '';

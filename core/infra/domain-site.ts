@@ -23,7 +23,7 @@
 // domain first.
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
-import { ingestModels, usesOpenData, type AtlasConfig, type DomainConfig } from "../config.ts";
+import { ingestModels, openDataModes, usesOpenData, type AtlasConfig, type DomainConfig } from "../config.ts";
 import { MANAGED, budgetName, budgetSteps, privateBucket, viewerRequestCode } from "./common.ts";
 import { zoneFor } from "./env.ts";
 import { PLAN, usageDashboard } from "./usage.ts";
@@ -183,7 +183,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
         environment: { variables: {
             DATA_BUCKET: data.bucket, SITE_HOST: canonical,
             // the open-data ingest's function, set only while a part of the forecast uses it
-            ...(usesOpenData(domain.forecastSource) ? { INGEST_FUNCTION: domain.openData.functionName, INGEST_MODELS: ingestModels(domain.forecastSource).join(",") } : {}),
+            ...(usesOpenData(domain.forecastSource) ? { INGEST_FUNCTION: domain.openData.functionName, INGEST_MODELS: ingestModels(domain.forecastSource).join(","), OPEN_DATA_MODES: JSON.stringify(openDataModes(domain.forecastSource)) } : {}),
             // for the usage page (admin.mjs): its key's name, and the limits it measures against
             ADMIN_KEY_PARAM: domain.aws.adminKeyParam, ACCOUNT_ID: domain.aws.accountId,
             PLAN_REQUESTS: String(PLAN.requests), PLAN_GB: String(PLAN.gb), MEMORY_MB: String(MEMORY_MB),

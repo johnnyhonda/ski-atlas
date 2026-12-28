@@ -1,6 +1,7 @@
-// The usage page's visitor count (core/infra/admin.mjs) and the budget ladder's steps (core/infra/common.ts)
+// The usage page's visitor count and open-data sums (core/infra/admin.mjs), and the budget ladder's steps
+// (core/infra/common.ts)
 import { describe, expect, it } from "vitest";
-import { VISITORS_NAMESPACE, countVisit, sumBy, weekOf } from "../../core/infra/admin.mjs";
+import { VISITORS_NAMESPACE, addFallbacks, addParity, countVisit, sumBy, weekOf } from "../../core/infra/admin.mjs";
 import { budgetName, budgetSteps } from "../../core/infra/common.ts";
 
 describe("visitor count", () => {
@@ -38,5 +39,28 @@ describe("budget ladder", () => {
     expect(parts[1]).toEqual([30, 35, 40, 45, 50]);
     expect(budgetName("skieratlas", "spent", parts[0])).toBe("skieratlas-spent-5-25");
     expect(budgetSteps({ stepUsd: 5, upToUsd: 30 })).toEqual([[5, 10, 15, 20, 25], [30]]);
+  });
+});
+
+describe("open-data card", () => {
+  it("adds up a night's parity reports, keeping skipped and failed regions apart", () => {
+    const ok = { values: 2448, identical: 2448, nullMismatch: 0, missingHours: 0, run: "2026-12-28T12:00:00.000Z" };
+    const off = { values: 2448, identical: 2447, nullMismatch: 1, missingHours: 0, run: "2026-12-28T12:00:00.000Z" };
+    const day = addParity("2026-12-28", [ok, off, { skipped: "Open-Meteo is on another run" }, { failed: "no ncep_nbm_conus run yet" }, null], 5);
+    expect(day).toEqual({
+      day: "2026-12-28", regions: 5, compared: 2, values: 4896, identical: 4895, nullMismatch: 1, missingHours: 0,
+      run: "2026-12-28T12:00:00.000Z", skipped: ["Open-Meteo is on another run"], failed: ["no ncep_nbm_conus run yet"],
+    });
+  });
+
+  it("shows a night without reports as nothing compared", () => {
+    expect(addParity("2026-12-27", [null, null], 2)).toMatchObject({ compared: 0, values: 0, run: null, skipped: [], failed: [] });
+  });
+
+  it("adds up each region's fallbacks per model and reason", () => {
+    const day = addFallbacks("2026-12-28", [
+      { ncep_nbm_conus: { "stale run": 2, "point missing": 1 } }, null, { ncep_nbm_conus: { "stale run": 3 } },
+    ]);
+    expect(day).toEqual({ day: "2026-12-28", byModel: { ncep_nbm_conus: { "stale run": 5, "point missing": 1 } } });
   });
 });

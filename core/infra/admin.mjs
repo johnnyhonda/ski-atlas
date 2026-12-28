@@ -7,8 +7,8 @@
 //     Their sums are the unique devices of a day, week or month.
 //   - /api/admin/<key>: everything the page shows, as JSON, for the key in SSM (aws.adminKeyParam, made by
 //     the access stack; `yarn admin-link` prints the page's address with it). A wrong key gets a 404.
-// AWS calls per page view: about 15 CloudWatch metrics (GetMetricData, $0.01 per 1,000), and free
-// listing calls. Nothing runs unless the page is opened.
+// AWS calls per page view: about 15 CloudWatch metrics (GetMetricData, $0.01 per 1,000), free listing
+// calls, and while open data is on, a few hundred small S3 reads ($0.0004 per 1,000). Nothing runs unless the page is opened.
 import { timingSafeEqual } from 'node:crypto';
 import { CloudFrontClient, ListDistributionsCommand } from '@aws-sdk/client-cloudfront';
 import { CloudWatchClient, DescribeAlarmsCommand, GetMetricDataCommand, ListMetricsCommand } from '@aws-sdk/client-cloudwatch';
@@ -139,10 +139,34 @@ async function budget(name) {
   }
 }
 
+// ---------- open data (core/infra/lambda-handler.mjs openDataUsage) ----------
+/** One day's parity reports, one per region (null where a region has none), added up */
+export function addParity(day, reports, regions) {
+  const got = reports.filter(Boolean);
+  const compared = got.filter(r => r.values != null);
+  const sum = k => compared.reduce((s, r) => s + (r[k] || 0), 0);
+  return {
+    day, regions, compared: compared.length,
+    values: sum('values'), identical: sum('identical'), nullMismatch: sum('nullMismatch'), missingHours: sum('missingHours'),
+    run: compared[0]?.run ?? null,
+    skipped: got.filter(r => r.skipped).map(r => r.skipped), failed: got.filter(r => r.failed).map(r => r.failed),
+  };
+}
+/** One day's fallback counts, one per region ({ model: { reason: n } }, or null), added up */
+export function addFallbacks(day, counts) {
+  const byModel = {};
+  for (const c of counts) for (const [model, reasons] of Object.entries(c || {})) {
+    const m = (byModel[model] ||= {});
+    for (const [reason, k] of Object.entries(reasons)) m[reason] = (m[reason] || 0) + k;
+  }
+  return { day, byModel };
+}
+
 const settled = async (p, fallback) => { try { return await p; } catch (e) { console.error('admin:', e.name, e.message); return fallback; } };
 
 /** Everything the page shows */
-async function usage({ openMeteoSpent }) {
+async function usage(deps) {
+  const { openMeteoSpent } = deps;
   const env = process.env;
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
@@ -170,6 +194,8 @@ async function usage({ openMeteoSpent }) {
     settled(budget(env.BUDGET_NAME), null),
     settled(openMeteoSpent(), null),
   ]);
+  // the open-data ingest (docs/plan-replace-open-meteo.md), only while a part of the forecast uses it
+  const openData = deps.openData ? await settled(deps.openData(), { error: true }) : null;
 
   const projected = v => dayOfMonth > 0.5 ? Math.round(v / dayOfMonth * daysInMonth) : null;
   const gbSeconds = month ? total(month.duration) / 1000 * (+env.MEMORY_MB / 1024) : null;
@@ -205,6 +231,7 @@ async function usage({ openMeteoSpent }) {
       customMetrics: custom == null ? null : { count: custom, free: 10 },
     },
     spend,
+    openData,
   };
 }
 

@@ -283,12 +283,23 @@ async function fastModels(env, r, pt, openMeteo) {
 // opendata/parity/<model>/<date>, for the usage page.
 async function openDataParity(env, part, today) {
   const model = OPEN_DATA_MODELS[part];
+  const key = `opendata/parity/${model}/${today}`;
+  // a day without a comparison is kept too (skipped or failed), so the usage page shows every night
+  const note = async r => { await env.cache.put(key, JSON.stringify({ model, at: new Date().toISOString(), ...r })); return r; };
+  try {
+    return await compareRun(env, model, key, note);
+  } catch (e) {
+    await note({ failed: String(e.message || e) }).catch(() => {});
+    throw e;
+  }
+}
+async function compareRun(env, model, key, note) {
   const region = SITE.path.slice(1);
   const { latest, file } = await regionRun(env, model, region);
   if (!latest || !file) throw new Error(`no ${model} run yet`);
   const apiRun = async () => (await upstream(`https://api.open-meteo.com/data/${model}/static/meta.json`)).last_run_initialisation_time;
   const before = await apiRun();
-  if (before !== latest.run) return { skipped: 'Open-Meteo is on another run', api: before, ours: latest.run };
+  if (before !== latest.run) return note({ skipped: 'Open-Meteo is on another run', api: before, ours: latest.run });
   const points = {};
   const total = { values: 0, identical: 0, nullMismatch: 0, missingHours: 0 };
   for (const r of resortsCfg.resorts) {
@@ -302,10 +313,10 @@ async function openDataParity(env, part, today) {
     for (const k of Object.keys(total)) total[k] += c[k];
   }
   const after = await apiRun();
-  if (after !== before) return { skipped: 'Open-Meteo changed run during the check', api: [before, after], ours: latest.run };
+  if (after !== before) return note({ skipped: 'Open-Meteo changed run during the check', api: [before, after], ours: latest.run });
   const report = { model, run: new Date(latest.run * 1000).toISOString(), at: new Date().toISOString(), ...total,
     mismatches: total.values - total.identical, points };
-  await env.cache.put(`opendata/parity/${model}/${today}`, JSON.stringify(report));
+  await env.cache.put(key, JSON.stringify(report));
   return { model, run: report.run, values: total.values, identical: total.identical, nullMismatch: total.nullMismatch, missingHours: total.missingHours };
 }
 

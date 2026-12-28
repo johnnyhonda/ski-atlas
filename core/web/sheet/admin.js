@@ -40,6 +40,47 @@
   const card = (title, body) => `<section class="adm-card"><h2>${esc(title)}</h2>${body}</section>`;
   const stat = (value, label) => `<div class="adm-stat"><b>${value}</b><span>${esc(label)}</span></div>`;
 
+  // The open-data ingest (docs/plan-replace-open-meteo.md): per model its switch, newest run, and each night's
+  // ingest and parity check (every region's added up), newest first; then fallbacks per day, by reason
+  const MODEL_NAMES = { ncep_nbm_conus: 'NBM' };
+  const MODES = { compare: 'compared nightly; forecasts still use Open-Meteo', 'open-data': 'forecasts use open data, Open-Meteo as the fallback' };
+  const ago = t => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(h < 10 ? 1 : 0)} h`; };
+  const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  function openData(od) {
+    if (od.error) return '<p class="note">Couldn\'t read the open-data files.</p>';
+    const ingestOn = day => od.nightly.find(x => x.day === day)?.ingest;
+    const models = od.models.map(m => {
+      const name = MODEL_NAMES[m.model] || m.model, l = m.latest;
+      const head = `<p class="adm-chart-title"><b>${esc(name)}</b> <span class="note">(${esc(m.model)}): ${esc(MODES[od.modes[m.model]] || od.modes[m.model] || 'switch unknown')}</span></p>`;
+      const stats = l ? `<div class="adm-stats">${stat(esc(utc(l.run).slice(11)), `newest run, ${ago(l.run)} old`)}${stat(`${n(l.points)}${l.missing ? ` <small>(${n(l.missing)} missing)</small>` : ''}`, `points in ${n(l.regions)} regions`)}${stat(`${n1(l.seconds)} s`, `to build, ${ago(l.ingested)} ago`)}</div>`
+        : '<p class="note">No run yet: the ingest hasn\'t written one.</p>';
+      const rows = m.parity.slice().reverse().map(p => {
+        const ing = ingestOn(p.day)?.[m.model];
+        const ingText = ing == null ? '' : typeof ing === 'string' ? ` · ingest: ${ing}` : ` · ingest: ${n(ing.points)} points${ing.seconds != null ? ` in ${n1(ing.seconds)} s` : ''}${ing.skipped ? ` (${ing.skipped})` : ''}`;
+        if (!p.compared && !p.skipped.length && !p.failed.length && ing == null) return '';
+        const bad = p.values - p.identical;
+        let text, state;
+        if (p.compared) {
+          text = `${n(p.identical)} of ${n(p.values)} identical, ${p.compared} of ${p.regions} regions${p.nullMismatch ? `, ${n(p.nullMismatch)} null differences` : ''}${p.missingHours ? `, ${n(p.missingHours)} hours missing` : ''}`;
+          state = bad || p.nullMismatch || p.missingHours ? 'ALARM' : 'OK';
+        } else { text = 'not compared'; state = 'INSUFFICIENT_DATA'; }
+        if (p.skipped.length) text += ` · skipped in ${p.skipped.length}: ${[...new Set(p.skipped)].join('; ')}`;
+        if (p.failed.length) { text += ` · failed in ${p.failed.length}: ${[...new Set(p.failed)].join('; ')}`; state = 'ALARM'; }
+        return `<li><span>${esc(short(p.day))} · ${esc(text + ingText)}</span><span class="state ${state}">${state === 'OK' ? 'exact' : state === 'ALARM' ? 'check' : 'no data'}</span></li>`;
+      }).join('');
+      return head + stats + (rows ? `<ul class="adm-list">${rows}</ul>` : '<p class="note">No nightly check yet (12:30 UTC).</p>');
+    }).join('');
+    const perDay = od.fallbacks.map(f => ({ day: f.day, value: Object.values(f.byModel).reduce((s, r) => s + Object.values(r).reduce((a, b) => a + b, 0), 0) }));
+    const reasons = {};
+    for (const f of od.fallbacks) for (const [model, r] of Object.entries(f.byModel)) for (const [why, k] of Object.entries(r)) reasons[`${MODEL_NAMES[model] || model}: ${why}`] = (reasons[`${MODEL_NAMES[model] || model}: ${why}`] || 0) + k;
+    const reasonList = Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([why, k]) => `<li><span>${esc(why)}</span><span>${n(k)}</span></li>`).join('');
+    const onOpenData = Object.values(od.modes).includes('open-data');
+    const fallbacks = perDay.some(q => q.value) ? chart('Fallbacks to Open-Meteo per day, last 14 days', perDay, q => short(q.day)) + `<ul class="adm-list">${reasonList}</ul>`
+      : `<p class="adm-chart-title">Fallbacks to Open-Meteo</p><p class="note">${onOpenData ? 'None in the last 14 days.' : 'None counted: no model is on open data yet.'}</p>`;
+    return models + fallbacks
+      + '<p class="note">"Exact" means every value of every resort matched the API to the digit, on the same run. A night is skipped when Open-Meteo moved to another run before or during the check. Fallbacks are counted only for a model on open data: a forecast that couldn\'t use our file (a stale run, a point missing, a bad file) and asked Open-Meteo instead.</p>';
+  }
+
   function render(d) {
     const v = d.visitors;
     const thisWeek = v?.weeks?.at(-1), thisMonth = v?.months?.at(-1);
@@ -88,7 +129,7 @@
       : `<p class="note">Couldn't read the budget${s?.error ? ` (${esc(s.error)})` : ''}.</p>`;
 
     main.innerHTML = card('Visitors', visitors) + card('CloudFront plan', plan) + card('Lambda', lambda)
-      + card('Open-Meteo', meteo) + card('Spending', spend) + card('Alarms', alarms);
+      + card('Open-Meteo', meteo) + (d.openData ? card('Open data', openData(d.openData)) : '') + card('Spending', spend) + card('Alarms', alarms);
     status.textContent = `As of ${new Date(d.at).toLocaleString()}`;
   }
 

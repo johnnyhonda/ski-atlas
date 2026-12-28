@@ -58,6 +58,9 @@ export const usesOpenData = (s: ForecastSource) => Object.values(s).some(m => m 
 export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string>> = { nbm: "ncep_nbm_conus" };
 export const ingestModels = (s: ForecastSource) =>
   (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => INGEST_MODEL[k] as string);
+/** Each ingested model's switch, by the model's id ({ ncep_nbm_conus: "compare" }), for the usage page */
+export const openDataModes = (s: ForecastSource) =>
+  Object.fromEntries((Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => [INGEST_MODEL[k] as string, s[k]]));
 
 export interface DomainConfig {
   /** "skieratlas.com": every atlas lives at a path on it (/colorado/, /colorado/north/) */

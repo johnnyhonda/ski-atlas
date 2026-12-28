@@ -226,13 +226,17 @@ read CloudFront's free metrics and need the owner's AWS login.
 measures against: the plan's requests and data this month and where they're heading, the Lambda's free
 tier (invocations, GB-seconds) and its concurrency cap, Open-Meteo's calls today against the site's cap and
 the free 10,000, CloudWatch's free alarms and custom metrics (and the state of Ski Atlas's own alarms; others are only
-counted), and the month's Ski
-Atlas spending from the budget. The page holds nothing; its data comes from `/api/admin/<key>`
+counted), the month's Ski
+Atlas spending from the budget, and while a forecast part uses the open-data ingest
+(`docs/plan-replace-open-meteo.md`), an **Open data** card: each ingested model's switch and newest run, the
+last two weeks' nightly ingests and parity checks (every region's added up: identical values, or why a night
+was skipped), and fallbacks to Open-Meteo per day by reason. The page holds nothing; its data comes from `/api/admin/<key>`
 (`core/infra/admin.mjs`), and the key sits in the address's `#fragment`, which browsers don't send on.
 The key is a random 256-bit string in SSM (`aws.adminKeyParam`, made once by `yarn access deploy`, never in
 the repo); `yarn admin-link` prints the address to bookmark, `yarn admin-link --rotate` replaces the key (the
 old address stops working within five minutes). A wrong key gets a 404. Each view reads about 15
-CloudWatch metrics ($0.01 per 1,000) and nothing runs while nobody looks.
+CloudWatch metrics ($0.01 per 1,000), plus a few hundred small S3 reads while open data is on (about
+$0.0001), and nothing runs while nobody looks.
 
 **Visitors are counted without knowing who they are.** Each page carries a check-in
 (`core/web/src/checkin.js`, inlined with the theme script, so no extra file): a device's first visit of
