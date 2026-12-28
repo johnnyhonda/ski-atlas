@@ -2,8 +2,10 @@
 
 Status: **Phase 2 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.**
 NBM (released, v1.1.2) and now ECMWF, GFS and GEM are set to `"compare"`. The ingest and Ski Atlas's reader
-match the API on every value (see "Phase 1 progress" and "Phase 2 progress" below). What's left for Phase 2:
-the owner releases Ski Atlas, and the first nightly parity reports for the global models come in. Phase 0 (the trial) is done: every model and both ensembles were identical
+match the API on every value (see "Phase 1 progress" and "Phase 2 progress" below). Released as v1.1.4;
+what's left for Phase 2 is the nightly parity reports for the global models, then the owner's call to switch.
+Phase 1's last two items are done: our own forecast record is being kept, and a test point added to the
+points list showed up in the next run with no change to the ingest. Phase 0 (the trial) is done: every model and both ensembles were identical
 to the API, and the ingest was measured on a real Lambda inside the free tier.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -323,7 +325,7 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 | 2 | Deterministic models from the bucket: NBM and ECMWF first, then GFS and GEM with their grids joined | Shadow comparisons agree; forecast files unchanged in output after the switch |
 | 3 | Ensembles from raw GRIB | Same, plus the likely range and the day 5+ average unchanged |
 | 4 | Temperature bias (`learnTemp`) from our own record | 16 days of record kept |
-| 5 | Every part on `"open-data"`, Open-Meteo kept as the fallback with the nightly canary (Design, 3a). Retire the call cap and its usage-page card; the fallback count replaces it | Fallbacks near zero for a sustained period |
+| 5 | Every part on `"open-data"`, Open-Meteo kept as the fallback with the nightly canary (Design, 3a). The Open-Meteo call count and cap and their usage-page card stay (the owner, 2026-12-28), beside the fallback count | Fallbacks near zero for a sustained period |
 | 5b | Later, the owner's call once the system has proven itself for some time: retire Open-Meteo (remove the fallback and the browser fallback, show the last data file and its age instead, take Open-Meteo out of the CSP) | No Open-Meteo traffic from the site |
 | 6 | Optional: calibration and owner tools from the archives | Those tools no longer call Open-Meteo |
 
@@ -587,6 +589,23 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   resort and compares each model switched on, only when Open-Meteo is on the same run of each of its domains
   (`latest.json` `domains`). A run being served is checked for a newer one every 30 minutes. `yarn budget`
   counts the extra nightly request.
+
+## Phase 1 leftovers (2026-12-28)
+
+- **Our own forecast record** (ski-atlas-opendata `ingest/record.py`), for Phase 4: its own Lambda,
+  `skieratlas-ingest-record` (the ingest's image), started every 20 minutes by an EventBridge rule. For each
+  deterministic model, each run not yet recorded is built as 2 m temperature at the 11 SNOTEL stations in the
+  points list, with the ingest's own code (identical to the full build's), and kept as
+  `cache/_domain/models/<model>/record/<run>.json` (18–26 KB). Every run, because the Previous Runs API's
+  `previous_dayN` needs each run as it was when newest, and the bucket keeps only the newest. A separate
+  function so it never takes the ingest's one run at a time (a refused synchronous start would fail the
+  nightly ingest). The data bucket's 31-day expiry keeps the 23 days the correction needs (16 days, leads up
+  to 7). On Lambda: under 10 s for NBM after reading only each point's 3x3 HSURF cells (the whole grid took
+  40 s of every cold start, the main ingest's too), 4–6 s for the global models. Phase 4 checks it against
+  the Previous Runs API before `learnTemp` uses it.
+- **A test point** (`test:points-check`, colorado/north) added to the live `points.json`: the next ECMWF run
+  had 86 points and the new one, its 4,158 values identical to the API on the same run. The original list
+  was put back byte for byte and the run rebuilt for 85.
 
 ## Open decisions
 
