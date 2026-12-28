@@ -40,17 +40,21 @@ export async function printBudget() {
   // ensembles as often as they change upstream
   // NBM served from the open-data ingest (domain.config.ts forecastSource.nbm "open-data") asks Open-Meteo only
   // when ours can't be served; while it's compared ("compare" or "open-data"), the nightly parity check asks
-  // once a day per point (server/index.js openDataParity)
-  const nbm = domain.forecastSource.nbm;
+  // once a day per point (server/index.js openDataParity). The same for the global models, asked in one
+  // request: not at all once ECMWF, GFS and GEM are all on "open-data", once a night while any is compared.
+  const src = domain.forecastSource, nbm = src.nbm;
+  const globals = [src.ecmwf, src.gfs, src.gem];
   const parity = nbm !== "open-meteo" ? points.length : 0;
+  const globalParity = globals.some(m => m !== "open-meteo") ? points.length : 0;
   const fast = (nbm === "open-data" ? 0 : points.length * per(f.forecastH)) + parity;
-  const global = points.length * per(f.globalModelsH), ens = points.length * per(f.ensemblesH);
+  const global = (globals.every(m => m === "open-data") ? 0 : points.length * per(f.globalModelsH)) + globalParity;
+  const ens = points.length * per(f.ensemblesH);
   const models = fast * OM_WEIGHT.fast + global * OM_WEIGHT.global;
   const low = Math.round(models + ens * OM_WEIGHT.ensLow), high = Math.round(models + ens * OM_WEIGHT.ens);
   // an avalanche file lasts avalancheH, less when a forecast ends: about two more remakes a day
   const avyFiles = per(f.avalancheH) + 2;
   const rows: [string, string][] = [
-    ["Open-Meteo requests", `${Math.round(fast + global + ens)} (per point: ${nbm === "open-data" ? "NBM from open data" : `NBM every ${f.forecastH} h`}, the global models every ${f.globalModelsH} h, ensembles every ${f.ensemblesH} h${parity ? ", NBM once more for the nightly parity check" : ""})`],
+    ["Open-Meteo requests", `${Math.round(fast + global + ens)} (per point: ${nbm === "open-data" ? "NBM from open data" : `NBM every ${f.forecastH} h`}, the global models every ${f.globalModelsH} h, ensembles every ${f.ensemblesH} h${parity ? ", NBM once more for the nightly parity check" : ""}${globalParity ? ", the global models once more for it" : ""})`],
     ["Open-Meteo calls, as it counts them", `about ${low.toLocaleString()}–${high.toLocaleString()}; capped at ${f.openMeteoPerDay.toLocaleString()} of its free ${OPEN_METEO_DAILY.toLocaleString()}`],
     ["NWS (api.weather.gov)", `${Math.round((points.length + alerts + offices) * per(f.forecastH))} (grid per point, alerts per region, discussion per office)`],
     ["SNOTEL (USDA)", `${Math.round(regions.length * per(f.snotelH))} (all of a region's stations in one request)`],

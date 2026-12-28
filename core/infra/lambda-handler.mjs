@@ -237,6 +237,7 @@ async function refreshJob(event, regions, context) {
 // regions at a time, after the ingest has the newest run of each model the parity checks compare
 async function nightlyJob(regions, context) {
   const ingest = {};
+  // one model at a time: the ingest runs one at a time (its reserved concurrency); all four take about 4 minutes
   if (openData) for (const model of INGEST_MODELS) {
     try { ingest[model] = await openData.start(model, { wait: true }); } catch (e) { ingest[model] = `failed: ${e.message || e}`; }
   }

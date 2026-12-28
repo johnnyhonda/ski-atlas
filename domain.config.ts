@@ -59,9 +59,9 @@ export default defineDomain({
     atOnce: 4,
   },
   // Each part of the forecast: "open-meteo", "compare" or "open-data" (core/config.ts ForecastSource,
-  // docs/plan-replace-open-meteo.md). NBM is being compared: Open-Meteo's is served, and the nightly job checks
-  // the ingest's files against it value for value.
-  forecastSource: { nbm: "compare", ecmwf: "open-meteo", gfs: "open-meteo", gem: "open-meteo", ensembles: "open-meteo", tempBias: "open-meteo" },
+  // docs/plan-replace-open-meteo.md). NBM and the global models are being compared: Open-Meteo's are served,
+  // and the nightly job checks the ingest's files against them value for value.
+  forecastSource: { nbm: "compare", ecmwf: "compare", gfs: "compare", gem: "compare", ensembles: "open-meteo", tempBias: "open-meteo" },
   openData: { functionName: "skieratlas-ingest" },
   aws: {
     profile: "johnnyhonda",

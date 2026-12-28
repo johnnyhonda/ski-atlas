@@ -55,7 +55,7 @@ export interface ForecastSource { nbm: SourceMode; ecmwf: SourceMode; gfs: Sourc
 export const usesOpenData = (s: ForecastSource) => Object.values(s).some(m => m !== "open-meteo");
 /** The ingest's model for each part it can build so far (core/server/opendata.js OPEN_DATA_MODELS): the parts
  *  not on "open-meteo" that have one are run before the nightly parity check */
-export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string>> = { nbm: "ncep_nbm_conus" };
+export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string>> = { nbm: "ncep_nbm_conus", ecmwf: "ecmwf_ifs025", gfs: "gfs_global", gem: "gem_seamless" };
 export const ingestModels = (s: ForecastSource) =>
   (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => INGEST_MODEL[k] as string);
 /** Each ingested model's switch, by the model's id ({ ncep_nbm_conus: "compare" }), for the usage page */

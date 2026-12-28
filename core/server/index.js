@@ -30,7 +30,7 @@ import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY
 import { cache } from './cache.js';
 import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
-import { OPEN_DATA_MODELS, compareReplies, openDataReply, regionRun, replyFor } from './opendata.js';
+import { GLOBAL_PARTS, OPEN_DATA_MODELS, compareReplies, modelOf, named, openDataReply, regionRun, replyFor } from './opendata.js';
 import { REPORTS, readReport } from './snow-reports/index.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -141,8 +141,13 @@ export async function nightly(env) {
   // The temperature correction is re-learned first so this morning's snapshot uses it
   await Promise.all([settle('temperature', learnTemp(env, today)), settle('observed', observed(env, today)), settle('wind', windObs(env))]);
   await settle('snapshot', snapshot(env, today));
-  // the open-data parity check: NBM from the ingest against Open-Meteo, value for value (opendata.js)
-  if (env.openData && SITE.forecastSource?.nbm && SITE.forecastSource.nbm !== 'open-meteo') await settle('parity', openDataParity(env, 'nbm', today));
+  // the open-data parity checks: each part not on Open-Meteo, from the ingest against Open-Meteo, value for
+  // value (opendata.js): NBM, then the global models (one request a point for all three)
+  if (env.openData) {
+    const on = /** @param {readonly string[]} parts */ parts => parts.filter(p => SOURCE_MODE[p] && SOURCE_MODE[p] !== 'open-meteo');
+    if (on(['nbm']).length) await settle('parity', openDataParity(env, 'fast', on(['nbm']), today));
+    if (on(GLOBAL_PARTS).length) await settle('parityGlobal', openDataParity(env, 'global', on(GLOBAL_PARTS), today));
+  }
   await settle('corrections', learnWind(env));
   // last, from this morning's records: the scorecard file, so the page shows them as soon as they're saved
   await settle('scorecard', refreshFile(env, FILES, 'scorecard', { force: true }).then(r => r.text ? { kB: r.kB } : r));
@@ -239,8 +244,8 @@ async function forecastFile(env, r) {
     // copy stands in only as long as an old file would be shown (staleH).
     det: Promise.all([
       fastModels(env, r, pt, () => source(env, `om-fast:${where}`, { hours: sinceSlotH(), keepH: F.staleH, weight: OM_WEIGHT.fast }, () => models('fast'))),
-      source(env, `om-global:${where}`, { hours: F.globalModelsH, keepH: F.staleH, weight: OM_WEIGHT.global }, () => models('global')),
-    ]).then(joinModels),
+      globalModels(env, r, pt, () => source(env, `om-global:${where}`, { hours: F.globalModelsH, keepH: F.staleH, weight: OM_WEIGHT.global }, () => models('global'))),
+    ]).then(([fast, global]) => joinModels([fast, ...global])),
     ens: source(env, `om-ens:${where}`, { hours: F.ensemblesH, keepH: KEEP_H, weight: OM_WEIGHT.ens }, () => upstream(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
     nws: nwsCopy('grid', r),
     alerts: alertsFor(env, r),
@@ -276,48 +281,88 @@ async function fastModels(env, r, pt, openMeteo) {
   return ours.reply ? { reply: ours.reply, kind: 'fast' } : openMeteo();
 }
 
-// The nightly parity check for one part (OPEN_DATA_MODELS): the ingest is run first (lambda-handler.mjs
-// nightly), then each of the region's points is asked of Open-Meteo exactly as its forecast file asks, and
-// compared value for value with the reply made from our file. Only when both are on the same run (the
-// API's own meta.json, read before and after). The day's report is kept in the region's cache,
-// opendata/parity/<model>/<date>, for the usage page.
-async function openDataParity(env, part, today) {
-  const model = OPEN_DATA_MODELS[part];
-  const key = `opendata/parity/${model}/${today}`;
-  // a day without a comparison is kept too (skipped or failed), so the usage page shows every night
-  const note = async r => { await env.cache.put(key, JSON.stringify({ model, at: new Date().toISOString(), ...r })); return r; };
+// The global models for a forecast file, as parts for joinModels: each of ECMWF, GFS and GEM whose
+// domain.config.ts forecastSource is "open-data" from the ingest (named as Open-Meteo names it in a reply for
+// several models), and Open-Meteo's reply unless every one of them could be served: ours come after it, so
+// they take the place of its columns. A model that can't be served (opendata.js unfit) is counted and stays
+// Open-Meteo's.
+async function globalModels(env, r, pt, openMeteo) {
+  const parts = env.openData ? GLOBAL_PARTS.filter(p => SOURCE_MODE[p] === 'open-data') : [];
+  const ours = (await Promise.all(parts.map(async part => {
+    const model = OPEN_DATA_MODELS[part];
+    const o = await openDataReply(env, model, SITE.path.slice(1), { id: r.id, tz: pt.tz, elevM: pt.elevM }, HOURLY_VARS);
+    return o.reply ? { reply: named(o.reply, model), kind: 'global' } : null;
+  }))).filter(Boolean);
+  return ours.length === GLOBAL_PARTS.length ? ours : [await openMeteo(), ...ours];
+}
+
+// The nightly parity check for the parts asked in one request (forecastQuery kind 'fast': NBM; 'global': the
+// global models switched on), after the ingest has run (lambda-handler.mjs nightly): each of the region's points
+// is asked of Open-Meteo exactly as its forecast file asks, and each model compared value for value with the
+// reply made from our file. A model is compared only when Open-Meteo is on the same run of each of its domains
+// (the API's own meta.json, read before and after). Each model's day is kept in the region's cache,
+// opendata/parity/<model>/<date>, for the usage page, also when skipped or failed.
+async function openDataParity(env, kind, parts, today) {
+  const models = parts.map(p => OPEN_DATA_MODELS[p]);
+  const note = (model, r) => env.cache.put(`opendata/parity/${model}/${today}`, JSON.stringify({ model, at: new Date().toISOString(), ...r })).then(() => r);
   try {
-    return await compareRun(env, model, key, note);
+    return await compareRun(env, kind, models, note);
   } catch (e) {
-    await note({ failed: String(e.message || e) }).catch(() => {});
+    await Promise.all(models.map(m => note(m, { failed: String(e.message || e) }).catch(() => {})));
     throw e;
   }
 }
-async function compareRun(env, model, key, note) {
+async function compareRun(env, kind, models, note) {
   const region = SITE.path.slice(1);
-  const { latest, file } = await regionRun(env, model, region);
-  if (!latest || !file) throw new Error(`no ${model} run yet`);
-  const apiRun = async () => (await upstream(`https://api.open-meteo.com/data/${model}/static/meta.json`)).last_run_initialisation_time;
-  const before = await apiRun();
-  if (before !== latest.run) return note({ skipped: 'Open-Meteo is on another run', api: before, ours: latest.run });
-  const points = {};
-  const total = { values: 0, identical: 0, nullMismatch: 0, missingHours: 0 };
+  /** @type {Record<string, any>} */
+  const out = {};
+  // each model's run, and the run of each of the bucket's domains it's read from
+  const runs = {};
+  for (const model of models) {
+    const { latest, file } = await regionRun(env, model, region);
+    if (!latest || !file) { out[model] = await note(model, { failed: `no ${model} run yet` }); continue; }
+    runs[model] = { latest, file, domains: latest.domains ?? { [model]: latest.run } };
+  }
+  const apiRuns = async () => {
+    const paths = [...new Set(Object.values(runs).flatMap(r => Object.keys(r.domains)))];
+    const got = await Promise.all(paths.map(async p => [p, (await upstream(`https://api.open-meteo.com/data/${p}/static/meta.json`)).last_run_initialisation_time]));
+    return Object.fromEntries(got);
+  };
+  const sameRun = (api, r) => Object.entries(r.domains).every(([p, run]) => api[p] === run);
+  const before = await apiRuns();
+  for (const [model, r] of Object.entries(runs)) {
+    if (sameRun(before, r)) continue;
+    out[model] = await note(model, { skipped: 'Open-Meteo is on another run', api: before, ours: r.domains });
+    delete runs[model];
+  }
+  if (!Object.keys(runs).length) return out;
+  /** @type {Record<string, any>} */
+  const points = Object.fromEntries(Object.keys(runs).map(m => [m, {}]));
+  const zero = () => ({ values: 0, identical: 0, nullMismatch: 0, missingHours: 0 });
+  /** @type {Record<string, any>} */
+  const total = Object.fromEntries(Object.keys(runs).map(m => [m, zero()]));
   for (const r of resortsCfg.resorts) {
     const pt = pointOf(r);
-    if (!file.points[r.id]) { points[r.id] = { missing: true }; continue; }
-    const api = await upstream(`${OM_UP.forecast}?${forecastQuery('fast', pt)}`);
-    await env.budget?.spend(OM_WEIGHT.fast);
-    const ours = replyFor(file, r.id, { vars: HOURLY_VARS, tz: pt.tz, elevM: pt.elevM });
-    const c = compareReplies(api, ours, HOURLY_VARS);
-    points[r.id] = c;
-    for (const k of Object.keys(total)) total[k] += c[k];
+    const api = await upstream(`${OM_UP.forecast}?${forecastQuery(kind, pt)}`);
+    await env.budget?.spend(OM_WEIGHT[kind]);
+    for (const [model, { file }] of Object.entries(runs)) {
+      if (!file.points[r.id]) { points[model][r.id] = { missing: true }; continue; }
+      const ours = replyFor(file, r.id, { vars: HOURLY_VARS, tz: pt.tz, elevM: pt.elevM });
+      const c = compareReplies(modelOf(api, model, HOURLY_VARS), ours, HOURLY_VARS);
+      points[model][r.id] = c;
+      for (const k of Object.keys(total[model])) total[model][k] += c[k];
+    }
   }
-  const after = await apiRun();
-  if (after !== before) return note({ skipped: 'Open-Meteo changed run during the check', api: [before, after], ours: latest.run });
-  const report = { model, run: new Date(latest.run * 1000).toISOString(), at: new Date().toISOString(), ...total,
-    mismatches: total.values - total.identical, points };
-  await env.cache.put(key, JSON.stringify(report));
-  return { model, run: report.run, values: total.values, identical: total.identical, nullMismatch: total.nullMismatch, missingHours: total.missingHours };
+  const after = await apiRuns();
+  for (const [model, r] of Object.entries(runs)) {
+    if (!sameRun(after, r)) { out[model] = await note(model, { skipped: 'Open-Meteo changed run during the check', api: [before, after], ours: r.domains }); continue; }
+    const t = total[model];
+    const report = { model, run: new Date(r.latest.run * 1000).toISOString(), at: new Date().toISOString(), ...t,
+      mismatches: t.values - t.identical, points: points[model] };
+    await note(model, report);
+    out[model] = { run: report.run, values: t.values, identical: t.identical, nullMismatch: t.nullMismatch, missingHours: t.missingHours };
+  }
+  return out;
 }
 
 // The resort's report as last read (seen: when), kept for every file of the hour; a failed read stands in

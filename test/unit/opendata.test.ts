@@ -3,8 +3,8 @@
 // comparison.
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareReplies, offsetSeconds, replyFor, unfit } from "../../core/server/opendata.js";
-import { fixtures, readGz } from "./helpers.ts";
+import { compareReplies, modelOf, named, offsetSeconds, replyFor, unfit } from "../../core/server/opendata.js";
+import { REGIONS, fixtures, readGz, useRegion } from "./helpers.ts";
 
 // Open-Meteo's NBM reply for Steamboat to Ski Atlas's own request (forecastQuery('fast')), saved
 // 2026-12-27 at about 18:00 in Denver (GMT-7)
@@ -69,5 +69,31 @@ describe("open data", () => {
     expect(c.values - c.identical).toBe(1);
     expect(c.nullMismatch).toBe(1);
     expect(c.worst.map((w: { v: string }) => w.v).sort()).toEqual(["precipitation", "temperature_2m"]);
+  });
+
+  it("puts a global model's reply in place of Open-Meteo's columns, and takes it back out", async () => {
+    await useRegion(REGIONS[0]);
+    const { joinModels } = await import("../../core/forecast/forecast-data.js");
+    // the NBM reply stands in for one global model's; Open-Meteo's global reply has <variable>_<model> columns
+    const one = structuredClone(api);
+    const ours = named(one, "gfs_global");
+    expect(Object.keys(ours.hourly)).toContain("temperature_2m_gfs_global");
+    expect(ours.hourly_units.temperature_2m_gfs_global).toBe(api.hourly_units.temperature_2m);
+    const theirs = named(structuredClone(api), "gfs_global");
+    theirs.hourly.temperature_2m_gfs_global = theirs.hourly.temperature_2m_gfs_global.map(() => -99);
+    const fast = { reply: api, kind: "fast" };
+    const joined = joinModels([fast, { reply: theirs, kind: "global" }, { reply: ours, kind: "global" }]);
+    expect(joined.hourly.temperature_2m_gfs_global).toEqual(api.hourly.temperature_2m);
+    expect(joined.hourly.temperature_2m_ncep_nbm_conus).toEqual(api.hourly.temperature_2m);
+    expect(compareReplies(modelOf(theirs, "gfs_global", VARS), modelOf(ours, "gfs_global", VARS), VARS).identical)
+      .toBeLessThan(compareReplies(api, modelOf(ours, "gfs_global", VARS), VARS).identical);
+    expect(compareReplies(api, modelOf(ours, "gfs_global", VARS), VARS).identical).toBe(compareReplies(api, api, VARS).values);
+  });
+
+  it("allows each global model its own cycle before a run is stale", () => {
+    const { latest, file } = fileFromReply();
+    const ecmwf = { ...latest, model: "ecmwf_ifs025", run: latest.run - 10 * H };
+    expect(unfit(ecmwf, file, "steamboat", NOW)).toBeNull();
+    expect(unfit({ ...ecmwf, run: latest.run - 13 * H }, file, "steamboat", NOW)).toBe("stale run");
   });
 });
