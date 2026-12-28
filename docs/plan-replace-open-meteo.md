@@ -1,7 +1,7 @@
 # Plan: replace the Open-Meteo API with open data
 
 Status: **Phase 1 built and tested, 2026-12-28; not deployed yet.** NBM is set to `"compare"`. The ingest
-(the private repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
+(the opendata repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
 progress" below). What's left: the owner deploys the ingest stack, then releases Ski Atlas, and the first
 nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
 to the API, and the ingest was measured on a real Lambda inside the free tier.
@@ -26,7 +26,7 @@ Anything built from this plan has to meet all three. Each has a test that proves
    private and is never a build, test or deploy dependency of Ski Atlas: no package, submodule, import or
    CI step from it. Ski Atlas reads its S3 files only when a part's switch is not `"open-meteo"`, and with
    every switch at `"open-meteo"` (the default) Ski Atlas is exactly what it is today. *Proof:* CI builds
-   and tests Ski Atlas without access to the private repo; with a switch on, deleting the files falls
+   and tests Ski Atlas without the opendata repo; with a switch on, deleting the files falls
    back to Open-Meteo.
 
 ## Why
@@ -184,8 +184,8 @@ taken from the region configs it already builds from. The ingest reads that list
 run. Adding a state is then the usual playbook (CLAUDE.md) and nothing in `ski-atlas-opendata` changes:
 the next run of each model covers the new points.
 
-- **The dependency runs one way.** Ski Atlas writes a file it owns; the private repo reads it. Ski Atlas
-  still never depends on the private repo (Requirement 4).
+- **The dependency runs one way.** Ski Atlas writes a file it owns; the opendata repo reads it. Ski Atlas
+  still never depends on the opendata repo (Requirement 4).
 - **A brand-new point before its first run** has no file yet: the switch falls back to Open-Meteo until
   the next run lands (at most 6 hours for the ensembles), so nothing breaks.
 - **Points in the same grid cell share their reads** (and their decoded values), so close points cost
@@ -201,8 +201,8 @@ for the temperature bias has no gaps.
 All Open-Meteo forecast data reaches the server through one place: the cached `source(...)` →
 `upstream(url)` calls in `core/server/index.js`. The swap goes there.
 
-- **A separate private repo, `johnnyhonda/ski-atlas-opendata`** (owner's call, 2026-12-27, to keep Ski
-  Atlas from becoming a monolith): the ingest, its Lambda and its Python dependencies. It writes files in the shape of
+- **A separate repo, `johnnyhonda/ski-atlas-opendata`** (owner's call, 2026-12-27, to keep Ski
+  Atlas from becoming a monolith; private at first, public under MIT since 2026-12-28): the ingest, its Lambda and its Python dependencies. It writes files in the shape of
   Open-Meteo's API responses to S3; that is the whole contract.
 - **In Ski Atlas, only a thin reader** that fetches those files where it would call the API, so blending,
   calibration and the pages don't know the difference.
