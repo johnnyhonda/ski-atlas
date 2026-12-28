@@ -93,6 +93,12 @@ Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv
 Only the maintainer can deploy. Anyone can fork the repo, open pull requests and run everything locally,
 but nothing in the repo or in GitHub gives them a way to publish.
 
+**No AWS account id is in the repo.** The bucket and topic names in `domain.config.ts` `aws` and
+`release.assetsBucket` use `{account}` (and may use `{region}`), filled in at deploy time from the
+credentials' own account (`core/infra/env.ts` `resolveAccount`, STS GetCallerIdentity). A fork that deploys
+to its own account sets its own `aws.profile`, `zones`, `release` and domain, and its bucket names come out its
+own with no edits.
+
 - **A release is started by hand.** `yarn release` (or Run workflow on the Release workflow) runs
   `.github/workflows/release.yml`. Merging to `main` never deploys; it only runs the checks.
 - **Versions come from commit messages** ([Conventional Commits](https://www.conventionalcommits.org)).

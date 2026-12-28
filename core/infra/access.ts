@@ -25,6 +25,7 @@ import * as pulumiservice from "@pulumi/pulumiservice";
 import type { DomainConfig } from "../config.ts";
 import { loadAll } from "../build/site.ts";
 import { budgetName, budgetSteps, privateBucket } from "./common.ts";
+import { accountOf } from "./env.ts";
 import { selectStack, streamOutput } from "./pulumi.ts";
 
 const GITHUB_OIDC = "token.actions.githubusercontent.com";
@@ -73,7 +74,7 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
         // (skieratlas-*: the Lambda, its role, log group, schedule, dashboard, alarms, the data and assets
         // buckets); the distributions by id, from the domain stack's outputs.
         // A new kind of AWS resource in the domain stack needs its actions added here, then `yarn access deploy`.
-        const acct = a.accountId, region = a.region;
+        const acct = accountOf(domain), region = a.region;
         const brand = a.functionName.split("-")[0];         // skieratlas
         const project = a.project;                           // colorado-bc-atlas
         const domainStack = new pulumi.StackReference(`${pulumiLogin}/${a.project}/${a.stackName}`);
@@ -200,7 +201,7 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
 // events are free; S3 and log ingestion are cents a month; the two alarms and their two metrics are within
 // CloudWatch's free ten.
 function accountTrail(domain: DomainConfig) {
-    const { accountId: acct, region, alarmTopic } = domain.aws;
+    const { region, alarmTopic } = domain.aws, acct = accountOf(domain);
     const name = "account-trail";
     const trailArn = `arn:aws:cloudtrail:${region}:${acct}:trail/${name}`;
     const bucket = privateBucket("trail-bucket", `account-cloudtrail-${acct}`);
@@ -274,7 +275,7 @@ function accountTrail(domain: DomainConfig) {
 // Not counted: the domain's registration (Route 53 Domains, a yearly charge billing doesn't tag), and
 // CloudFront's flat-rate plan, which is $0.
 async function billing(domain: DomainConfig, tagKnown: boolean) {
-    const { accountId, costTag, budgetLadder: rungs } = domain.aws;
+    const { costTag, budgetLadder: rungs } = domain.aws, accountId = accountOf(domain);
     const to = pulumi.secret(await accountBudgetEmails(accountId));
     const budgets = BUDGET_LADDERS.flatMap(ladder => budgetLadder(ladder, rungs, costTag, accountId, to));
     if (tagKnown) {

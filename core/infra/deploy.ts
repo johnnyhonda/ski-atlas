@@ -26,7 +26,7 @@ import { type Site, listRegions, listSites, loadAll, loadSite, sitePath } from "
 import { printBudget } from "./budget.ts";
 import { printUsage } from "./usage.ts";
 import { domainProgram } from "./domain-site.ts";
-import { setupEnv } from "./env.ts";
+import { resolveAccount, setupEnv } from "./env.ts";
 import { runPulumi, selectStack, streamOutput } from "./pulumi.ts";
 import { type SiteFile, type SyncScope, invalidate, listSiteFiles, siteVersion, stampServiceWorker, syncSite } from "./sync.ts";
 
@@ -183,7 +183,7 @@ export const infraCommands = Object.keys(commands);
 export async function runInfra(name: string, args: string[]) {
     const { domain } = await loadAll();
     // the budget is arithmetic on the config: it needs no credentials, so CI runs it too
-    if (name !== "budget") setupEnv(domain);
+    if (name !== "budget") { setupEnv(domain); await resolveAccount(domain); }
     await commands[name](args);
 }
 

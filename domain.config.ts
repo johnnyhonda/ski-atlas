@@ -65,23 +65,24 @@ export default defineDomain({
   openData: { functionName: "skieratlas-ingest" },
   aws: {
     profile: "johnnyhonda",
-    accountId: "972624194391",
     region: "us-east-1",
     zones: { "skieratlas.com": "Z10251023D85L9GZ6E86C", "coloradoskiatlas.com": "Z0034574QVE49BWFL3U0" },
     // The stack, project and site bucket keep the names they were created with as Colorado's landing
     // page, so the distribution that owns the domain carries on
     project: "colorado-bc-atlas",
     stackName: "prod",
-    siteBucket: "colorado-bc-atlas-site-972624194391",
-    dataBucket: "skieratlas-data-972624194391",
+    // names may use {account} and {region}, filled in at deploy time from the credentials (core/infra/env.ts
+    // resolveAccount), so the account's id isn't in the repo and a fork's names are its own
+    siteBucket: "colorado-bc-atlas-site-{account}",
+    dataBucket: "skieratlas-data-{account}",
     functionName: "skieratlas-api",
     // the account's limit is 1,000, shared with other sites
     maxConcurrency: 50,
     // the record's copy in another region (S3 replication of kv/)
     backupRegion: "us-west-2",
-    backupBucket: "skieratlas-backup-972624194391",
+    backupBucket: "skieratlas-backup-{account}",
     // the account's email topic, which the billing alarm also uses (core/infra/alarms.ts)
-    alarmTopic: "arn:aws:sns:us-east-1:972624194391:NotifyMe",
+    alarmTopic: "arn:aws:sns:{region}:{account}:NotifyMe",
     // every Ski Atlas resource carries app=skieratlas, so its costs show apart from the other sites' in the
     // account; the budgets email as the month's spending, and its forecast, pass each step (Route 53's two
     // zones are $1 a month of it)
@@ -103,6 +104,6 @@ export default defineDomain({
     // ski-atlas-opendata's Deploy workflow (its infra/access.py has its own AWS role): Pulumi Cloud only, for
     // its stack's state. A trust entry, not a dependency: Ski Atlas builds and runs the same without it.
     pulumiAlsoTrusts: ["repo:johnnyhonda@35375773/ski-atlas-opendata@1514022180:environment:production"],
-    assetsBucket: "skieratlas-assets-972624194391",
+    assetsBucket: "skieratlas-assets-{account}",
   },
 });

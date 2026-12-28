@@ -6,6 +6,7 @@
 //   (core/infra/access.ts). Nothing is stored in GitHub.
 // A clone can build and run every site but has no way to publish one. Any other CI is refused here, though
 // it's the trust policies, not this check, that keep others out.
+import { GetCallerIdentityCommand, STSClient } from "@aws-sdk/client-sts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { DomainConfig } from "../config.ts";
@@ -30,6 +31,28 @@ export function setupEnv(domain: DomainConfig) {
     }
     process.env.AWS_REGION = domain.aws.region;
     process.env.AWS_DEFAULT_REGION = domain.aws.region;
+}
+
+// The account the credentials belong to, filled into the config's names: {account} and {region} in the bucket
+// and topic names (domain.config.ts), and domain.aws.accountId. In place, once per command after setupEnv:
+// every later loadAll() / loadDomain() returns this same object (the module cache), so the whole command sees
+// the names filled in. The account's id is never in the repo, and a fork deploys to its own account's names.
+export async function resolveAccount(domain: DomainConfig) {
+    if (domain.aws.accountId) return domain;
+    const { Account } = await new STSClient({ region: domain.aws.region }).send(new GetCallerIdentityCommand({}));
+    if (!Account) throw new Error("no AWS account from the credentials (sts get-caller-identity)");
+    const fill = (s: string) => s.replaceAll("{account}", Account).replaceAll("{region}", domain.aws.region);
+    const a = domain.aws;
+    Object.assign(a, { accountId: Account, siteBucket: fill(a.siteBucket), dataBucket: fill(a.dataBucket),
+        backupBucket: fill(a.backupBucket), alarmTopic: fill(a.alarmTopic) });
+    domain.release.assetsBucket = fill(domain.release.assetsBucket);
+    return domain;
+}
+
+/** The account id, once resolveAccount has run */
+export function accountOf(domain: DomainConfig) {
+    if (!domain.aws.accountId) throw new Error("the AWS account isn't known yet: resolveAccount(domain) first");
+    return domain.aws.accountId;
 }
 
 // The Route 53 zone a host's records belong in

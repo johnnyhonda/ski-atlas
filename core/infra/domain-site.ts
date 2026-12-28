@@ -25,7 +25,7 @@ import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import { ingestModels, openDataModes, usesOpenData, type AtlasConfig, type DomainConfig } from "../config.ts";
 import { MANAGED, budgetName, budgetSteps, privateBucket, viewerRequestCode } from "./common.ts";
-import { zoneFor } from "./env.ts";
+import { accountOf, zoneFor } from "./env.ts";
 import { PLAN, usageDashboard } from "./usage.ts";
 import { alarms } from "./alarms.ts";
 
@@ -152,16 +152,16 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
                 // "access denied": a data file that doesn't exist yet (public/) is then made, not an error
                 { Effect: "Allow", Action: "s3:ListBucket", Resource: data.arn, Condition: { StringLike: { "s3:prefix": ["kv/*", "cache/*", "public/*"] } } },
                 // a data file's remake runs separately, so the visitor gets the old copy without waiting
-                { Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${domain.aws.accountId}:function:${fnName}` },
+                { Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${accountOf(domain)}:function:${fnName}` },
                 // the owner's usage page (admin.mjs): its key, the metrics and alarms it shows (CloudWatch and
                 // CloudFront's listing take no narrower resource), and Ski Atlas's budget
-                { Effect: "Allow", Action: "ssm:GetParameter", Resource: `arn:aws:ssm:${domain.aws.region}:${domain.aws.accountId}:parameter${domain.aws.adminKeyParam}` },
+                { Effect: "Allow", Action: "ssm:GetParameter", Resource: `arn:aws:ssm:${domain.aws.region}:${accountOf(domain)}:parameter${domain.aws.adminKeyParam}` },
                 { Effect: "Allow", Action: ["cloudwatch:GetMetricData", "cloudwatch:DescribeAlarms", "cloudwatch:ListMetrics", "cloudfront:ListDistributions"], Resource: "*" },
-                { Effect: "Allow", Action: "budgets:ViewBudget", Resource: `arn:aws:budgets::${domain.aws.accountId}:budget/${domain.aws.costTag.value}-*` },
+                { Effect: "Allow", Action: "budgets:ViewBudget", Resource: `arn:aws:budgets::${accountOf(domain)}:budget/${domain.aws.costTag.value}-*` },
                 // the open-data ingest (the private ski-atlas-opendata repo's own stack), only while a part of
                 // the forecast uses it (domain.config.ts forecastSource): started when its files are older than
                 // the model's newest run, and before the nightly parity check
-                ...(usesOpenData(domain.forecastSource) ? [{ Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${domain.aws.accountId}:function:${domain.openData.functionName}` }] : []),
+                ...(usesOpenData(domain.forecastSource) ? [{ Effect: "Allow", Action: "lambda:InvokeFunction", Resource: `arn:aws:lambda:${domain.aws.region}:${accountOf(domain)}:function:${domain.openData.functionName}` }] : []),
             ],
         }),
     });
@@ -185,7 +185,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
             // the open-data ingest's function, set only while a part of the forecast uses it
             ...(usesOpenData(domain.forecastSource) ? { INGEST_FUNCTION: domain.openData.functionName, INGEST_MODELS: ingestModels(domain.forecastSource).join(","), OPEN_DATA_MODES: JSON.stringify(openDataModes(domain.forecastSource)) } : {}),
             // for the usage page (admin.mjs): its key's name, and the limits it measures against
-            ADMIN_KEY_PARAM: domain.aws.adminKeyParam, ACCOUNT_ID: domain.aws.accountId,
+            ADMIN_KEY_PARAM: domain.aws.adminKeyParam, ACCOUNT_ID: accountOf(domain),
             PLAN_REQUESTS: String(PLAN.requests), PLAN_GB: String(PLAN.gb), MEMORY_MB: String(MEMORY_MB),
             MAX_CONCURRENCY: String(domain.aws.maxConcurrency), OPEN_METEO_PER_DAY: String(domain.freshness.openMeteoPerDay),
             BUDGET_NAME: budgetName(domain.aws.costTag.value, "spent", budgetSteps(domain.aws.budgetLadder)[0]),

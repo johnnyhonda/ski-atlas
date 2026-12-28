@@ -114,7 +114,9 @@ export interface DomainConfig {
   openData: { functionName: string };
   aws: {
     profile: string;
-    accountId: string;
+    /** Not set in domain.config.ts: the account the credentials belong to, filled in at deploy time
+     *  (core/infra/env.ts resolveAccount; read it with accountOf) */
+    accountId?: string;
     /** CloudFront requires the ACM certificate in us-east-1 */
     region: string;
     /** Route 53 zones, by the domain they serve; each host's records go in the zone it ends with */
@@ -122,7 +124,8 @@ export interface DomainConfig {
     /** Pulumi project and stack of the domain's one stack */
     project: string;
     stackName: string;
-    /** Every site's built files, under its path */
+    /** Every site's built files, under its path. This and the other bucket and topic names may use {account}
+     *  and {region} (core/infra/env.ts resolveAccount) */
     siteBucket: string;
     /** Every region's private store and published files (core/infra/domain-site.ts lays it out) */
     dataBucket: string;
