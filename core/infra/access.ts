@@ -149,9 +149,11 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
         new github.RepositoryEnvironmentDeploymentPolicy("release-environment-branch", {
             repository, environment: env.environment, branchPattern: release.branch,
         }, opts);
-        // not secrets: what the release workflow assumes and signs in as, kept out of the open repo
-        new github.ActionsEnvironmentVariable("release-role-arn", { repository, environment: env.environment, variableName: "AWS_ROLE_ARN", value: role.arn }, opts);
-        new github.ActionsEnvironmentVariable("release-pulumi-org", { repository, environment: env.environment, variableName: "PULUMI_ORG", value: pulumiLogin }, opts);
+        // not credentials: what the release workflow assumes and signs in as, kept out of the open repo. Secrets
+        // only so GitHub masks them in the public run logs (a variable is printed: the role ARN carries the
+        // account id)
+        new github.ActionsEnvironmentSecret("release-role-arn", { repository, environment: env.environment, secretName: "AWS_ROLE_ARN", value: role.arn }, opts);
+        new github.ActionsEnvironmentSecret("release-pulumi-org", { repository, environment: env.environment, secretName: "PULUMI_ORG", value: pulumiLogin }, opts);
         new github.RepositoryRuleset("main-ruleset", {
             repository, name: "main", target: "branch", enforcement: "active",
             conditions: { refName: { includes: ["~DEFAULT_BRANCH"], excludes: [] } },

@@ -8,7 +8,8 @@
 # Who can run it: only people with write access to the repository (the owner). Where its credentials come
 # from: GitHub's OIDC token, which AWS (the release role) and Pulumi Cloud trust only from this repository
 # in the production environment, and that environment accepts runs from main only (core/infra/access.ts).
-# Nothing is stored in GitHub; AWS_ROLE_ARN and PULUMI_ORG are the environment's plain variables.
+# No credentials are stored in GitHub. AWS_ROLE_ARN and PULUMI_ORG aren't credentials either: they're the
+# environment's secrets only so the public run logs mask them, and the account id is masked once AWS answers.
 name: Release
 
 on:
@@ -72,17 +73,19 @@ jobs:
         if: ${{ !inputs.dry_run }}
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           role-session-name: release-${{ github.run_id }}
           role-duration-seconds: 7200
           aws-region: us-east-1
+          # the account id is in bucket names and ARNs Pulumi prints: masked in the public log
+          mask-aws-account-id: true
       - name: Pulumi Cloud token (OIDC)
         if: ${{ !inputs.dry_run }}
         uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
         with:
-          organization: ${{ vars.PULUMI_ORG }}
+          organization: ${{ secrets.PULUMI_ORG }}
           requested-token-type: urn:pulumi:token-type:access_token:personal
-          scope: user:${{ vars.PULUMI_ORG }}
+          scope: user:${{ secrets.PULUMI_ORG }}
           token-expiration: 7200
       - name: Logos and photos from the private bucket
         if: ${{ !inputs.dry_run }}
