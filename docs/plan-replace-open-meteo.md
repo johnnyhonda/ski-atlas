@@ -219,6 +219,40 @@ All Open-Meteo forecast data reaches the server through one place: the cached `s
 - **Easy to undo.** Any part goes back with a config change and a release; deleting the module returns
   the site to what it is today.
 
+### 3a. Deployment: open data first, Open-Meteo as the fallback (owner, 2026-12-27)
+
+Two stacks deployed on their own, meeting only in files in Ski Atlas's data bucket:
+
+```
+Ski Atlas release ──writes──▶ models/points.json        (every point: id, region, lat, lon, elev, tz)
+Ski Atlas server  ──invokes─▶ ingest Lambda (async, when a newer run is due)
+ingest Lambda     ──reads───▶ points.json + agency buckets
+                  ──writes──▶ models/<model>/<run>/<region>.json + models/<model>/latest.json
+Ski Atlas server  ──reads───▶ latest.json → its region's file   (or Open-Meteo if anything is wrong)
+```
+
+- **The ingest is its own stack in `ski-atlas-opendata`**, released the same way as Ski Atlas: only the owner
+  deploys, through its own GitHub OIDC role scoped to its own resources. Its Lambda role is granted, in that
+  repo, read on `points.json` and write on `models/` in Ski Atlas's data bucket (same account). Ski Atlas
+  grants it nothing. Ski Atlas's only addition is its server's permission to invoke the ingest by name, added
+  only while a switch isn't `"open-meteo"`.
+- **The server's rule, per request, for a part set to `"open-data"`:** read the model's `latest.json`; use
+  our file if the run is fresh (no older than the model's cycle plus its usual delay), the format version is
+  one the reader knows, the point is in the file, and the values pass a sanity check (the right number of
+  hours, `null`s where expected). Otherwise serve Open-Meteo for that request, as today, and start the ingest
+  in the background if the run is stale. A missing run, a new point or a bad file costs one request's
+  fallback, never an outage.
+- **Fallbacks are counted** per model and reason (stale run, point missing, bad file, ingest error) and shown
+  on the usage page. Healthy is near zero; a rising count shows an upstream change early.
+- **A permanent nightly canary:** one point per region per model compared with the API (about 12 calls a
+  night). Exactness holds only while Open-Meteo processes data the same way; a mismatch is shown on the usage
+  page and decided by the owner, never switched automatically. It also keeps the fallback path exercised.
+- **New states need nothing here.** `points.json` is generated at release from the region configs; the ingest
+  writes one file per region it names. Points a model doesn't cover (NBM in Alaska, outside every GEM grid)
+  are listed in `latest.json`, and the reader sends those to Open-Meteo for that model.
+- **Rollout per part:** `"compare"` until its nightly report is clean, then `"open-data"`. Back with a config
+  change and a release.
+
 ### 4. Reproducing Open-Meteo's processing
 **This is the hard part.** The calibrations were fitted on API output, so the new inputs have to match it:
 - converting accumulated precipitation into amounts per step
@@ -288,7 +322,8 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 | 2 | Deterministic models from the bucket: NBM and ECMWF first, then GFS and GEM with their grids joined | Shadow comparisons agree; forecast files unchanged in output after the switch |
 | 3 | Ensembles from raw GRIB | Same, plus the likely range and the day 5+ average unchanged |
 | 4 | Temperature bias (`learnTemp`) from our own record | 16 days of record kept |
-| 5 | Remove the browser fallback (show the last data file and its age instead) and Open-Meteo from the CSP. Retire the cap and its usage-page card | No Open-Meteo traffic from the site |
+| 5 | Every part on `"open-data"`, Open-Meteo kept as the fallback with the nightly canary (Design, 3a). Retire the call cap and its usage-page card; the fallback count replaces it | Fallbacks near zero for a sustained period |
+| 5b | Later, the owner's call once the system has proven itself for some time: retire Open-Meteo (remove the fallback and the browser fallback, show the last data file and its age instead, take Open-Meteo out of the CSP) | No Open-Meteo traffic from the site |
 | 6 | Optional: calibration and owner tools from the archives | Those tools no longer call Open-Meteo |
 
 ## Risks
