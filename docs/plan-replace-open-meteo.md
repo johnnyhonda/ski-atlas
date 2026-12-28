@@ -1,8 +1,8 @@
 # Plan: replace the Open-Meteo API with open data
 
 Status: **Phase 0 (the trial) done, 2026-12-27: every model and both ensembles identical to the API, and the
-ingest measured on a real Lambda inside the free tier** (summary in "Phase 0 results"). Waiting on the
-owner's go / no-go. Nothing in the live site has changed. The trial runs
+ingest measured on a real Lambda inside the free tier** (summary in "Phase 0 results"). Scaling with new points and
+states settled the same day (Design, 1a and "How it scales"). Waiting on the owner's go / no-go. Nothing in the live site has changed. The trial runs
 on the owner's machine; its results go in "Phase 0 results" below.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -164,10 +164,31 @@ becomes a goal.
     files.
   - eccodes: decodes GRIB.
   - `omfiles`: reads the `.om` files.
-- **Output:** one small file per point per model run, `cache/_domain/models/<model>/<run>/<point>.json`,
-  in the existing data bucket. Region servers read these instead of calling Open-Meteo.
+- **Output:** one file per region per model run, `cache/_domain/models/<model>/<run>/<region>.json`, in
+  the existing data bucket, holding each of the region's points in the shape of the API's response. Region
+  servers read their one file instead of calling Open-Meteo. Not one file per point: S3 charges per file
+  written, so per-point files would add cost with every point (about $0.50 a month at 74 points and around
+  40 runs a day, about $2 at 300), while per-region files cost about $0.07 and grow only with regions.
+- **Times in UTC.** The ingest stores UTC; the reader applies each point's time zone the way the API does
+  (one fixed offset for the whole reply, Phase 0 results, "Solar"). All points so far are on Mountain time;
+  a Pacific state must work without changes.
 - **Packaging:** eccodes may not fit in a zip package (250 MB unzipped). A container image in ECR is the
   fallback, at about $0.10 a month.
+
+### 1a. The points come from Ski Atlas, not from the ingest
+The trial scripts have their points written in (3 points each, and a fixed 74-cell box in the test
+Lambda); production doesn't. At each release Ski Atlas writes a points list to its own data bucket,
+`cache/_domain/models/points.json`: each point's id, region, latitude, longitude, elevation and time zone,
+taken from the region configs it already builds from. The ingest reads that list at the start of every
+run. Adding a state is then the usual playbook (CLAUDE.md) and nothing in `ski-atlas-opendata` changes:
+the next run of each model covers the new points.
+
+- **The dependency runs one way.** Ski Atlas writes a file it owns; the private repo reads it. Ski Atlas
+  still never depends on the private repo (Requirement 4).
+- **A brand-new point before its first run** has no file yet: the switch falls back to Open-Meteo until
+  the next run lands (at most 6 hours for the ensembles), so nothing breaks.
+- **Points in the same grid cell share their reads** (and their decoded values), so close points cost
+  nothing extra.
 
 ### 2. Started on demand
 When a data file needs a newer run than the store has, the region server starts the ingest in the
@@ -241,14 +262,29 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
   - no daily cap
   - no non-commercial restriction
   - the `OPEN_METEO_PER_DAY` throttling and its usage-page card can go
-  - new points and states add no ensemble compute
+  - new points and states add no ensemble compute and need no change to the ingest ("How it scales")
+
+### How it scales with points and states
+
+| Part | Grows with | Why |
+|---|---|---|
+| Ensemble compute and downloads | Model runs only | A GRIB field is decoded whole however few points need it; picking out one more point takes microseconds |
+| Downloads' cost | Nothing | Bucket owners pay; transfer into us-east-1 is free |
+| NBM and the regular models | Points, slowly | About 100 small chunk reads per point (6–8 s from home, faster in parallel on Lambda); a few hundred points stay a minute or two per run and a small share of the free tier |
+| Files written to S3 | Regions | One file per region per run (Design, 1) |
+| Open-Meteo's daily cap | Nothing (forecasts) | Only calibration still calls Open-Meteo, once per state |
+
+- **Coverage.** NBM covers the lower 48 only, as Ski Atlas's NBM call does today; Alaska would need NBM's
+  separate Alaska grid. GEM's HRDPS reaches only near the Canadian border, and the coarser GEM grids fill
+  in exactly as the API does (already in the parity code). Both ensembles, GFS and ECMWF are global.
+- **Calibration** for a new state keeps using Open-Meteo's history API (Open decisions, 3).
 
 ## Phases
 
 | # | Phase | Done when |
 |---|---|---|
 | 0 | **Trial**, on the owner's machine ($0, nothing live touched). First NBM from the bucket for 3 points (Steamboat, Alta, Jackson), then one ECMWF ensemble run from the raw files | The parity report shows no mismatches (or each gap is explained to the owner); decode times measured, so the cost estimate becomes a figure. **Go or no-go.** |
-| 1 | The module, the switch and the model store, set to `"compare"` for NBM. Start keeping our own daily forecast record | A nightly parity report |
+| 1 | The module, the switch and the model store, set to `"compare"` for NBM. The points list written at release (Design, 1a) and one file per region per run; nothing in the ingest names a point. Start keeping our own daily forecast record | A nightly parity report; a test point added to the list shows up in the next run with no change to the ingest |
 | 2 | Deterministic models from the bucket: NBM and ECMWF first, then GFS and GEM with their grids joined | Shadow comparisons agree; forecast files unchanged in output after the switch |
 | 3 | Ensembles from raw GRIB | Same, plus the likely range and the day 5+ average unchanged |
 | 4 | Temperature bias (`learnTemp`) from our own record | 16 days of record kept |
