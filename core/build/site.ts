@@ -157,6 +157,7 @@ export async function loadSite(id: string, finished = true): Promise<Site> {
     bandBoxes: Object.entries(region.bands.boxes || {}).map(([box, ft]) => ({ bounds: region.terrain.boxes[box], ft })),
     path: regionPath(atlas, region),
     freshness: domain.freshness,
+    forecastSource: domain.forecastSource,
     siblings: regions.map(r => ({ id: r.id, label: r.label, name: r.name, path: regionPath(atlas, r) })),
     uncalibrated: uncalibratedPoints(path.join(atlasDir, "regions", regionId, "public", "data"), resorts),
     reportLinks: reportLinks(resorts.map(r => r.id)),

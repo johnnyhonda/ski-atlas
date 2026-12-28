@@ -18,9 +18,13 @@
 //   cache/_domain/open-meteo/<day>  Open-Meteo calls counted that day (UTC), across every region
 //   cache/_domain/sources/<key>     what the files' makers asked the sources, shared by every region
 //                                   (core/server/sources.js; removed after a month)
+//   cache/_domain/models/           the open-data ingest's files (core/server/opendata.js), only while a part of
+//                                   the forecast uses it (INGEST_FUNCTION set): points.json, written here from
+//                                   the bundle's points.json for the ingest to read, and what the ingest writes
 //   public/<atlas>/<region>/fc/     the data files, and photo/ the saved aerial tiles. Both come through
 //                                   the server: it decides when a data file is remade, and reads a saved
 //                                   tile before asking USGS.
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
@@ -112,6 +116,44 @@ async function openMeteoSpent() {
   }));
 }
 
+// The open-data ingest (the private ski-atlas-opendata repo's own stack; docs/plan-replace-open-meteo.md,
+// Design 3a), only while a part of the forecast uses it. Every point the ingest builds is in the bundle's
+// points.json (core/build/build.ts openDataPoints), published here before each start, so a new state or point
+// needs nothing in the ingest. INGEST_MODELS: the models the nightly job runs it for before its parity check.
+const INGEST = process.env.INGEST_FUNCTION;
+const INGEST_MODELS = (process.env.INGEST_MODELS || '').split(',').filter(Boolean);
+const MODELS_PREFIX = 'cache/_domain/models/';
+const START_EVERY_S = 600;   // a background start at most this often per model; the ingest skips a run it has
+// a run waited for can take minutes: never retried by the SDK, so it can't run twice
+const ingestLambda = new LambdaClient({ maxAttempts: 1 });
+let pointsPublished = false;
+async function publishPoints() {
+  if (pointsPublished) return;
+  const body = await readFile(new URL('./points.json', import.meta.url), 'utf8');
+  const etag = `"${createHash('md5').update(body).digest('hex')}"`;
+  let held = null;
+  try { held = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: `${MODELS_PREFIX}points.json` })); } catch (e) { if (e.name !== 'NotFound' && e.$metadata?.httpStatusCode !== 404) throw e; }
+  if (held?.ETag !== etag) await putObject(`${MODELS_PREFIX}points.json`, body);
+  pointsPublished = true;
+}
+const openData = INGEST ? {
+  async json(key) {
+    const full = key.startsWith(MODELS_PREFIX) ? key : MODELS_PREFIX + key;
+    if (full.includes('..')) throw new Error(`not a models key: ${key}`);
+    const o = await getObject(full);
+    return o && JSON.parse(await o.Body.transformToString());
+  },
+  async start(model, { wait = false } = {}) {
+    await publishPoints();
+    if (!wait && !(await claim(`${MODELS_PREFIX}${model}/start-lock`, START_EVERY_S))) return 'started recently';
+    const r = await ingestLambda.send(new InvokeCommand({ FunctionName: INGEST, InvocationType: wait ? 'RequestResponse' : 'Event', Payload: JSON.stringify({ model }) }));
+    if (!wait) return 'started';
+    const out = Buffer.from(r.Payload ?? []).toString('utf8');
+    if (r.FunctionError) throw new Error(`ingest ${model} failed: ${out}`);
+    return JSON.parse(out);
+  },
+} : null;
+
 // one for the whole domain: points of different regions ask some of the same things (an NWS office's
 // discussion, an avalanche center's map)
 const sources = prefixStore('cache/_domain/sources/');
@@ -155,6 +197,7 @@ function envFor(region) {
     })),
     budget,
     sources,
+    openData,
   };
   envs.set(region.id, env);
   return env;
@@ -190,9 +233,16 @@ async function refreshJob(event, regions, context) {
   return pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).refreshRegion(envFor(region), { force: !!event.force }) })), 1, context);
 }
 
-// Each region's nightly run (scorecard snapshot, observations, corrections), two regions at a time
-const nightlyJob = (regions, context) =>
-  pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).nightly(envFor(region)) })), 2, context);
+// Each region's nightly run (scorecard snapshot, observations, corrections, the open-data parity check), two
+// regions at a time, after the ingest has the newest run of each model the parity checks compare
+async function nightlyJob(regions, context) {
+  const ingest = {};
+  if (openData) for (const model of INGEST_MODELS) {
+    try { ingest[model] = await openData.start(model, { wait: true }); } catch (e) { ingest[model] = `failed: ${e.message || e}`; }
+  }
+  const report = await pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).nightly(envFor(region)) })), 2, context);
+  return INGEST_MODELS.length && openData ? { ingest, ...report } : report;
+}
 const JOBS = { refresh: refreshJob, nightly: (event, regions, context) => nightlyJob(regions, context) };
 
 const TEXT = /^(text\/|application\/(json|javascript|geo\+json|xml))/;

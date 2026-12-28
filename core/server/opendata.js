@@ -1,0 +1,168 @@
+// The open-data reader (docs/plan-replace-open-meteo.md, Design 3 and 3a). The ingest (the private
+// ski-atlas-opendata repo, its own stack) writes, under cache/_domain/models/ in the data bucket:
+//   <model>/latest.json            its newest run: { format, model, run, start, hours, files: {region: key}, missing }
+//   <model>/<run>/<region>.json    each of the region's points: its hourly values as Open-Meteo's API gives
+//                                  them in Ski Atlas's units, from `start` (UTC epoch seconds)
+// This turns a point's values into the reply Open-Meteo would have given to the same request, so nothing
+// downstream (joinModels, build, the pages) knows the difference; checks a file before it's served; and
+// compares the two for the nightly parity check. Ski Atlas never depends on the ingest: with every part of
+// domain.config.ts forecastSource on "open-meteo", nothing here runs (env.openData is absent).
+//
+// env.openData (lambda-handler.mjs): json(key) -> a file under cache/_domain/models/ or null, start(model,
+// { wait }) -> starts the ingest (at most every few minutes unless waited for)
+
+/** The part of forecastSource each ingest model serves */
+export const OPEN_DATA_MODELS = { nbm: 'ncep_nbm_conus' };
+/** The file format this reader knows */
+export const FORMAT = 1;
+// A run is fresh while it's at most this old (hours): the model's cycle plus its usual delay upstream
+const FRESH_H = { ncep_nbm_conus: 3 };
+const H = 3600e3;
+
+/** The zone's offset from UTC at `at` (ms), in seconds */
+export function offsetSeconds(tz, at) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(new Date(at)).map(p => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return Math.round((local - Math.floor(at / 1000) * 1000) / 1000);
+}
+
+// Open-Meteo's name for a fixed offset: GMT-7, GMT+5:30, GMT
+function offsetName(off) {
+  if (!off) return 'GMT';
+  const a = Math.abs(off), h = Math.floor(a / 3600), m = Math.floor((a % 3600) / 60);
+  return `GMT${off < 0 ? '-' : '+'}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+}
+
+/**
+ * The reply Open-Meteo gives for one model at a point, from the ingest's file: hours from local midnight a day
+ * back (past_days 1) for 17 days (forecast_days 16), in the zone's offset now, one offset for the whole reply
+ * as the API does (docs/mathematics.md, 3); a variable the file doesn't have is null throughout, with unit
+ * "undefined", as the API gives NBM's missing fields.
+ * @param {any} file a region file
+ * @param {string} id the point's id
+ * @param {{ vars: string[], tz: string, elevM: number, now?: number, pastDays?: number, forecastDays?: number }} q
+ */
+export function replyFor(file, id, { vars, tz, elevM, now = Date.now(), pastDays = 1, forecastDays = 16 }) {
+  const p = file.points[id];
+  const off = offsetSeconds(tz, now);
+  const localNow = Math.floor(now / 1000) + off;
+  const startLocal = (Math.floor(localNow / 86400) - pastDays) * 86400;
+  const n = 24 * (pastDays + forecastDays);
+  const time = Array.from({ length: n }, (_, i) => new Date((startLocal + i * 3600) * 1000).toISOString().slice(0, 16));
+  /** @type {Record<string, any>} */
+  const hourly = { time };
+  /** @type {Record<string, string>} */
+  const units = { time: 'iso8601' };
+  const first = (startLocal - off - file.start) / 3600;
+  for (const v of vars) {
+    const values = p.hourly[v];
+    hourly[v] = time.map((_, i) => {
+      const k = first + i;
+      return values && k >= 0 && k < values.length ? values[k] ?? null : null;
+    });
+    units[v] = file.units[v] ?? 'undefined';
+  }
+  return {
+    latitude: p.latitude, longitude: p.longitude, generationtime_ms: 0, utc_offset_seconds: off, timezone: tz,
+    timezone_abbreviation: offsetName(off), elevation: elevM, hourly_units: units, hourly,
+  };
+}
+
+/**
+ * Why a file can't be served for this point now, or null when it can: the format, the run's age, the point,
+ * and the reply's window inside the file.
+ */
+export function unfit(latest, file, id, now = Date.now()) {
+  if (!latest || !file) return 'no run';
+  if (latest.format !== FORMAT || file.format !== FORMAT) return 'unknown format';
+  if (now - latest.run * 1000 > (FRESH_H[latest.model] ?? 6) * H) return 'stale run';
+  const p = file.points?.[id];
+  if (!p) return 'point missing';
+  // the window starts at most two days back; the file must reach that far and hold the run's hours
+  if (file.start * 1000 > now - 48 * H) return 'window not covered';
+  const pr = p.hourly?.precipitation;
+  if (!Array.isArray(pr) || pr.length !== file.hours || !pr.some(v => v != null)) return 'bad values';
+  return null;
+}
+
+/**
+ * Open-Meteo's reply against ours, hour by hour for every variable: { values, identical, nullMismatch,
+ * worst: [up to 5 differences] }. Values are compared as the JSON reader gets them.
+ */
+export function compareReplies(api, ours, vars) {
+  const at = new Map(ours.hourly.time.map((t, i) => [t, i]));
+  const out = { values: 0, identical: 0, nullMismatch: 0, missingHours: 0, worst: /** @type {any[]} */ ([]) };
+  api.hourly.time.forEach((t, i) => {
+    const j = at.get(t);
+    if (j == null) { out.missingHours++; return; }
+    for (const v of vars) {
+      const a = api.hourly[v]?.[i] ?? null, o = ours.hourly[v]?.[j] ?? null;
+      if (a == null || o == null) {
+        if ((a == null) !== (o == null)) { out.nullMismatch++; out.worst.push({ t, v, api: a, ours: o }); }
+        continue;
+      }
+      out.values++;
+      if (a === o) out.identical++;
+      else out.worst.push({ t, v, api: a, ours: o, diff: Math.abs(a - o) });
+    }
+  });
+  out.worst = out.worst.sort((x, y) => (y.diff ?? Infinity) - (x.diff ?? Infinity)).slice(0, 5);
+  return out;
+}
+
+// Files of one run never change: kept in this instance's memory, as is latest.json for a minute
+const MEMO = (globalThis.__skiAtlasOpenData ||= new Map());
+const LATEST_MS = 60e3;
+async function cached(key, ms, read) {
+  const hit = MEMO.get(key);
+  if (hit && (ms == null || Date.now() - hit.at < ms)) return hit.value;
+  const value = await read();
+  if (MEMO.size > 50) MEMO.clear();
+  MEMO.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** The model's latest.json and this region's file of that run (either null) */
+export async function regionRun(env, model, region) {
+  const latest = await cached(`${model}/latest`, LATEST_MS, () => env.openData.json(`${model}/latest.json`));
+  const key = latest?.files?.[region];
+  const file = key ? await cached(key, null, () => env.openData.json(key)) : null;
+  return { latest, file };
+}
+
+/**
+ * Our reply for a point, or why not (a fallback to Open-Meteo, counted): { reply } or { reason }. A stale or
+ * missing run starts the ingest in the background.
+ * @param {any} env
+ * @param {string} model
+ * @param {string} region e.g. "colorado/north"
+ * @param {{ id: string, tz: string, elevM: number }} pt
+ * @param {string[]} vars
+ */
+export async function openDataReply(env, model, region, pt, vars) {
+  let reason;
+  try {
+    const { latest, file } = await regionRun(env, model, region);
+    reason = unfit(latest, file, pt.id);
+    if (!reason) return { reply: replyFor(file, pt.id, { vars, tz: pt.tz, elevM: pt.elevM }) };
+    if (reason === 'no run' || reason === 'stale run') await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
+  } catch (e) {
+    reason = `failed: ${e.message || e}`;
+  }
+  await countFallback(env, model, reason.startsWith('failed') ? 'failed' : reason);
+  return { reason };
+}
+
+// Fallbacks per day and model, by reason, for the usage page (an approximate count: concurrent writers can
+// lose one now and then)
+async function countFallback(env, model, reason) {
+  try {
+    const key = `opendata/fallbacks/${new Date().toISOString().slice(0, 10)}`;
+    const c = (await env.cache.get(key, 'json')) || {};
+    const m = (c[model] ||= {});
+    m[reason] = (m[reason] || 0) + 1;
+    await env.cache.put(key, JSON.stringify(c));
+  } catch (e) { console.log(`open data: fallback not counted (${e.message || e})`); }
+}

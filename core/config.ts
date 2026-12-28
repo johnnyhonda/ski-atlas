@@ -49,6 +49,16 @@ export interface AvalancheCenter {
   videos?: { channel: string; uploads: string; label: string };
 }
 
+export type SourceMode = "open-meteo" | "compare" | "open-data";
+export interface ForecastSource { nbm: SourceMode; ecmwf: SourceMode; gfs: SourceMode; gem: SourceMode; ensembles: SourceMode; tempBias: SourceMode }
+/** Every part on Open-Meteo: the ingest isn't started, read or given permissions */
+export const usesOpenData = (s: ForecastSource) => Object.values(s).some(m => m !== "open-meteo");
+/** The ingest's model for each part it can build so far (core/server/opendata.js OPEN_DATA_MODELS): the parts
+ *  not on "open-meteo" that have one are run before the nightly parity check */
+export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string>> = { nbm: "ncep_nbm_conus" };
+export const ingestModels = (s: ForecastSource) =>
+  (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => INGEST_MODEL[k] as string);
+
 export interface DomainConfig {
   /** "skieratlas.com": every atlas lives at a path on it (/colorado/, /colorado/north/) */
   domain: string;
@@ -91,6 +101,14 @@ export interface DomainConfig {
     /** `yarn refresh`: files remade at once per region */
     atOnce: number;
   };
+  /** Where each part of the forecast comes from (docs/plan-replace-open-meteo.md, Design 3 and 3a):
+   *  "open-meteo" (today's), "compare" (Open-Meteo's served, ours built and checked against it nightly) or
+   *  "open-data" (ours served, Open-Meteo whenever ours is missing, stale or fails a check). Ski Atlas
+   *  builds, deploys and runs the same without the ingest: with every part "open-meteo" nothing of it is used. */
+  forecastSource: ForecastSource;
+  /** The open-data ingest (the private ski-atlas-opendata repo's own stack): its Lambda, started when a part
+   *  isn't "open-meteo". Ski Atlas only starts it and reads the files it writes under cache/_domain/models/. */
+  openData: { functionName: string };
   aws: {
     profile: string;
     accountId: string;
@@ -274,6 +292,7 @@ export interface SiteConfig {
   /** The region's path on the domain: "/colorado/north" */
   path: string;
   freshness: DomainConfig["freshness"];
+  forecastSource: ForecastSource;
   /** The other regions of the atlas, for cross-links */
   siblings: { id: string; label: string; name: string; path: string }[];
   /** Points with no calibration file when the site was built: their forecast is the raw model blend, labelled

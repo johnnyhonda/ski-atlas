@@ -38,13 +38,19 @@ export async function printBudget() {
 
   // Open-Meteo per point (server/index.js forecastFile): NBM with each file, the global models and the
   // ensembles as often as they change upstream
-  const fast = points.length * per(f.forecastH), global = points.length * per(f.globalModelsH), ens = points.length * per(f.ensemblesH);
+  // NBM served from the open-data ingest (domain.config.ts forecastSource.nbm "open-data") asks Open-Meteo only
+  // when ours can't be served; while it's compared ("compare" or "open-data"), the nightly parity check asks
+  // once a day per point (server/index.js openDataParity)
+  const nbm = domain.forecastSource.nbm;
+  const parity = nbm !== "open-meteo" ? points.length : 0;
+  const fast = (nbm === "open-data" ? 0 : points.length * per(f.forecastH)) + parity;
+  const global = points.length * per(f.globalModelsH), ens = points.length * per(f.ensemblesH);
   const models = fast * OM_WEIGHT.fast + global * OM_WEIGHT.global;
   const low = Math.round(models + ens * OM_WEIGHT.ensLow), high = Math.round(models + ens * OM_WEIGHT.ens);
   // an avalanche file lasts avalancheH, less when a forecast ends: about two more remakes a day
   const avyFiles = per(f.avalancheH) + 2;
   const rows: [string, string][] = [
-    ["Open-Meteo requests", `${Math.round(fast + global + ens)} (per point: NBM every ${f.forecastH} h, the global models every ${f.globalModelsH} h, ensembles every ${f.ensemblesH} h)`],
+    ["Open-Meteo requests", `${Math.round(fast + global + ens)} (per point: ${nbm === "open-data" ? "NBM from open data" : `NBM every ${f.forecastH} h`}, the global models every ${f.globalModelsH} h, ensembles every ${f.ensemblesH} h${parity ? ", NBM once more for the nightly parity check" : ""})`],
     ["Open-Meteo calls, as it counts them", `about ${low.toLocaleString()}–${high.toLocaleString()}; capped at ${f.openMeteoPerDay.toLocaleString()} of its free ${OPEN_METEO_DAILY.toLocaleString()}`],
     ["NWS (api.weather.gov)", `${Math.round((points.length + alerts + offices) * per(f.forecastH))} (grid per point, alerts per region, discussion per office)`],
     ["SNOTEL (USDA)", `${Math.round(regions.length * per(f.snotelH))} (all of a region's stations in one request)`],

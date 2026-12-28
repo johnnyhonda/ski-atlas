@@ -107,5 +107,24 @@ export async function buildLambda(regions: RegionSite[]) {
   }
   const list: LambdaRegion[] = regions.map(site => ({ id: site.id, path: site.config.path, module: `./${regionModule(site)}` }));
   fs.writeFileSync(path.join(lambdaDir, "regions.json"), JSON.stringify(list, null, 1));
+  fs.writeFileSync(path.join(lambdaDir, "points.json"), JSON.stringify(openDataPoints(regions)));
   return lambdaDir;
+}
+
+/** Every point the open-data ingest builds forecasts for (docs/plan-replace-open-meteo.md, Design 1a): each
+ *  region's forecast points and its primary SNOTEL station (the temperature correction's), with the elevation
+ *  Ski Atlas asks for (round(ft × 0.3048), as forecast-data.js pointOf) and the point's time zone. The Lambda
+ *  publishes it for the ingest (lambda-handler.mjs), so a new state or point needs nothing in the ingest. */
+export interface OpenDataPoint { id: string; region: string; kind: "resort" | "station"; lat: number; lon: number; elevM: number; tz: string }
+export function openDataPoints(regions: RegionSite[]): { v: 1; points: OpenDataPoint[] } {
+  const points: OpenDataPoint[] = [];
+  for (const site of regions) {
+    const region = site.config.path.slice(1);
+    const tz = site.config.atlas.timeZone;
+    const { resorts } = JSON.parse(fs.readFileSync(path.join(site.regionDir, "public", "data", "resorts.json"), "utf8"));
+    for (const r of resorts) points.push({ id: r.id, region, kind: "resort", lat: r.point.lat, lon: r.point.lon, elevM: Math.round(r.point.ft * 0.3048), tz: r.tz || tz });
+    const st = site.config.region.forecast.station;
+    points.push({ id: `station:${st.triplet}`, region, kind: "station", lat: st.lat, lon: st.lon, elevM: st.elevM, tz });
+  }
+  return { v: 1, points };
 }

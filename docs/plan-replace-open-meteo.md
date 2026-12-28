@@ -1,9 +1,10 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 0 (the trial) done, 2026-12-27: every model and both ensembles identical to the API, and the
-ingest measured on a real Lambda inside the free tier** (summary in "Phase 0 results"). Scaling with new points and
-states settled the same day (Design, 1a and "How it scales"). Waiting on the owner's go / no-go. Nothing in the live site has changed. The trial runs
-on the owner's machine; its results go in "Phase 0 results" below.
+Status: **Phase 1 built and tested, 2026-12-28; not deployed yet.** NBM is set to `"compare"`. The ingest
+(the private repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
+progress" below). What's left: the owner deploys the ingest stack, then releases Ski Atlas, and the first
+nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
+to the API, and the ingest was measured on a real Lambda inside the free tier.
 
 ## Requirements (set by the owner, 2026-12-27)
 
@@ -512,6 +513,46 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
 - **Download speed:** about 12–16 MB/s from Frankfurt and 28 MB/s within us-east-1.
 - **Start it asynchronously.** A synchronous call that runs for minutes can lose its connection and be
   retried (it happened once in the test, running the ingest twice).
+
+## Phase 1 progress (2026-12-28)
+
+**The ingest** (`ski-atlas-opendata`, commit b8022dc):
+- `ingest/nbm.py` builds NBM for every point in `points.json`, from Open-Meteo's bucket, with the Phase 0
+  rules turned into production code (Float32 conversions to °F, mph and inches, the API's digits).
+- `ingest/handler.py` writes one file per region per run and `latest.json`. It skips a run it already has
+  (same bucket run, same points). It also tries again if the bucket changes run while being read.
+- `infra/` holds its own Pulumi stack: an ECR image, the Lambda (arm64, 1536 MB, one run at a time, no
+  retries on async starts), a role that reads and writes only `cache/_domain/models/` in Ski Atlas's data
+  bucket, and 14-day logs, all tagged `app=skieratlas`. It's deployed from the owner's machine with
+  `infra/deploy.py`, using a pinned Pulumi CLI and the token in its git-ignored `.env`.
+
+**Ski Atlas:**
+- `domain.config.ts`: `forecastSource` (NBM on `"compare"`, the rest on `"open-meteo"`) and
+  `openData.functionName`.
+- `core/build/build.ts` `openDataPoints`: the points list (every region's points plus its primary SNOTEL
+  station, for the temperature record), built into the Lambda bundle. The Lambda publishes it before it
+  starts the ingest, so a new state needs nothing in the ingest.
+- `core/server/opendata.js`: the reader, the checks before serving (format, run age, point, window,
+  values), fallback counts, and the comparison.
+- `core/server/index.js`: NBM from open data when its switch is `"open-data"`, otherwise Open-Meteo as
+  before, plus the nightly parity check (`opendata/parity/<model>/<date>` in each region's cache).
+- `core/infra/lambda-handler.mjs`: publishes the points, starts the ingest (in the background at most
+  every 10 minutes; waited for before the nightly checks, never retried by the SDK).
+- `core/infra/domain-site.ts`: the server may start the ingest, and gets its name, only while a part isn't
+  `"open-meteo"`.
+- `yarn budget` counts the parity check's calls: about 108 a day.
+
+**Tests, all passing:**
+- `tests/parity_nbm.py` (ingest repo): all 85 points (74 resorts and 11 stations) against the API,
+  208,080 of 208,080 values identical, no `null` differences. The reply's cell coordinates are within
+  0.00003° of the API's, not to the digit. Ski Atlas doesn't read them.
+- End to end: the ingest's files, read by Ski Atlas's reader, against the live API, one point per region:
+  26,928 of 26,928 identical, with the same reply shape, units, offset and time-zone name.
+- `test/unit/opendata.test.ts`: the reader rebuilds a saved API reply exactly. It also covers the
+  offset rule, each reason to fall back, and the comparison. All 89 unit tests pass, and Ski Atlas without
+  the ingest behaves as before.
+- Timing from home: about 80 s for 85 points, mostly opening files in us-west-2. A run's files come to
+  about 0.9 MB.
 
 ## Open decisions
 
