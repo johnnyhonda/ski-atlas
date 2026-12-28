@@ -560,6 +560,9 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   `points.json` uploaded by hand, built the 04z NBM run for all 85 points in 79 s (88 s with start-up).
   Its files, read by Ski Atlas's reader, against the live API, one point per region: 26,928 of 26,928
   values identical, every point fit to serve, the API on the same run before and after.
+- **The first nightly check (2026-12-28, 12:31 UTC, v1.1.2):** the nightly job ran the ingest (the 11z run,
+  85 points, 81 s), then every region compared all its resorts with the API on that same run: 74 resorts,
+  170,496 of 170,496 values identical, no `null` differences, no missing hours, no region skipped.
 
 ## Open decisions
 
