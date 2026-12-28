@@ -1,8 +1,9 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 1 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.** NBM is set to `"compare"`. The ingest
-(the opendata repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
-progress" below). What's left: the owner releases Ski Atlas, and the first nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
+Status: **Phase 2 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.**
+NBM (released, v1.1.2) and now ECMWF, GFS and GEM are set to `"compare"`. The ingest and Ski Atlas's reader
+match the API on every value (see "Phase 1 progress" and "Phase 2 progress" below). What's left for Phase 2:
+the owner releases Ski Atlas, and the first nightly parity reports for the global models come in. Phase 0 (the trial) is done: every model and both ensembles were identical
 to the API, and the ingest was measured on a real Lambda inside the free tier.
 
 ## Requirements (set by the owner, 2026-12-27)
@@ -563,6 +564,29 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
 - **The first nightly check (2026-12-28, 12:31 UTC, v1.1.2):** the nightly job ran the ingest (the 11z run,
   85 points, 81 s), then every region compared all its resorts with the API on that same run: 74 resorts,
   170,496 of 170,496 values identical, no `null` differences, no missing hours, no region skipped.
+
+## Phase 2 progress (2026-12-28)
+
+- **The ingest** (ski-atlas-opendata `ingest/det.py`, `ecmwf.py`, `gfs.py`, `gem.py`): the Phase 0 trial's
+  steps as production code. ECMWF's sunlight interpolation reads the sun's positions from a table computed
+  once with pvlib (`ingest/spa_table.json`, `tools/spa_table.py --check`), so the image stays without pvlib.
+  Two things found on the way: a model's window is read to 17 days ahead, not to the bucket's
+  `data_end_time`, because that is the newest run's end and a short ECMWF run (06z, 18z) leaves the previous
+  run's later hours, which the API serves; and a run's folder is named by its run *and* its modification time
+  (`<run>-<modified>`), because a run can be added to (and GEM's or GFS's files change with any of their
+  domains), while Ski Atlas keeps a run's files in memory as never changing.
+- **Parity, all 85 points** (`tests/parity_det.py`, Ski Atlas's global-models request, the three models in one
+  request): 1,010,820 values identical (ECMWF 353,430, GFS 416,160, GEM 241,230), units included.
+- **Deployed and run on AWS:** ECMWF 36 s, GFS 45 s, GEM 93 s for 85 points (the ingest runs one at a time:
+  its reserved concurrency is 1, so the nightly job runs the four models in turn, about 4 minutes). Their files
+  through Ski Atlas's reader (`replyFor`, `named`, `modelOf`), against the live API, one point per region:
+  130,812 of 130,812 values identical, every point fit, every domain on the same run before and after.
+- **Ski Atlas:** each of `ecmwf`, `gfs`, `gem` has its own switch. Those on `"open-data"` are served from the
+  ingest, named `<variable>_<model>` and joined after Open-Meteo's reply so they take its columns; Open-Meteo
+  is asked only while one of the three still needs it. The nightly parity check asks one global request per
+  resort and compares each model switched on, only when Open-Meteo is on the same run of each of its domains
+  (`latest.json` `domains`). A run being served is checked for a newer one every 30 minutes. `yarn budget`
+  counts the extra nightly request.
 
 ## Open decisions
 
