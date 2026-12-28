@@ -1,6 +1,6 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 1 built and tested, 2026-12-28; not deployed yet.** NBM is set to `"compare"`. The ingest
+Status: **Phase 1 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.** NBM is set to `"compare"`. The ingest
 (the opendata repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
 progress" below). What's left: the owner deploys the ingest stack, then releases Ski Atlas, and the first
 nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
@@ -523,8 +523,12 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   (same bucket run, same points). It also tries again if the bucket changes run while being read.
 - `infra/` holds its own Pulumi stack: an ECR image, the Lambda (arm64, 1536 MB, one run at a time, no
   retries on async starts), a role that reads and writes only `cache/_domain/models/` in Ski Atlas's data
-  bucket, and 14-day logs, all tagged `app=skieratlas`. It's deployed from the owner's machine with
-  `infra/deploy.py`, using a pinned Pulumi CLI and the token in its git-ignored `.env`.
+  bucket, and 14-day logs, all tagged `app=skieratlas`. It's deployed by its own **Deploy** workflow
+  (GitHub Actions on an arm64 runner, started by the owner, OIDC credentials, about 2 minutes), with the
+  deploy role and repository rules in its own access stack (`infra/access.py`, owner's machine only).
+  Pulumi Cloud keeps one OIDC issuer per address, so its Pulumi trust is a rule on Ski Atlas's issuer
+  (`domain.config.ts` `release.pulumiAlsoTrusts`). The image carries only what the ingest imports
+  (`requirements-lambda.txt`, 243 MB compressed).
 
 **Ski Atlas:**
 - `domain.config.ts`: `forecastSource` (NBM on `"compare"`, the rest on `"open-meteo"`) and
@@ -553,6 +557,10 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   the ingest behaves as before.
 - Timing from home: about 80 s for 85 points, mostly opening files in us-west-2. A run's files come to
   about 0.9 MB.
+- **Deployed and run on AWS (2026-12-28):** the first test run of the deployed Lambda, with the release's
+  `points.json` uploaded by hand, built the 04z NBM run for all 85 points in 79 s (88 s with start-up).
+  Its files, read by Ski Atlas's reader, against the live API, one point per region: 26,928 of 26,928
+  values identical, every point fit to serve, the API on the same run before and after.
 
 ## Open decisions
 
