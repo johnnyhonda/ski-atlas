@@ -2,8 +2,7 @@
 
 Status: **Phase 1 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.** NBM is set to `"compare"`. The ingest
 (the opendata repo's own stack) and Ski Atlas's reader both match the API on every value (see "Phase 1
-progress" below). What's left: the owner deploys the ingest stack, then releases Ski Atlas, and the first
-nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
+progress" below). What's left: the owner releases Ski Atlas, and the first nightly parity report comes in. Phase 0 (the trial) is done: every model and both ensembles were identical
 to the API, and the ingest was measured on a real Lambda inside the free tier.
 
 ## Requirements (set by the owner, 2026-12-27)
