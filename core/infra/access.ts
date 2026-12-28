@@ -125,16 +125,17 @@ function accessProgram(domain: DomainConfig, pulumiLogin: string, githubToken: s
             })),
         });
 
-        // Pulumi Cloud: the same token, from the same place, buys a personal access token for the stack's owner
+        // Pulumi Cloud: the same token, from the same place, buys a personal access token for the stack's owner;
+        // so does each of release.pulumiAlsoTrusts (Pulumi Cloud keeps one issuer per address, and this is it)
         new pulumiservice.OidcIssuer("github-issuer", {
             organization: pulumiLogin,
             name: `github-${repository}`,
             url: `https://${GITHUB_OIDC}`,
             maxExpirationSeconds: 7200,
-            policies: [{
+            policies: [subject, ...(release.pulumiAlsoTrusts ?? [])].map(sub => ({
                 decision: "allow", tokenType: "personal", userLogin: pulumiLogin,
-                rules: { aud: `urn:pulumi:org:${pulumiLogin}`, sub: subject },
-            }],
+                rules: { aud: `urn:pulumi:org:${pulumiLogin}`, sub },
+            })),
         });
 
         // The repository's rules
@@ -283,7 +284,9 @@ async function billing(domain: DomainConfig, tagKnown: boolean) {
             name: costTag.value,
             monitorType: "CUSTOM",
             monitorSpecification: JSON.stringify({ Tags: { Key: costTag.key, Values: [costTag.value], MatchOptions: ["EQUALS"] } }),
-        });
+        // AWS gives the specification back rewritten (user:<key>, null fields), which Pulumi would read as a
+        // change and replace the monitor, losing its history: set once, at creation
+        }, { ignoreChanges: ["monitorSpecification"] });
         new aws.costexplorer.AnomalySubscription("app-anomaly-email", {
             name: costTag.value,
             frequency: "DAILY",

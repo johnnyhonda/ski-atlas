@@ -155,6 +155,10 @@ export interface DomainConfig {
     role: string;
     /** The private bucket of originals for the images kept out of the repo (assets.json) */
     assetsBucket: string;
+    /** Other repositories' deploy environments (full OIDC subjects) that Pulumi Cloud also trusts for a
+     *  personal access token: Pulumi Cloud keeps one issuer per address, and this stack owns GitHub's. Each
+     *  repository's AWS access is its own business (its own role, in its own access stack). */
+    pulumiAlsoTrusts?: string[];
   };
 }
 

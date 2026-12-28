@@ -100,6 +100,9 @@ export default defineDomain({
     environment: "production",
     branch: "main",
     role: "ski-atlas-github-release",
+    // ski-atlas-opendata's Deploy workflow (its infra/access.py has its own AWS role): Pulumi Cloud only, for
+    // its stack's state. A trust entry, not a dependency: Ski Atlas builds and runs the same without it.
+    pulumiAlsoTrusts: ["repo:johnnyhonda@35375773/ski-atlas-opendata@1514022180:environment:production"],
     assetsBucket: "skieratlas-assets-972624194391",
   },
 });
