@@ -53,14 +53,21 @@ export type SourceMode = "open-meteo" | "compare" | "open-data";
 export interface ForecastSource { nbm: SourceMode; ecmwf: SourceMode; gfs: SourceMode; gem: SourceMode; ensembles: SourceMode; tempBias: SourceMode }
 /** Every part on Open-Meteo: the ingest isn't started, read or given permissions */
 export const usesOpenData = (s: ForecastSource) => Object.values(s).some(m => m !== "open-meteo");
-/** The ingest's model for each part it can build so far (core/server/opendata.js OPEN_DATA_MODELS): the parts
- *  not on "open-meteo" that have one are run before the nightly parity check */
-export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string>> = { nbm: "ncep_nbm_conus", ecmwf: "ecmwf_ifs025", gfs: "gfs_global", gem: "gem_seamless" };
-export const ingestModels = (s: ForecastSource) =>
-  (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => INGEST_MODEL[k] as string);
+/** The ingest's models for each part it can build so far (core/server/opendata.js OPEN_DATA_MODELS and
+ *  ENSEMBLE_MODELS): every model of a part not on "open-meteo" is shown on the usage page and compared nightly */
+export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string[]>> = {
+  nbm: ["ncep_nbm_conus"], ecmwf: ["ecmwf_ifs025"], gfs: ["gfs_global"], gem: ["gem_seamless"],
+  ensembles: ["ecmwf_ifs025_ensemble", "ncep_gefs025"],
+};
+/** Models the ingest builds on its own schedule (ski-atlas-opendata's ensemble job), never started from here */
+export const SELF_SCHEDULED = ["ecmwf_ifs025_ensemble", "ncep_gefs025"];
+const onParts = (s: ForecastSource) => (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]);
+export const ingestModels = (s: ForecastSource) => onParts(s).flatMap(k => INGEST_MODEL[k] as string[]);
+/** The models the nightly job starts the ingest for, one at a time, before its parity check */
+export const nightlyIngestModels = (s: ForecastSource) => ingestModels(s).filter(m => !SELF_SCHEDULED.includes(m));
 /** Each ingested model's switch, by the model's id ({ ncep_nbm_conus: "compare" }), for the usage page */
 export const openDataModes = (s: ForecastSource) =>
-  Object.fromEntries((Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]).map(k => [INGEST_MODEL[k] as string, s[k]]));
+  Object.fromEntries(onParts(s).flatMap(k => (INGEST_MODEL[k] as string[]).map(m => [m, s[k]])));
 
 export interface DomainConfig {
   /** "skieratlas.com": every atlas lives at a path on it (/colorado/, /colorado/north/) */

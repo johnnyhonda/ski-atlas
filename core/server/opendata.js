@@ -2,7 +2,9 @@
 // repo, its own stack) writes, under cache/_domain/models/ in the data bucket:
 //   <model>/latest.json            its newest run: { format, model, run, modified, start, hours, files: {region:
 //                                  key}, missing, ingested }, and for a model read from several of the bucket's
-//                                  domains (GFS, GEM) each one's run: domains { folder: run }
+//                                  domains (GFS, GEM) each one's run: domains { folder: run }; the ensembles
+//                                  also list their last few builds (previous: [{ run, modified, start, hours,
+//                                  files }]), for the parity check when Open-Meteo is runs behind
 //   <model>/<run>-<modified>/<region>.json
 //                                  each of the region's points: its hourly values as Open-Meteo's API gives
 //                                  them in Ski Atlas's units, from `start` (UTC epoch seconds)
@@ -16,13 +18,17 @@
 
 /** The part of forecastSource each ingest model serves */
 export const OPEN_DATA_MODELS = { nbm: 'ncep_nbm_conus', ecmwf: 'ecmwf_ifs025', gfs: 'gfs_global', gem: 'gem_seamless' };
+/** The ensembles (forecastSource.ensembles, forecastQuery('ensemble')): both from the ingest or neither. The
+ *  ingest builds them on its own schedule (ski-atlas-opendata ingest/ensembles.py): never started from here. */
+export const ENSEMBLE_MODELS = /** @type {const} */ (['ecmwf_ifs025_ensemble', 'ncep_gefs025']);
 /** The parts asked of Open-Meteo in one request, the global models (forecastQuery('global')) */
 export const GLOBAL_PARTS = /** @type {const} */ (['ecmwf', 'gfs', 'gem']);
 /** The file format this reader knows */
 export const FORMAT = 1;
 // A run is fresh while it's at most this old (hours): the model's cycle plus its usual delay upstream (ECMWF
-// and GFS every 6 h, about 7 h and 5 h late; GEM's run is its global domain's, every 12 h, about 5 h late)
-const FRESH_H = { ncep_nbm_conus: 3, ecmwf_ifs025: 14, gfs_global: 13, gem_seamless: 18 };
+// and GFS every 6 h, about 7 h and 5 h late; GEM's run is its global domain's, every 12 h, about 5 h late; the
+// ensembles every 6 h, complete in the agencies' buckets about 8 h (ECMWF) and 6 h (GEFS) after the run)
+const FRESH_H = { ncep_nbm_conus: 3, ecmwf_ifs025: 14, gfs_global: 13, gem_seamless: 18, ecmwf_ifs025_ensemble: 15, ncep_gefs025: 13 };
 // A run being served is checked for a newer one this often (the ingest skips a run it has)
 const RECHECK_S = 1800;
 const H = 3600e3;
@@ -160,13 +166,29 @@ export async function regionRun(env, model, region) {
 }
 
 /**
+ * The build of a given run (latest.json's own or one it lists in previous) and this region's file of it, as
+ * regionRun gives them ({ latest: that build, file }); latest null when the ingest has none of that run
+ */
+export async function regionRunOf(env, model, region, run) {
+  const latest = await cached(`${model}/latest`, LATEST_MS, () => env.openData.json(`${model}/latest.json`));
+  const build = latest?.run === run ? latest : (latest?.previous || []).find((/** @type {any} */ b) => b.run === run);
+  if (!build) return { latest: null, file: null, newest: latest?.run ?? null };
+  const key = build.files?.[region];
+  const file = key ? await cached(key, null, () => env.openData.json(key)) : null;
+  return { latest: { format: latest.format, model, ...build }, file };
+}
+
+/** A reply's variables for every series in the file (the ensembles' members), in the file's order */
+export const fileVars = (/** @type {any} */ file) => Object.keys(file.units || {});
+
+/**
  * Our reply for a point, or why not (a fallback to Open-Meteo, counted): { reply } or { reason }. A stale or
  * missing run starts the ingest in the background.
  * @param {any} env
  * @param {string} model
  * @param {string} region e.g. "colorado/north"
  * @param {{ id: string, tz: string, elevM: number }} pt
- * @param {string[]} vars
+ * @param {string[] | null} vars null: every series in the file (the ensembles' members)
  */
 export async function openDataReply(env, model, region, pt, vars) {
   let reason;
@@ -176,7 +198,7 @@ export async function openDataReply(env, model, region, pt, vars) {
     if (!reason) {
       // a newer run may be out: the ingest looks (started at most every few minutes, in the background)
       if (Date.now() / 1000 - (latest.ingested ?? 0) > RECHECK_S) await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
-      return { reply: replyFor(file, pt.id, { vars, tz: pt.tz, elevM: pt.elevM }) };
+      return { reply: replyFor(file, pt.id, { vars: vars ?? fileVars(file), tz: pt.tz, elevM: pt.elevM }) };
     }
     if (reason === 'no run' || reason === 'stale run') await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
   } catch (e) {

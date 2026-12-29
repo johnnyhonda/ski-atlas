@@ -1,12 +1,12 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 2 built and tested, 2026-12-28; the ingest is deployed, Ski Atlas's side not released yet.**
-NBM (released, v1.1.2) and now ECMWF, GFS and GEM are set to `"compare"`. The ingest and Ski Atlas's reader
-match the API on every value (see "Phase 1 progress" and "Phase 2 progress" below). Released as v1.1.4;
-what's left for Phase 2 is the nightly parity reports for the global models, then the owner's call to switch.
-Phase 1's last two items are done: our own forecast record is being kept, and a test point added to the
-points list showed up in the next run with no change to the ingest. Phase 0 (the trial) is done: every model and both ensembles were identical
-to the API, and the ingest was measured on a real Lambda inside the free tier.
+Status: **Phase 3 built and tested, 2026-12-29; the ensembles' ingest is deployed, Ski Atlas's side not
+released yet.** NBM, ECMWF, GFS and GEM are on `"compare"` (released, v1.1.4), and the ensembles are set to
+`"compare"` for the next release. Everything matches the API on every value (see "Phase 1 progress", "Phase 2
+progress" and "Phase 3 progress" below). Left: the nightly parity reports, then the owner's call to switch each
+part to `"open-data"`; then Phase 4 (the temperature correction from our own record, which needs about 23 days
+of it). Phase 0 (the trial) is done: every model and both ensembles were identical to the API, and the ingest
+was measured on a real Lambda inside the free tier.
 
 ## Requirements (set by the owner, 2026-12-27)
 
@@ -589,6 +589,31 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   resort and compares each model switched on, only when Open-Meteo is on the same run of each of its domains
   (`latest.json` `domains`). A run being served is checked for a newer one every 30 minutes. `yarn budget`
   counts the extra nightly request.
+
+## Phase 3 progress (2026-12-29)
+
+- **The ingest** (ski-atlas-opendata `ingest/ens.py`, `ecmwf_ens.py`, `gefs.py`): the Phase 0 trials' steps as
+  production code, every member's hourly precipitation and 2 m temperature from the agencies' own GRIB files.
+  Its own Lambda, `skieratlas-ingest-ens` (the ingest's image, now with eccodes), every 15 minutes; Ski Atlas
+  never starts it. Each run's processed steps are kept in the data bucket (`<model>/runs/<run>.npz`, a few KB
+  for an old run, about 65 KB for the newest at 11 cells), so a start that runs short of time carries on at the
+  next, and a new run fetches only itself plus a few steps of the runs before. `latest.json` lists the
+  previous six builds.
+- **Parity, one point per region** (`tests/parity_ens.py`, Ski Atlas's ensemble request): ECMWF ensemble 437,580
+  and GEFS 184,140 values identical, every member, units included.
+- **Open-Meteo writes a new run a variable at a time and moves its meta.json last.** The first parity attempt
+  found ECMWF's 12z temperature served while its precipitation and meta.json were still 06z; every value
+  matched our 06z or our 12z build, none neither. So each variable is compared with the build of the run
+  meta.json names and with the next run's, and taken from the one it matches.
+- **Deployed and run on AWS:** the first start fetched and built both for 85 points in 485 s (ECMWF 317 s,
+  GEFS 165 s), 907 MB of 1536 MB; later runs reuse the stored ones. Its files through Ski Atlas's reader
+  (`replyFor`, `named`, merged as `ensembleModels` serves them), against the live API, one point per region:
+  621,720 of 621,720 values identical, both on the same 12z run.
+- **Ski Atlas:** one switch, `forecastSource.ensembles`, for both: on `"open-data"` both come from the ingest,
+  else (or when either can't be served, counted) Open-Meteo's reply for both. The nightly parity check asks one
+  ensemble request per region (its primary point) and compares each variable with the build of Open-Meteo's
+  run or the next. The nightly job doesn't start the ensembles' ingest (`INGEST_NIGHTLY`); it publishes the
+  points list for it. `yarn budget` counts the extra 11 requests a night.
 
 ## Phase 1 leftovers (2026-12-28)
 

@@ -119,9 +119,12 @@ async function openMeteoSpent() {
 // The open-data ingest (the ski-atlas-opendata repo's own stack; docs/plan-replace-open-meteo.md,
 // Design 3a), only while a part of the forecast uses it. Every point the ingest builds is in the bundle's
 // points.json (core/build/build.ts openDataPoints), published here before each start, so a new state or point
-// needs nothing in the ingest. INGEST_MODELS: the models the nightly job runs it for before its parity check.
+// needs nothing in the ingest. INGEST_MODELS: every model compared or served (the usage page); INGEST_NIGHTLY: those
+// the nightly job runs the ingest for before its parity check. The others (the ensembles) the ingest builds on its
+// own schedule, and are never started from here.
 const INGEST = process.env.INGEST_FUNCTION;
 const INGEST_MODELS = (process.env.INGEST_MODELS || '').split(',').filter(Boolean);
+const INGEST_NIGHTLY = (process.env.INGEST_NIGHTLY ?? process.env.INGEST_MODELS ?? '').split(',').filter(Boolean);
 const MODELS_PREFIX = 'cache/_domain/models/';
 const START_EVERY_S = 600;   // a background start at most this often per model; the ingest skips a run it has
 // a run waited for can take minutes: never retried by the SDK, so it can't run twice
@@ -144,7 +147,8 @@ const openData = INGEST ? {
     return o && JSON.parse(await o.Body.transformToString());
   },
   async start(model, { wait = false } = {}) {
-    await publishPoints();
+    await publishPoints();   // the self-scheduled ingest reads it too
+    if (INGEST_MODELS.includes(model) && !INGEST_NIGHTLY.includes(model)) return 'on its own schedule';
     if (!wait && !(await claim(`${MODELS_PREFIX}${model}/start-lock`, START_EVERY_S))) return 'started recently';
     const r = await ingestLambda.send(new InvokeCommand({ FunctionName: INGEST, InvocationType: wait ? 'RequestResponse' : 'Event', Payload: JSON.stringify({ model }) }));
     if (!wait) return 'started';
@@ -238,10 +242,12 @@ async function refreshJob(event, regions, context) {
 async function nightlyJob(regions, context) {
   const ingest = {};
   // one model at a time: the ingest runs one at a time (its reserved concurrency); all four take about 4 minutes
-  if (openData) for (const model of INGEST_MODELS) {
+  // the points list, also for the ingest's own schedule (the ensembles), which no start here would publish
+  if (openData) await publishPoints().catch(e => console.log(`open data: points not published (${e.message || e})`));
+  if (openData) for (const model of INGEST_NIGHTLY) {
     try { ingest[model] = await openData.start(model, { wait: true }); } catch (e) { ingest[model] = `failed: ${e.message || e}`; }
   }
-  if (openData && INGEST_MODELS.length) {
+  if (openData && INGEST_NIGHTLY.length) {
     await putObject(`${OPEN_DATA_NOTES}ingest/${new Date().toISOString().slice(0, 10)}`, JSON.stringify(ingest)).catch(e => console.log(`open data: nightly ingest not noted (${e.message || e})`));
   }
   const report = await pool(regions.map(region => ({ label: region.id, run: async () => (await serverOf(region)).nightly(envFor(region)) })), 2, context);

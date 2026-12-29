@@ -3,7 +3,7 @@
 // comparison.
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareReplies, modelOf, named, offsetSeconds, replyFor, unfit } from "../../core/server/opendata.js";
+import { compareReplies, fileVars, modelOf, named, offsetSeconds, regionRunOf, replyFor, unfit } from "../../core/server/opendata.js";
 import { REGIONS, fixtures, readGz, useRegion } from "./helpers.ts";
 
 // Open-Meteo's NBM reply for Steamboat to Ski Atlas's own request (forecastQuery('fast')), saved
@@ -95,5 +95,22 @@ describe("open data", () => {
     const ecmwf = { ...latest, model: "ecmwf_ifs025", run: latest.run - 10 * H };
     expect(unfit(ecmwf, file, "steamboat", NOW)).toBeNull();
     expect(unfit({ ...ecmwf, run: latest.run - 13 * H }, file, "steamboat", NOW)).toBe("stale run");
+  });
+  it("finds the ensembles' build of the run Open-Meteo serves, newest or listed before it", async () => {
+    const run = (h: number) => 1767000000 - (1767000000 % (6 * H)) - h * H;
+    const files: Record<string, any> = {
+      "m/new/r.json": { format: 1, units: { precipitation: "inch", precipitation_member01: "inch" }, points: {} },
+      "m/old/r.json": { format: 1, units: { temperature_2m: "°F" }, points: {} },
+    };
+    const latest = { format: 1, model: "ncep_gefs025", run: run(0), modified: 2, start: 0, hours: 1, files: { "test/r": "m/new/r.json" },
+      previous: [{ run: run(6), modified: 1, start: 0, hours: 1, files: { "test/r": "m/old/r.json" } }] };
+    const env = { openData: { json: async (k: string) => (k === "ncep_gefs025/latest.json" ? latest : files[k]) } };
+    const now = await regionRunOf(env, "ncep_gefs025", "test/r", run(0));
+    expect(now.latest?.run).toBe(run(0));
+    expect(fileVars(now.file)).toEqual(["precipitation", "precipitation_member01"]);
+    const before = await regionRunOf(env, "ncep_gefs025", "test/r", run(6));
+    expect(before.latest).toMatchObject({ format: 1, model: "ncep_gefs025", run: run(6) });
+    expect(before.file).toBe(files["m/old/r.json"]);
+    expect(await regionRunOf(env, "ncep_gefs025", "test/r", run(12))).toEqual({ latest: null, file: null, newest: run(0) });
   });
 });

@@ -30,7 +30,7 @@ import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY
 import { cache } from './cache.js';
 import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
-import { GLOBAL_PARTS, OPEN_DATA_MODELS, compareReplies, modelOf, named, openDataReply, regionRun, replyFor } from './opendata.js';
+import { ENSEMBLE_MODELS, GLOBAL_PARTS, OPEN_DATA_MODELS, compareReplies, fileVars, modelOf, named, openDataReply, regionRun, regionRunOf, replyFor } from './opendata.js';
 import { REPORTS, readReport } from './snow-reports/index.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -142,11 +142,13 @@ export async function nightly(env) {
   await Promise.all([settle('temperature', learnTemp(env, today)), settle('observed', observed(env, today)), settle('wind', windObs(env))]);
   await settle('snapshot', snapshot(env, today));
   // the open-data parity checks: each part not on Open-Meteo, from the ingest against Open-Meteo, value for
-  // value (opendata.js): NBM, then the global models (one request a point for all three)
+  // value (opendata.js): NBM, then the global models (one request a point for all three), then the ensembles
+  // (one request for the region's primary point)
   if (env.openData) {
     const on = /** @param {readonly string[]} parts */ parts => parts.filter(p => SOURCE_MODE[p] && SOURCE_MODE[p] !== 'open-meteo');
     if (on(['nbm']).length) await settle('parity', openDataParity(env, 'fast', on(['nbm']), today));
     if (on(GLOBAL_PARTS).length) await settle('parityGlobal', openDataParity(env, 'global', on(GLOBAL_PARTS), today));
+    if (on(['ensembles']).length) await settle('parityEnsembles', openDataParity(env, 'ensemble', null, today));
   }
   await settle('corrections', learnWind(env));
   // last, from this morning's records: the scorecard file, so the page shows them as soon as they're saved
@@ -246,7 +248,7 @@ async function forecastFile(env, r) {
       fastModels(env, r, pt, () => source(env, `om-fast:${where}`, { hours: sinceSlotH(), keepH: F.staleH, weight: OM_WEIGHT.fast }, () => models('fast'))),
       globalModels(env, r, pt, () => source(env, `om-global:${where}`, { hours: F.globalModelsH, keepH: F.staleH, weight: OM_WEIGHT.global }, () => models('global'))),
     ]).then(([fast, global]) => joinModels([fast, ...global])),
-    ens: source(env, `om-ens:${where}`, { hours: F.ensemblesH, keepH: KEEP_H, weight: OM_WEIGHT.ens }, () => upstream(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000)),
+    ens: ensembleModels(env, r, pt, () => source(env, `om-ens:${where}`, { hours: F.ensemblesH, keepH: KEEP_H, weight: OM_WEIGHT.ens }, () => upstream(`${OM_UP.ensemble}?${forecastQuery('ensemble', pt)}`, 30000))),
     nws: nwsCopy('grid', r),
     alerts: alertsFor(env, r),
     // one discussion per NWS office, shared by its points
@@ -296,14 +298,31 @@ async function globalModels(env, r, pt, openMeteo) {
   return ours.length === GLOBAL_PARTS.length ? ours : [await openMeteo(), ...ours];
 }
 
+// The ensembles for a forecast file: both from the ingest when domain.config.ts forecastSource.ensembles is
+// "open-data" (each named as Open-Meteo names it in a reply for both: <variable>[_memberNN]_<model>), else, or
+// when either can't be served (opendata.js unfit, counted), Open-Meteo's reply for both, as before
+async function ensembleModels(env, r, pt, openMeteo) {
+  if (SOURCE_MODE.ensembles !== 'open-data' || !env.openData) return openMeteo();
+  const ours = await Promise.all(ENSEMBLE_MODELS.map(model =>
+    openDataReply(env, model, SITE.path.slice(1), { id: r.id, tz: pt.tz, elevM: pt.elevM }, null).then(o => o.reply && named(o.reply, model))));
+  if (!ours.every(Boolean)) return openMeteo();
+  // replyFor gives both the same hours (one window, one offset)
+  return { ...ours[0], hourly: Object.assign({}, ...ours.map(o => o.hourly)), hourly_units: Object.assign({}, ...ours.map(o => o.hourly_units)) };
+}
+
 // The nightly parity check for the parts asked in one request (forecastQuery kind 'fast': NBM; 'global': the
 // global models switched on), after the ingest has run (lambda-handler.mjs nightly): each of the region's points
 // is asked of Open-Meteo exactly as its forecast file asks, and each model compared value for value with the
 // reply made from our file. A model is compared only when Open-Meteo is on the same run of each of its domains
 // (the API's own meta.json, read before and after). Each model's day is kept in the region's cache,
-// opendata/parity/<model>/<date>, for the usage page, also when skipped or failed.
+// opendata/parity/<model>/<date>, for the usage page, also when skipped or failed. The ensembles (kind
+// 'ensemble', parts null): only the region's primary point, its reply being 165 series; compared with the build
+// of the run Open-Meteo serves (opendata.js regionRunOf), since Open-Meteo is often hours behind the agencies,
+// and with the next run's build if there is one: Open-Meteo writes a new run a variable at a time and moves its
+// meta.json last (2026-12-29: ECMWF's 12z temperature served, its precipitation still 06z, meta.json on 06z).
+// Each variable, all its members, is taken from whichever build matches it best.
 async function openDataParity(env, kind, parts, today) {
-  const models = parts.map(p => OPEN_DATA_MODELS[p]);
+  const models = kind === 'ensemble' ? [...ENSEMBLE_MODELS] : parts.map(p => OPEN_DATA_MODELS[p]);
   const note = (model, r) => env.cache.put(`opendata/parity/${model}/${today}`, JSON.stringify({ model, at: new Date().toISOString(), ...r })).then(() => r);
   try {
     return await compareRun(env, kind, models, note);
@@ -314,19 +333,32 @@ async function openDataParity(env, kind, parts, today) {
 }
 async function compareRun(env, kind, models, note) {
   const region = SITE.path.slice(1);
+  const ens = kind === 'ensemble';
+  const host = ens ? 'https://ensemble-api.open-meteo.com' : 'https://api.open-meteo.com';
+  const runOf = async (/** @type {string} */ p) => (await upstream(`${host}/data/${p}/static/meta.json`)).last_run_initialisation_time;
   /** @type {Record<string, any>} */
   const out = {};
-  // each model's run, and the run of each of the bucket's domains it's read from
+  // each model's run, and the run of each of the bucket's domains it's read from (an ensemble's is the model's)
   const runs = {};
   for (const model of models) {
+    if (ens) {
+      const want = await runOf(model);
+      const { latest, file, newest } = await regionRunOf(env, model, region, want);
+      if (!latest || !file) {
+        out[model] = await note(model, newest == null ? { failed: `no ${model} run yet` } : { skipped: 'no build of the run Open-Meteo serves', api: want, ours: newest });
+        continue;
+      }
+      const next = await regionRunOf(env, model, region, want + 6 * 3600);
+      runs[model] = { latest, file, domains: { [model]: latest.run }, also: next.file ? [{ run: next.latest.run, file: next.file }] : [] };
+      continue;
+    }
     const { latest, file } = await regionRun(env, model, region);
     if (!latest || !file) { out[model] = await note(model, { failed: `no ${model} run yet` }); continue; }
     runs[model] = { latest, file, domains: latest.domains ?? { [model]: latest.run } };
   }
   const apiRuns = async () => {
     const paths = [...new Set(Object.values(runs).flatMap(r => Object.keys(r.domains)))];
-    const got = await Promise.all(paths.map(async p => [p, (await upstream(`https://api.open-meteo.com/data/${p}/static/meta.json`)).last_run_initialisation_time]));
-    return Object.fromEntries(got);
+    return Object.fromEntries(await Promise.all(paths.map(async p => [p, await runOf(p)])));
   };
   const sameRun = (api, r) => Object.entries(r.domains).every(([p, run]) => api[p] === run);
   const before = await apiRuns();
@@ -341,14 +373,14 @@ async function compareRun(env, kind, models, note) {
   const zero = () => ({ values: 0, identical: 0, nullMismatch: 0, missingHours: 0 });
   /** @type {Record<string, any>} */
   const total = Object.fromEntries(Object.keys(runs).map(m => [m, zero()]));
-  for (const r of resortsCfg.resorts) {
+  for (const r of ens ? resortsCfg.resorts.filter(x => x.id === PRIMARY) : resortsCfg.resorts) {
     const pt = pointOf(r);
-    const api = await upstream(`${OM_UP.forecast}?${forecastQuery(kind, pt)}`);
-    await env.budget?.spend(OM_WEIGHT[kind]);
-    for (const [model, { file }] of Object.entries(runs)) {
+    const api = await upstream(`${ens ? OM_UP.ensemble : OM_UP.forecast}?${forecastQuery(kind, pt)}`, ens ? 30000 : undefined);
+    await env.budget?.spend(OM_WEIGHT[ens ? 'ens' : kind]);
+    for (const [model, { file, latest, also }] of Object.entries(runs)) {
       if (!file.points[r.id]) { points[model][r.id] = { missing: true }; continue; }
-      const ours = replyFor(file, r.id, { vars: HOURLY_VARS, tz: pt.tz, elevM: pt.elevM });
-      const c = compareReplies(modelOf(api, model, HOURLY_VARS), ours, HOURLY_VARS);
+      const c = ens ? compareEnsemble(api, model, r.id, pt, [{ run: latest.run, file }, ...also])
+        : compareReplies(modelOf(api, model, HOURLY_VARS), replyFor(file, r.id, { vars: HOURLY_VARS, tz: pt.tz, elevM: pt.elevM }), HOURLY_VARS);
       points[model][r.id] = c;
       for (const k of Object.keys(total[model])) total[model][k] += c[k];
     }
@@ -363,6 +395,30 @@ async function compareRun(env, kind, models, note) {
     out[model] = { run: report.run, values: t.values, identical: t.identical, nullMismatch: t.nullMismatch, missingHours: t.missingHours };
   }
   return out;
+}
+
+// An ensemble's reply against our builds (the run Open-Meteo serves, then the next): each variable, every member
+// of it, compared with each build and taken from the one it matches best; adds up as compareReplies does, with
+// the run each variable came from (runs: { precipitation: <run>, ... })
+function compareEnsemble(api, model, id, pt, builds) {
+  const sum = { values: 0, identical: 0, nullMismatch: 0, missingHours: 0, worst: /** @type {any[]} */ ([]), runs: /** @type {Record<string, string>} */ ({}) };
+  for (const v of ['precipitation', 'temperature_2m']) {
+    let best = null;
+    for (const { run, file } of builds) {
+      if (!file.points[id]) continue;
+      const vars = fileVars(file).filter(k => k === v || k.startsWith(`${v}_member`));
+      const c = compareReplies(modelOf(api, model, vars), replyFor(file, id, { vars, tz: pt.tz, elevM: pt.elevM }), vars);
+      const bad = c.values - c.identical + c.nullMismatch;
+      if (!best || bad < best.bad) best = { bad, c, run };
+    }
+    if (!best) continue;
+    for (const k of ['values', 'identical', 'nullMismatch']) sum[k] += best.c[k];
+    sum.missingHours = Math.max(sum.missingHours, best.c.missingHours);   // hours, the same for every variable
+    sum.worst.push(...best.c.worst);
+    sum.runs[v] = new Date(best.run * 1000).toISOString();
+  }
+  sum.worst = sum.worst.slice(0, 5);
+  return sum;
 }
 
 // The resort's report as last read (seen: when), kept for every file of the hour; a failed read stands in
