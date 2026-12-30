@@ -64,7 +64,7 @@ export async function runTool(site: Site, script: string, args: string[]) {
   } else {
     if (site.kind !== "region") throw new Error(`${script} runs for a region`);
     const out = path.join(repoRoot, ".build", site.id, "tools", script);
-    await esbuild.build({ entryPoints: [src], outfile: out, bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "warning", plugins: [serverVirtuals(site)] });
+    await esbuild.build({ entryPoints: [src], outfile: out, bundle: true, platform: "node", format: "esm", target: "node26", logLevel: "warning", plugins: [serverVirtuals(site)] });
     cmd = process.execPath;
     argv = [out, ...args];
   }

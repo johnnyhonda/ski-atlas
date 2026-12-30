@@ -169,7 +169,7 @@ function createSite({ domain, atlases, lambdaDir }: DomainOptions, site: aws.s3.
     const fn = new aws.lambda.Function("api", {
         name: fnName,
         description: `${canonical}: every region's /api, data files, unsaved /photo tiles and nightly run`,
-        runtime: aws.lambda.Runtime.NodeJS22dX,
+        runtime: "nodejs26.x", // the newest Lambda Node runtime (supported to 2029-04-30); the provider's enum stops at 24
         architectures: ["arm64"],
         handler: "index.handler",
         code: new pulumi.asset.FileArchive(lambdaDir),

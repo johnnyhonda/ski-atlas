@@ -60,7 +60,7 @@ browser code and the server as `virtual:site`, so no place-specific value lives 
 
 ## Commands
 
-Node 22 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv && .venv/bin/pip install -r core/tools/requirements.txt`.
+Node 26 and Yarn 4 (`corepack enable`). Python tools need `python3 -m venv .venv && .venv/bin/pip install -r core/tools/requirements.txt`.
 
 | | |
 |---|---|

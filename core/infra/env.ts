@@ -18,7 +18,7 @@ export const pulumiDir = path.join(repoRoot, ".pulumi");
 // Must run before any AWS or Pulumi client is created.
 export function setupEnv(domain: DomainConfig) {
     const nodeMajor = Number(process.versions.node.split(".")[0]);
-    if (nodeMajor < 22) throw new Error(`Node 22+ required, found ${process.versions.node} (nvm use)`);
+    if (nodeMajor < 26) throw new Error(`Node 26+ required, found ${process.versions.node} (nvm use)`);
     if (process.env.CI) {
         const workflow = process.env.GITHUB_WORKFLOW_REF ?? "";
         if (process.env.GITHUB_ACTIONS !== "true" || !workflow.includes("/.github/workflows/release.yml@") || process.env.GITHUB_REF !== `refs/heads/${domain.release.branch}`)

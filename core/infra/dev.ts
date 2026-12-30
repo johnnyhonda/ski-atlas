@@ -58,7 +58,7 @@ async function apiServer(site: RegionSite) {
     const bundle = path.join(repoRoot, ".build", site.id, "dev", "server.mjs");
     await esbuild.build({
         entryPoints: [path.join(coreDir, "server", "index.js")],
-        outfile: bundle, bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "warning",
+        outfile: bundle, bundle: true, platform: "node", format: "esm", target: "node26", logLevel: "warning",
         plugins: [serverVirtuals(site)],
     });
     const { handle, nightly, refresh, refreshRegion } = await import(`${pathToFileURL(bundle).href}?t=${Date.now()}`);

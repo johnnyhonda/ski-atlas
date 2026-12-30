@@ -100,7 +100,7 @@ export interface LambdaRegion { id: string; path: string; module: string }
 /** The domain's Lambda: the handler, and every region's server as its own module (regions.json lists them) */
 export async function buildLambda(regions: RegionSite[]) {
   fs.rmSync(lambdaDir, { recursive: true, force: true });
-  const common: esbuild.BuildOptions = { bundle: true, platform: "node", format: "esm", target: "node22", minify: true, logLevel: "warning" };
+  const common: esbuild.BuildOptions = { bundle: true, platform: "node", format: "esm", target: "node26", minify: true, logLevel: "warning" };
   await esbuild.build({ ...common, entryPoints: [path.join(coreDir, "infra", "lambda-handler.mjs")], outfile: path.join(lambdaDir, "index.mjs"), external: ["@aws-sdk/*"] });
   for (const site of regions) {
     await esbuild.build({ ...common, entryPoints: [path.join(coreDir, "server", "index.js")], outfile: path.join(lambdaDir, regionModule(site)), plugins: [serverVirtuals(site)] });
