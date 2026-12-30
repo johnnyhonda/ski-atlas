@@ -1,12 +1,12 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 3 built and tested, 2026-12-29; the ensembles' ingest is deployed, Ski Atlas's side not
-released yet.** NBM, ECMWF, GFS and GEM are on `"compare"` (released, v1.1.4), and the ensembles are set to
-`"compare"` for the next release. Everything matches the API on every value (see "Phase 1 progress", "Phase 2
-progress" and "Phase 3 progress" below). Left: the nightly parity reports, then the owner's call to switch each
-part to `"open-data"`; then Phase 4 (the temperature correction from our own record, which needs about 23 days
-of it). Phase 0 (the trial) is done: every model and both ensembles were identical to the API, and the ingest
-was measured on a real Lambda inside the free tier.
+Status: **Phase 4 built and tested, 2026-12-30; the ingest is deployed, Ski Atlas's side not released yet.**
+Every part of the forecast is now built from open data and set to `"compare"`: NBM, ECMWF, GFS and GEM (released,
+v1.1.4), the ensembles (v1.1.6), and the temperature correction's past forecasts (next release). Everything
+matches the API on every value tested (see the "progress" sections below), except NBM's past forecasts before
+our record began (2026-12-28: fully covered from about 2027-01-24). The scorecard's nightly snapshot takes each
+part from open data once it's on `"open-data"`. Left: the nightly parity reports, then the owner's call to switch
+each part to `"open-data"` (Phase 5). Phase 0 (the trial) is done.
 
 ## Requirements (set by the owner, 2026-12-27)
 
@@ -589,6 +589,33 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
   resort and compares each model switched on, only when Open-Meteo is on the same run of each of its domains
   (`latest.json` `domains`). A run being served is checked for a newer one every 30 minutes. `yarn budget`
   counts the extra nightly request.
+
+## Phase 4 progress (2026-12-30)
+
+- **Open-Meteo keeps every run in its bucket**, `openmeteo/data_run/<domain>/<date>/<run>/<variable>.om` (each
+  run's own steps, listed in its `meta.json`), since 2026-09-26, for every domain except NBM, of which it keeps
+  every third run. So the past forecasts don't have to wait for our own record: ski-atlas-opendata
+  `ingest/previous.py` rebuilds `temperature_2m_previous_day1..7` from the archive for ECMWF, GFS and GEM, and from
+  our record for NBM, and writes them in the Previous Runs API's shape. The ingest's function makes it when the
+  nightly job asks for `previous_temperature`, before the correction is learned (145 s the first time; a night
+  reads only the new runs, about 30 s).
+- **Parity** (`tests/parity_previous.py`, Ski Atlas's own request): ECMWF, GFS and GEM identical for all 11
+  stations, 17 days and 7 lead days, 94,248 values; the job's file on AWS matched every past hour too. Two
+  rules the API doesn't document, found by the test: a run counts for a lead day only if it reaches that day's
+  end (GEM's regional domain, 84 h, is no part of day 3; ECMWF's 06z and 18z runs, 144 h, of day 6), and the runs
+  are merged per stored step before the hourly interpolation (one hour can draw on two runs).
+- **NBM from our record**: identical on every hour whose newest run was recorded. The record polled every 20
+  minutes and missed one NBM run in six (runs can land minutes apart); it now polls every 5 minutes, keeps NBM
+  only, and logs each start. Until it covers the 16 days and 7 leads (about 2027-01-24), the nightly check counts
+  NBM's uncovered hours as null mismatches.
+- **Ski Atlas:** `learnTemp` behind `forecastSource.tempBias`: on `"compare"` it reads both, uses Open-Meteo's, and
+  keeps each model's value-for-value comparison and whether the bias it gives is the same
+  (`opendata/parity/previous_temperature/<date>`); on `"open-data"` it uses ours, Open-Meteo's when ours can't be
+  (counted). The nightly job runs `previous_temperature` with the other ingests.
+- **The scorecard snapshot** (Phase 5's leftover): its models at the forecast point and the station, and the
+  ensembles, from open data for each part on `"open-data"` (`modelsAt`, `overlay`), in the snapshot's own window
+  (no past day, 9 days). Live, against Open-Meteo's answer to the snapshot's request at Steamboat and its
+  station: every value identical for all four models (9,936 values).
 
 ## Phase 3 progress (2026-12-29)
 

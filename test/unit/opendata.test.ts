@@ -3,7 +3,7 @@
 // comparison.
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareReplies, fileVars, modelOf, named, offsetSeconds, regionRunOf, replyFor, unfit } from "../../core/server/opendata.js";
+import { compareReplies, fileVars, modelOf, named, offsetSeconds, overlay, previousReply, regionRunOf, replyFor, unfit } from "../../core/server/opendata.js";
 import { REGIONS, fixtures, readGz, useRegion } from "./helpers.ts";
 
 // Open-Meteo's NBM reply for Steamboat to Ski Atlas's own request (forecastQuery('fast')), saved
@@ -112,5 +112,31 @@ describe("open data", () => {
     expect(before.latest).toMatchObject({ format: 1, model: "ncep_gefs025", run: run(6) });
     expect(before.file).toBe(files["m/old/r.json"]);
     expect(await regionRunOf(env, "ncep_gefs025", "test/r", run(12))).toEqual({ latest: null, file: null, newest: run(0) });
+  });
+  it("puts our columns in place of Open-Meteo's, hour by hour", () => {
+    const base = { latitude: 1, hourly: { time: ["a", "b", "c"], x_m1: [1, 2, 3], x_m2: [4, 5, 6] }, hourly_units: { time: "iso8601", x_m1: "°F", x_m2: "°F" } };
+    const ours = { hourly: { time: ["b", "c", "d"], x_m2: [50, 60, 70] }, hourly_units: { time: "iso8601", x_m2: "°F" } };
+    expect(overlay(base, [ours])).toEqual({ latitude: 1, hourly: { time: ["a", "b", "c"], x_m1: [1, 2, 3], x_m2: [null, 50, 60] },
+      hourly_units: { time: "iso8601", x_m1: "°F", x_m2: "°F" } });
+    expect(base.hourly.x_m2).toEqual([4, 5, 6]);
+  });
+
+  it("gives our past forecasts as the Previous Runs API replies, or says why not", async () => {
+    const start = Date.parse("2026-12-01T00:00Z") / 1000;
+    const hours = 24 * 20;
+    const series = Array.from({ length: hours }, (_, i) => i / 10);
+    const file = { format: 1, start, hours, stations: { "station:1:CO:SNTL": { temperature_2m_previous_day1_m: series, temperature_2m_previous_day2_m: series } } };
+    const latest = { format: 1, modified: Date.now() / 1000 - 3600, files: { all: "p/x.json" } };
+    const env = { openData: { json: async (k: string) => (k === "previous_temperature/latest.json" ? latest : file) } };
+    const want = { models: ["m"], leads: [1, 2] };
+    const got = await previousReply(env, "station:1:CO:SNTL", "2026-12-02", "2026-12-03", want);
+    expect(got.hourly?.time[0]).toBe("2026-12-02T00:00");
+    expect(got.hourly?.time).toHaveLength(48);
+    expect(got.hourly?.temperature_2m_previous_day2_m.slice(0, 2)).toEqual([2.4, 2.5]);
+    expect(await previousReply(env, "station:9:CO:SNTL", "2026-12-02", "2026-12-03", want)).toEqual({ reason: "point missing" });
+    expect(await previousReply(env, "station:1:CO:SNTL", "2026-11-30", "2026-12-03", want)).toEqual({ reason: "window not covered" });
+    expect(await previousReply(env, "station:1:CO:SNTL", "2026-12-02", "2026-12-03", { models: ["m"], leads: [3] })).toEqual({ reason: "no temperature_2m_previous_day3_m" });
+    latest.modified -= 2 * 86400;
+    expect(await previousReply(env, "station:1:CO:SNTL", "2026-12-02", "2026-12-03", want)).toEqual({ reason: "stale run" });
   });
 });

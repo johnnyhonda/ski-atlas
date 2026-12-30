@@ -42,7 +42,7 @@
 
   // The open-data ingest (docs/plan-replace-open-meteo.md): per model its switch, newest run, and each night's
   // ingest and parity check (every region's added up), newest first; then fallbacks per day, by reason
-  const MODEL_NAMES = { ncep_nbm_conus: 'NBM', ecmwf_ifs025: 'ECMWF', gfs_global: 'GFS', gem_seamless: 'GEM', ecmwf_ifs025_ensemble: 'ECMWF ensemble', ncep_gefs025: 'GFS ensemble' };
+  const MODEL_NAMES = { ncep_nbm_conus: 'NBM', ecmwf_ifs025: 'ECMWF', gfs_global: 'GFS', gem_seamless: 'GEM', ecmwf_ifs025_ensemble: 'ECMWF ensemble', ncep_gefs025: 'GFS ensemble', previous_temperature: 'Past forecasts (temperature correction)' };
   const MODES = { compare: 'compared nightly; forecasts still use Open-Meteo', 'open-data': 'forecasts use open data, Open-Meteo as the fallback' };
   const ago = t => { const h = (Date.now() / 1000 - t) / 3600; return h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(h < 10 ? 1 : 0)} h`; };
   const utc = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';

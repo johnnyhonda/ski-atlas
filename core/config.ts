@@ -58,6 +58,8 @@ export const usesOpenData = (s: ForecastSource) => Object.values(s).some(m => m 
 export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string[]>> = {
   nbm: ["ncep_nbm_conus"], ecmwf: ["ecmwf_ifs025"], gfs: ["gfs_global"], gem: ["gem_seamless"],
   ensembles: ["ecmwf_ifs025_ensemble", "ncep_gefs025"],
+  // the past forecasts the temperature correction learns from (ski-atlas-opendata ingest/previous.py)
+  tempBias: ["previous_temperature"],
 };
 /** Models the ingest builds on its own schedule (ski-atlas-opendata's ensemble job), never started from here */
 export const SELF_SCHEDULED = ["ecmwf_ifs025_ensemble", "ncep_gefs025"];

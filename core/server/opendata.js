@@ -145,6 +145,30 @@ export function compareReplies(api, ours, vars) {
   return out;
 }
 
+/**
+ * A reply with other replies' columns put in place of its own, hour by hour (the same hours, for the same request)
+ * @param {any} base
+ * @param {any[]} parts
+ */
+export function overlay(base, parts) {
+  const at = new Map(base.hourly.time.map((/** @type {string} */ t, /** @type {number} */ i) => [t, i]));
+  /** @type {Record<string, any>} */
+  const hourly = { ...base.hourly };
+  /** @type {Record<string, any>} */
+  const units = { ...base.hourly_units };
+  for (const p of parts) {
+    const rows = p.hourly.time.map((/** @type {string} */ t) => at.get(t));
+    for (const [k, v] of Object.entries(p.hourly)) {
+      if (k === 'time') continue;
+      const col = base.hourly.time.map(() => /** @type {any} */ (null));
+      rows.forEach((/** @type {number | undefined} */ j, /** @type {number} */ i) => { if (j != null) col[j] = v[i]; });
+      hourly[k] = col;
+      units[k] = p.hourly_units?.[k];
+    }
+  }
+  return { ...base, hourly, hourly_units: units };
+}
+
 // Files of one run never change: kept in this instance's memory, as is latest.json for a minute
 const MEMO = (globalThis.__skiAtlasOpenData ||= new Map());
 const LATEST_MS = 60e3;
@@ -189,8 +213,9 @@ export const fileVars = (/** @type {any} */ file) => Object.keys(file.units || {
  * @param {string} region e.g. "colorado/north"
  * @param {{ id: string, tz: string, elevM: number }} pt
  * @param {string[] | null} vars null: every series in the file (the ensembles' members)
+ * @param {{ pastDays?: number, forecastDays?: number }} [window] the reply's days, as replyFor (default 1 and 16)
  */
-export async function openDataReply(env, model, region, pt, vars) {
+export async function openDataReply(env, model, region, pt, vars, window = {}) {
   let reason;
   try {
     const { latest, file } = await regionRun(env, model, region);
@@ -198,7 +223,7 @@ export async function openDataReply(env, model, region, pt, vars) {
     if (!reason) {
       // a newer run may be out: the ingest looks (started at most every few minutes, in the background)
       if (Date.now() / 1000 - (latest.ingested ?? 0) > RECHECK_S) await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
-      return { reply: replyFor(file, pt.id, { vars: vars ?? fileVars(file), tz: pt.tz, elevM: pt.elevM }) };
+      return { reply: replyFor(file, pt.id, { vars: vars ?? fileVars(file), tz: pt.tz, elevM: pt.elevM, ...window }) };
     }
     if (reason === 'no run' || reason === 'stale run') await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
   } catch (e) {
@@ -208,9 +233,44 @@ export async function openDataReply(env, model, region, pt, vars) {
   return { reason };
 }
 
+/** The past forecasts' model (ski-atlas-opendata ingest/previous.py), for the temperature correction */
+export const PREVIOUS_MODEL = 'previous_temperature';
+// made by the nightly job just before; a day's grace for a failed night
+const PREVIOUS_FRESH_S = 30 * 3600;
+
+/**
+ * Our past forecasts at a station as Open-Meteo's Previous Runs API replies (timezone GMT, °F) to Ski Atlas's own
+ * request: { hourly: { time, temperature_2m_previous_dayN_<model> } } for the dates start..end, or { reason }.
+ * @param {any} env
+ * @param {string} id the station's id in the points list (station:<triplet>)
+ * @param {string} start first date (YYYY-MM-DD, GMT)
+ * @param {string} end last date
+ * @param {{ models: string[], leads: number[] }} want
+ */
+export async function previousReply(env, id, start, end, { models, leads }) {
+  const latest = await env.openData.json(`${PREVIOUS_MODEL}/latest.json`);
+  if (!latest || latest.format !== FORMAT) return { reason: 'no run' };
+  if (Date.now() / 1000 - latest.modified > PREVIOUS_FRESH_S) return { reason: 'stale run' };
+  const file = await env.openData.json(latest.files.all);
+  const st = file?.stations?.[id];
+  if (!st) return { reason: 'point missing' };
+  const from = Date.parse(`${start}T00:00Z`) / 1000, to = Date.parse(`${end}T23:00Z`) / 1000;
+  if (from < file.start || to > file.start + (file.hours - 1) * 3600) return { reason: 'window not covered' };
+  const n = (to - from) / 3600 + 1, k0 = (from - file.start) / 3600;
+  /** @type {Record<string, any>} */
+  const hourly = { time: Array.from({ length: n }, (_, i) => new Date((from + i * 3600) * 1000).toISOString().slice(0, 16)) };
+  for (const m of models) for (const d of leads) {
+    const key = `temperature_2m_previous_day${d}_${m}`;
+    const v = st[key];
+    if (!v) return { reason: `no ${key}` };
+    hourly[key] = v.slice(k0, k0 + n);
+  }
+  return { hourly };
+}
+
 // Fallbacks per day and model, by reason, for the usage page (an approximate count: concurrent writers can
 // lose one now and then)
-async function countFallback(env, model, reason) {
+export async function countFallback(env, model, reason) {
   try {
     const key = `opendata/fallbacks/${new Date().toISOString().slice(0, 10)}`;
     const c = (await env.cache.get(key, 'json')) || {};

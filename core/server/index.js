@@ -26,11 +26,11 @@
 
 import SITE from 'virtual:site';
 import { calib, calibs, resortsCfg } from 'virtual:region-data';
-import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias } from '../forecast/forecast-data.js';
+import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY, STATION, TZ, addDays, build, compact, dateOf, forecastQuery, getForecast, getJSON, joinModels, localKey, omQuery, pointOf, rollingTempBias } from '../forecast/forecast-data.js';
 import { cache } from './cache.js';
 import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
-import { ENSEMBLE_MODELS, GLOBAL_PARTS, OPEN_DATA_MODELS, compareReplies, fileVars, modelOf, named, openDataReply, regionRun, regionRunOf, replyFor } from './opendata.js';
+import { ENSEMBLE_MODELS, GLOBAL_PARTS, OPEN_DATA_MODELS, PREVIOUS_MODEL, compareReplies, countFallback, fileVars, modelOf, named, openDataReply, overlay, previousReply, regionRun, regionRunOf, replyFor } from './opendata.js';
 import { REPORTS, readReport } from './snow-reports/index.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -301,10 +301,10 @@ async function globalModels(env, r, pt, openMeteo) {
 // The ensembles for a forecast file: both from the ingest when domain.config.ts forecastSource.ensembles is
 // "open-data" (each named as Open-Meteo names it in a reply for both: <variable>[_memberNN]_<model>), else, or
 // when either can't be served (opendata.js unfit, counted), Open-Meteo's reply for both, as before
-async function ensembleModels(env, r, pt, openMeteo) {
+async function ensembleModels(env, r, pt, openMeteo, window = {}) {
   if (SOURCE_MODE.ensembles !== 'open-data' || !env.openData) return openMeteo();
   const ours = await Promise.all(ENSEMBLE_MODELS.map(model =>
-    openDataReply(env, model, SITE.path.slice(1), { id: r.id, tz: pt.tz, elevM: pt.elevM }, null).then(o => o.reply && named(o.reply, model))));
+    openDataReply(env, model, SITE.path.slice(1), { id: r.id, tz: pt.tz, elevM: pt.elevM }, null, window).then(o => o.reply && named(o.reply, model))));
   if (!ours.every(Boolean)) return openMeteo();
   // replyFor gives both the same hours (one window, one offset)
   return { ...ours[0], hourly: Object.assign({}, ...ours.map(o => o.hourly)), hourly_units: Object.assign({}, ...ours.map(o => o.hourly_units)) };
@@ -465,16 +465,33 @@ async function alertsFor(env, r) {
   return { features: all.filter(a => a.geometry ? inRings(pt, a.geometry) : a.zones.some(z => r.nwsZones.includes(z))).map(({ properties }) => ({ properties })) };
 }
 
+// The four models at a point for the nightly jobs, in Open-Meteo's reply for all four (<variable>_<model>): each
+// whose part is on "open-data" from the ingest's files (counted as a fallback when it can't be), the others, or
+// any that can't be served, Open-Meteo's (asked only when one is needed)
+async function modelsAt(env, id, pt, vars, window, openMeteo) {
+  const parts = env.openData ? ['nbm', ...GLOBAL_PARTS].filter(p => SOURCE_MODE[p] === 'open-data') : [];
+  const ours = (await Promise.all(parts.map(async part => {
+    const model = OPEN_DATA_MODELS[part];
+    const o = await openDataReply(env, model, SITE.path.slice(1), { id, tz: pt.tz || TZ, elevM: pt.elevM }, vars, window);
+    return o.reply ? named(o.reply, model) : null;
+  }))).filter(Boolean);
+  if (ours.length === MODELS.length) return overlay(ours[0], ours.slice(1));
+  return overlay(await openMeteo(), ours);
+}
+
 // Today's forecast, kept small: days 1–8 only use the deterministic models, so no ensembles
 async function snapshot(env, today) {
   const corrections = (await env.store.get('corrections', 'json')) || {};
   const models = MODELS.map(m => m.id).join(',');
   // The ensembles too, so days 5–7 are scored as the page shows them (their average, not the blend);
   // if they don't answer the day still gets saved, from the blend, and says so
+  // Each part on "open-data" (domain.config.ts forecastSource) from the ingest's files, as the forecast files take
+  // it: the primary point and the station are in its points list, at the same place and elevation
+  const window = { pastDays: 0, forecastDays: 9 };
   const [det, detAtw, ens] = await Promise.all([
-    getForecast(omQuery({ hourly: HOURLY_VARS.join(','), models, forecast_days: 9 })),
-    getForecast(omQuery({ hourly: 'temperature_2m', models, forecast_days: 9 }, STATION)),
-    getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?' + omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), forecast_days: 9 })).catch(() => null),
+    modelsAt(env, PRIMARY, POINT, HOURLY_VARS, window, () => getForecast(omQuery({ hourly: HOURLY_VARS.join(','), models, forecast_days: 9 }))),
+    modelsAt(env, `station:${STATION.triplet}`, STATION, ['temperature_2m'], window, () => getForecast(omQuery({ hourly: 'temperature_2m', models, forecast_days: 9 }, STATION))),
+    ensembleModels(env, { id: PRIMARY }, { ...POINT, tz: POINT.tz || TZ }, () => getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?' + omQuery({ hourly: 'precipitation,temperature_2m', models: ENSEMBLES.map(e => e.id).join(','), forecast_days: 9 })), window).catch(() => null),
   ]);
   const b = build({ data: { calib, det, ens, corrections } });
   const atw = build({ data: { calib, det: detAtw } });
@@ -599,12 +616,25 @@ async function listWind(env, st, feed) {
 }
 
 // Rolling 14-day temperature bias at the primary SNOTEL: each model's forecasts 1–7 days ahead vs the sensor
+// The past forecasts come from Open-Meteo's Previous Runs API, or from the ingest (ski-atlas-opendata
+// ingest/previous.py, made by the nightly job just before) when domain.config.ts forecastSource.tempBias says so:
+// on "compare" both are read, Open-Meteo's is used, and the two are compared value for value, with the bias each
+// gives (opendata/parity/previous_temperature/<date>); on "open-data" ours is used, Open-Meteo's when it can't be
+// (counted as a fallback).
+const PREV_LEADS = [1, 2, 3, 4, 5, 6, 7];
 async function learnTemp(env, today) {
   const start = addDays(today, -16);
+  const mode = env.openData ? SOURCE_MODE.tempBias ?? 'open-meteo' : 'open-meteo';
+  const want = { models: MODELS.map(m => m.id), leads: PREV_LEADS };
+  /** @type {any} */
+  const ours = mode === 'open-meteo' ? null
+    : await previousReply(env, `station:${STATION.triplet}`, start, today, want).catch(e => ({ reason: `failed: ${e.message || e}` }));
+  const useOurs = mode === 'open-data' && ours?.hourly;
+  if (mode === 'open-data' && !useOurs) await countFallback(env, PREVIOUS_MODEL, ours.reason.startsWith('failed') ? 'failed' : ours.reason);
   const [prev, tobs] = await Promise.all([
-    getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + new URLSearchParams(/** @type {any} */ ({
+    useOurs ? ours : getJSON('https://previous-runs-api.open-meteo.com/v1/forecast?' + new URLSearchParams(/** @type {any} */ ({
       latitude: STATION.lat, longitude: STATION.lon, elevation: STATION.elevM, start_date: start, end_date: today,
-      hourly: [1, 2, 3, 4, 5, 6, 7].map(n => `temperature_2m_previous_day${n}`).join(','),
+      hourly: PREV_LEADS.map(n => `temperature_2m_previous_day${n}`).join(','),
       models: MODELS.map(m => m.id).join(','), temperature_unit: 'fahrenheit', timezone: 'GMT',
     })), 60000),
     // both are slow (16 days × 7 lead days × 4 models; USDA's hourly series): give them a minute
@@ -612,9 +642,42 @@ async function learnTemp(env, today) {
       + `&beginDate=${start}%2000:00&endDate=${today}%2023:00`, 60000),
   ]);
   const obs = snotelHourlyUtc(tobs[0].data[0].values);
-  const bias = rollingTempBias(prev.hourly, obs, Date.now());
+  const asOf = Date.now();
+  const bias = rollingTempBias(prev.hourly, obs, asOf);
   await mergeCorrections(env, { temperature: { bias, days: 14, station: STATION.name, updated: new Date().toISOString() } });
-  return { hours: Object.keys(obs).length };
+  const parity = mode === 'compare' ? await comparePrevious(env, today, prev.hourly, ours, obs, asOf, bias, want) : undefined;
+  return { hours: Object.keys(obs).length, ...(mode !== 'open-meteo' ? { source: useOurs ? 'open-data' : 'open-meteo' } : {}), ...(parity ? { parity } : {}) };
+}
+
+// The nightly check of the past forecasts: ours against Open-Meteo's, value for value on the hours before now (a
+// run still being written leaves the API's newest hours behind ours), and the bias each gives, per model
+async function comparePrevious(env, today, api, ours, obs, asOf, bias, { models, leads }) {
+  const note = r => env.cache.put(`opendata/parity/${PREVIOUS_MODEL}/${today}`, JSON.stringify({ model: PREVIOUS_MODEL, at: new Date().toISOString(), ...r })).then(() => r);
+  if (!ours?.hourly) return note({ skipped: ours?.reason || 'no file' });
+  const byModel = {};
+  const total = { values: 0, identical: 0, nullMismatch: 0, missingHours: 0 };
+  const now = new Date(asOf).toISOString().slice(0, 16);
+  const at = new Map(ours.hourly.time.map((t, i) => [t, i]));
+  for (const m of models) {
+    const c = (byModel[m] = { values: 0, identical: 0, nullMismatch: 0, worst: [] });
+    for (const d of leads) {
+      const key = `temperature_2m_previous_day${d}_${m}`;
+      api.time.forEach((t, i) => {
+        if (t >= now) return;
+        const j = at.get(t);
+        const a = api[key]?.[i] ?? null, o = j == null ? null : ours.hourly[key][j] ?? null;
+        if (a == null || o == null) { if ((a == null) !== (o == null)) { c.nullMismatch++; if (c.worst.length < 3) c.worst.push({ t, d, api: a, ours: o }); } return; }
+        c.values++;
+        if (a === o) c.identical++;
+        else if (c.worst.length < 3) c.worst.push({ t, d, api: a, ours: o });
+      });
+    }
+    for (const k of ['values', 'identical', 'nullMismatch']) total[k] += c[k];
+  }
+  const oursBias = rollingTempBias(ours.hourly, obs, asOf);
+  const biasSame = Object.fromEntries(models.map(m => [m, JSON.stringify(oursBias[m]) === JSON.stringify(bias[m])]));
+  const report = await note({ run: new Date(asOf).toISOString(), ...total, mismatches: total.values - total.identical, byModel, biasSame });
+  return { values: report.values, identical: report.identical, nullMismatch: report.nullMismatch, biasSame };
 }
 
 // SNOTEL hourly readings are in Mountain Standard Time all year; key them by UTC hour, dropping glitches
