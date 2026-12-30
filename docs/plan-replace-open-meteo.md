@@ -1,12 +1,12 @@
 # Plan: replace the Open-Meteo API with open data
 
-Status: **Phase 4 built and tested, 2026-12-30; the ingest is deployed, Ski Atlas's side not released yet.**
+Status: **Phase 4 released (v1.1.7), 2026-12-30.**
 Every part of the forecast is now built from open data and set to `"compare"`: NBM, ECMWF, GFS and GEM (released,
-v1.1.4), the ensembles (v1.1.6), and the temperature correction's past forecasts (next release). Everything
-matches the API on every value tested (see the "progress" sections below), except NBM's past forecasts before
-our record began (2026-12-28: fully covered from about 2027-01-24). The scorecard's nightly snapshot takes each
-part from open data once it's on `"open-data"`. Left: the nightly parity reports, then the owner's call to switch
-each part to `"open-data"` (Phase 5). Phase 0 (the trial) is done.
+v1.1.4), the ensembles (v1.1.6), and the temperature correction's past forecasts (v1.1.7). The first full nightly
+parity run (2026-12-30) matched the API on every value of every part, except NBM's past forecasts before our
+record began (2026-12-28: fully covered from about 2027-01-24). The scorecard's nightly snapshot takes each
+part from open data once it's on `"open-data"`. Left: a few more clean nights, then the owner's call to switch
+each part to `"open-data"` (Phase 5); the checklist is in `next-steps.md`. Phase 0 (the trial) is done.
 
 ## Requirements (set by the owner, 2026-12-27)
 
