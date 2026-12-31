@@ -327,7 +327,7 @@ and the ensembles come from the same ECMWF and NOAA files. So "exact" is testabl
 | 4 | Temperature bias (`learnTemp`) from our own record | 16 days of record kept |
 | 5 | Every part on `"open-data"`, Open-Meteo kept as the fallback with the nightly canary (Design, 3a). The Open-Meteo call count and cap and their usage-page card stay (the owner, 2026-12-28), beside the fallback count | Fallbacks near zero for a sustained period |
 | 5b | Later, the owner's call once the system has proven itself for some time: retire Open-Meteo (remove the fallback and the browser fallback, show the last data file and its age instead, take Open-Meteo out of the CSP) | No Open-Meteo traffic from the site |
-| 6 | Optional: calibration and owner tools from the archives | Those tools no longer call Open-Meteo |
+| 6 | Sovereignty (owner, 2026-12-30): the deterministic models from the agencies' files, our own forecast record and gridded archive, calibration and owner tools from the agencies' archives (`next-steps.md`, section 2) | Nothing in Ski Atlas reads anything from Open-Meteo |
 
 ## Risks
 
@@ -666,3 +666,8 @@ A test function (arm64, container image), deleted after the runs. Whole runs, ev
 2. **Deterministic source.** Open-Meteo's open-data bucket (recommended), or the agencies directly.
 3. **Calibration for new states.** Keep Open-Meteo's history APIs for that once-a-state job (within the free
    tier), or include Phase 6.
+   **Decided by the owner, 2026-12-30: full sovereignty.** Ski Atlas gets the data from the agencies and transforms
+   it itself, for the most scale at the least AWS compute, with no dependence on Open-Meteo: not its API (no paid
+   tiers), not its bucket, not its history APIs. Phase 6 is no longer optional, and the deterministic models move
+   from Open-Meteo's bucket to the agencies' files. The steps and the sources checked are in `next-steps.md`,
+   section 2.

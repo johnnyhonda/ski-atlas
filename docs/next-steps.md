@@ -27,14 +27,75 @@ forecasts.
       the nightly report shows `biasSame` true for NBM.
 - [ ] Phase 5 is done when the fallback count on the usage page stays near zero for a sustained period. The
       Open-Meteo call count and its card stay (owner, 2026-12-28).
+- [ ] Before 5b, close two gaps where today the site falls back to Open-Meteo:
+  - [ ] **Quiet hours.** The deterministic ingests start only when a visitor finds a run old (`opendata.js`:
+        NBM counts as stale after 3 h). After 3 quiet hours site-wide, a visitor would get old data or wait about
+        70 s for the ingest. Put the hourly NBM run and the 3-hourly global runs on their own schedule, like the
+        ensembles. That costs almost nothing extra: with visitors spread over the day they run nearly every slot
+        anyway.
+  - [ ] **New points.** A point added at a release is in no model file until the next ingest run. The release
+        should start every ingest right after it writes `points.json`. The ensembles already rebuild when
+        `pointsHash` changes, within 15 minutes.
+- [ ] Shorten `freshness.staleH` for forecast files from 6 h to 1–2 h. Today the first visitor to a quiet point gets
+      a file up to 6 hours old at once (the page shows its age) while a fresh one is made. With 1–2 h they get a
+      fresh file after a few seconds' wait. Lambda cost is about the same.
 - [ ] **Owner's call, later:** Phase 5b, retire Open-Meteo. Remove the server fallback (and its Previous Runs
       fallback, `core/server/index.js`) and the browser's direct Open-Meteo fallback, show the last data file and its
       age instead, and take Open-Meteo out of the CSP.
-- [ ] **Owner's call, optional:** Phase 6, calibration and owner tools without Open-Meteo. Open-Meteo's run
-      archive goes back only to 2026-09-26; its main data chunks' history (`data_spatial/`) is unexplored.
-      Until then, calibrating a new state keeps using Open-Meteo's history APIs (plan, open decision 3).
 
-## 2. Credits (licence requirement)
+## 2. Sovereignty: our own data, transformed ourselves (owner, 2026-12-30)
+
+The goal: the most scale for the least AWS compute, with no dependence on Open-Meteo at all. We don't want to pay
+for Open-Meteo's higher tiers, and Open-Meteo's own data comes from the same agencies, so we get it from the
+agencies and transform it ourselves. Section 1 removes the API; this section removes Open-Meteo's bucket and its
+history APIs.
+
+What still depends on Open-Meteo after Phase 5b:
+
+| Dependency | Used for | Replaced by |
+|---|---|---|
+| Open-Meteo's open-data bucket (`s3://openmeteo/data/`) | NBM, ECMWF, GFS and GEM in the ingest | The agencies' own files (below) |
+| Its run archive (`s3://openmeteo/data_run/`) | Past forecasts for ECMWF, GFS and GEM (temperature correction) | Our own record, kept for all four models |
+| Its Previous Runs and Historical Forecast APIs | Calibration (`calibrate.py`), `backfill_scorecard.mjs`, `review_resorts.mjs` | The agencies' archives, then our own archive |
+
+The sources, checked 2026-12-30 (all on AWS Open Data in us-east-1 or approved earlier: free to read, the bucket
+owners pay for requests and transfer):
+
+| Model | Live and archive | History | Notes |
+|---|---|---|---|
+| NBM | `s3://noaa-nbm-grib2-pds/blend.<YYYYMMDD>/<HH>/core/` | 2020-05-18 to today, every day but 2020-10-23 to 25 | All 24 runs a day. Steps hourly to 36 h, 3-hourly to 192 h, 6-hourly to 264 h, with a `.idx` per file for byte-range reads. A step has every field the forecast uses (APCP, TMP, SNOWLVL, SNOWLR, WIND, WDIR, GUST, TCDC, PTYPE…). **The CONUS grid reaches 57° N:** real values at Whistler, Revelstoke, Fernie, Red Mountain, Big White, Sun Peaks, Lake Louise, Sunshine and Marmot Basin. Its quality in Canada is untested. Alaska has its own grid (`.ak.`). |
+| GFS | `s3://noaa-gfs-bdp-pds/gfs.<YYYYMMDD>/<HH>/` (`atmos/` in later years) | 2021-01-01 to today, no gaps | 4 runs a day, 0.25° `pgrb2` with `.idx`, to 384 h. Has 2 m temperature, precipitation and 700 mb wind and height (the calibration's storm direction). |
+| ECMWF IFS | `s3://ecmwf-forecasts` (approved, the ensembles' source) | 2023-01-18 to today | The deterministic run (`oper`) beside the ensembles. |
+| GEM | Not on AWS that we know of; Environment Canada's MSC Datamart (`dd.weather.gc.ca`) | About a month | A new source: ask the owner before using it. Without a long archive, GEM's calibration comes from our own archive (below), or GEM stays uncorrected. |
+| GEFS | `s3://noaa-gefs-pds` (approved) | 2017 to today | Already ingested raw. |
+
+- [ ] **Start our own gridded archive** right after the switch. It's the one piece that can't be made up later.
+      Each day, for the whole area we cover, keep each model's 1–7-day forecasts in the form calibration needs:
+      daily precipitation by lead day, 2 m temperature by 3-hour block for day 1, GFS 700 mb wind. Then any future
+      point anywhere in that area is calibrated from our own data, with no outside archive. About $0.15–0.30 a
+      month of S3 per year kept, for the US West and western Canada.
+- [ ] **A trial, like Phase 0:** the deterministic models from the agencies' files on Lambda. Measure the decode
+      time per run, check against today's bucket-based files, and decide.
+      - NBM's fields are decoded whole (about 3.7M cells each), so the cost becomes flat: the same for 74 points
+        or 3,000, like the ensembles today. A rough guess is 150–300 s a run, 160k–325k GB-s a month. That's more
+        than today's bucket path at 74 points (about 136k worst case), less from roughly 150–250 points on, and
+        much less at the West's 350 (about 560k on the bucket path). The trial replaces the guess with a figure.
+      - Taking NBM straight from NOAA may also be fresher than Open-Meteo's copy, which lands about 2 h after the
+        nominal run time.
+      - Exact parity with Open-Meteo stops being the test once Open-Meteo is retired. Until then the trial can
+        still be checked against it: the ensembles from raw GRIB matched Open-Meteo exactly.
+- [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
+- [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
+- [ ] Our forecast record kept for all four models, from our own ingest, so the temperature correction's past
+      forecasts no longer need `openmeteo/data_run`.
+- [ ] Calibration from the agencies' archives (NBM from 2020, GFS from 2021, ECMWF from 2023), then from our own
+      archive as it grows. A field is decoded whole, so one backfill calibrates every point in an area at once:
+      a few dollars on Lambda, or $0 on the owner's machine. `calibrate.py`'s method stays; only its downloads
+      change. The owner tools (`backfill_scorecard.mjs`, `review_resorts.mjs`) move to the same archive.
+- [ ] Credits for every source we transform (NOAA, ECMWF CC BY 4.0, Environment Canada's licence) on the credits
+      page (section 3).
+
+## 3. Credits (licence requirement)
 
 - [ ] A sources and credits page. Open-Meteo's and ECMWF's data are CC BY 4.0, which requires attribution, and
       the site has no credits line yet (plan, Risks; CLAUDE.md, Page structure: sources, credits and
@@ -42,7 +103,7 @@ forecasts.
       open data, since from then on the site also serves ECMWF's data directly.
 - [ ] A donations page (CLAUDE.md, Page structure), when the owner wants one.
 
-## 3. Engineering leftovers
+## 4. Engineering leftovers
 
 - [ ] Fold into the region template (`core/templates/region/`) and `yarn new-region` the files Wyoming and
       Montana had to add by hand: `public/badge.svg`, `public/manifest.webmanifest`,
@@ -52,7 +113,7 @@ forecasts.
 - [ ] `yarn install` warns that esbuild 0.25.12 doesn't satisfy what Vite asks for (~0.27 or ~0.28). Align the
       versions and check the build output is unchanged.
 
-## 4. Dates to keep in mind
+## 5. Dates to keep in mind
 
 - The API Lambda runs Node.js 26 (since v1.1.8). Lambda supports `nodejs26.x` until 2029-04-30, and blocks
   updates from 2029-07-01. The Pulumi AWS provider's enum stops at Node 24, so the runtime is set as a string
