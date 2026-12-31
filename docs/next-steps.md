@@ -74,16 +74,26 @@ owners pay for requests and transfer):
       daily precipitation by lead day, 2 m temperature by 3-hour block for day 1, GFS 700 mb wind. Then any future
       point anywhere in that area is calibrated from our own data, with no outside archive. About $0.15–0.30 a
       month of S3 per year kept, for the US West and western Canada.
-- [ ] **A trial, like Phase 0:** the deterministic models from the agencies' files on Lambda. Measure the decode
-      time per run, check against today's bucket-based files, and decide.
-      - NBM's fields are decoded whole (about 3.7M cells each), so the cost becomes flat: the same for 74 points
-        or 3,000, like the ensembles today. A rough guess is 150–300 s a run, 160k–325k GB-s a month. That's more
-        than today's bucket path at 74 points (about 136k worst case), less from roughly 150–250 points on, and
-        much less at the West's 350 (about 560k on the bucket path). The trial replaces the guess with a figure.
-      - Taking NBM straight from NOAA may also be fresher than Open-Meteo's copy, which lands about 2 h after the
-        nominal run time.
-      - Exact parity with Open-Meteo stops being the test once Open-Meteo is retired. Until then the trial can
-        still be checked against it: the ensembles from raw GRIB matched Open-Meteo exactly.
+- [x] **The NBM trial (2026-12-31):** NBM from NOAA's own files (ski-atlas-opendata `ingest/nbm_raw.py`,
+      `tests/trial_nbm_raw.py`; on Lambda `{"model": "trial_nbm_raw"}`).
+      - **Identical to Open-Meteo's bucket** for 7 of 8 variables, every value at every hour of the run for all
+        85 points (21,384 each), locally and on Lambda: temperature, humidity, wind speed, direction and gusts,
+        cloud cover, precipitation. That covers Open-Meteo's steps, its message choice, scale factors and fills
+        (Hermite clamped to bounds, linear in degrees, backwards sum), and NBM's alternate-row scanning.
+      - **Cost, measured:** a whole run is 820 messages, 1.28 GB read from NOAA (free: same region, the bucket
+        owner pays), about 60 s on the 1536 MB ingest Lambda (decoding is the bottleneck: about 63 s of CPU),
+        peak 1.2 GB. That's about 90 GB-s a run, **about 65k GB-s a month for hourly NBM, the same for any
+        number of points**. Today's bucket path is about 73k a month at 85 points and grows with them, so the
+        raw path is already cheaper at today's size; at 350 points it is about a fifth.
+- [ ] Shortwave radiation, the eighth variable (only apparent temperature uses it): port Open-Meteo's
+      instantaneous-to-average solar converter (a clearness index carried from hour to hour, Haurwitz clear
+      sky, 3-point Gauss-Legendre integrals) and its solar gap fill. Specified from Open-Meteo's code; not built.
+- [ ] Cell elevations of our own: cell choice and the temperature correction still read Open-Meteo's static
+      `HSURF.om`. Find the source Open-Meteo builds it from (or an equivalent on AWS Open Data) and make ours.
+- [ ] The past hours: the bucket's series merges older runs (the newest run with a value wins, docs
+      `mathematics.md` 8). Keep each run's stored series at the cells, as the ensembles do (`runs/<run>.npz`),
+      and merge them.
+- [ ] Then the same trial for ECMWF (`ecmwf-forecasts`, approved), GFS (`noaa-gfs-bdp-pds`) and GEM.
 - [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
 - [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
 - [ ] Our forecast record kept for all four models, from our own ingest, so the temperature correction's past
