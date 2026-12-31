@@ -90,8 +90,15 @@ owners pay for requests and transfer):
       10.5). **All 8 variables now match the bucket** on every value at every hour for all 85 points, on the 00Z
       and 01Z runs (01Z has hourly precipitation to 264 h), locally and on Lambda; about 1 s more per run.
       Seen on the way: Open-Meteo wrote the 01Z run after the 02Z one, so it processes NBM runs out of order.
-- [ ] Cell elevations of our own: cell choice and the temperature correction still read Open-Meteo's static
-      `HSURF.om`. Find the source Open-Meteo builds it from (or an equivalent on AWS Open Data) and make ours.
+- [x] NBM cell elevations of our own (2026-12-31): URMA's terrain (`s3://noaa-urma-pds`, NOAA's 2.5 km
+      analysis on the same grid as NBM; approved by the owner), with water where URMA's wave height is defined
+      (ski-atlas-opendata `ingest/nbm_elevation.py`, `docs/mathematics.md` 7.6). Open-Meteo built its HSURF by
+      hand from files it doesn't name. Ours matches it at all but 18 land cells (the Great Salt Lake's edge,
+      mostly 1 m), and **all 85 points get the same cell and elevation**. Its mask also lacks Open-Meteo's Great
+      Salt Lake and Hudson Bay water. The trial now chooses cells with it: all 8 variables still identical
+      (13Z run, locally and on Lambda). Built in 2 s, kept in the data bucket, rebuilt when it expires.
+- [ ] Cell elevations for ECMWF, GFS and GEM: each needs its own model's surface height (a GRIB field in its
+      files, to find when each model's trial starts).
 - [ ] The past hours: the bucket's series merges older runs (the newest run with a value wins, docs
       `mathematics.md` 8). Keep each run's stored series at the cells, as the ensembles do (`runs/<run>.npz`),
       and merge them.
