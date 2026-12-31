@@ -355,6 +355,15 @@ async function compareRun(env, kind, models, note) {
     const { latest, file } = await regionRun(env, model, region);
     if (!latest || !file) { out[model] = await note(model, { failed: `no ${model} run yet` }); continue; }
     runs[model] = { latest, file, domains: latest.domains ?? { [model]: latest.run } };
+    // a single-domain model that lists its older builds (NBM, from NOAA's own files, usually ahead of the API):
+    // the build of the run Open-Meteo serves, as for the ensembles
+    if (!latest.domains && latest.previous) {
+      const want = await runOf(model);
+      if (want !== latest.run) {
+        const older = await regionRunOf(env, model, region, want);
+        if (older.latest && older.file) runs[model] = { latest: older.latest, file: older.file, domains: { [model]: want } };
+      }
+    }
   }
   const apiRuns = async () => {
     const paths = [...new Set(Object.values(runs).flatMap(r => Object.keys(r.domains)))];
