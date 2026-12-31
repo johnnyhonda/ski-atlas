@@ -76,7 +76,7 @@ owners pay for requests and transfer):
       month of S3 per year kept, for the US West and western Canada.
 - [x] **The NBM trial (2026-12-31):** NBM from NOAA's own files (ski-atlas-opendata `ingest/nbm_raw.py`,
       `tests/trial_nbm_raw.py`; on Lambda `{"model": "trial_nbm_raw"}`).
-      - **Identical to Open-Meteo's bucket** for 7 of 8 variables, every value at every hour of the run for all
+      - **Identical to Open-Meteo's bucket** for 7 of 8 variables at first (all 8 with the item below), every value at every hour of the run for all
         85 points (21,384 each), locally and on Lambda: temperature, humidity, wind speed, direction and gusts,
         cloud cover, precipitation. That covers Open-Meteo's steps, its message choice, scale factors and fills
         (Hermite clamped to bounds, linear in degrees, backwards sum), and NBM's alternate-row scanning.
@@ -85,9 +85,11 @@ owners pay for requests and transfer):
         peak 1.2 GB. That's about 90 GB-s a run, **about 65k GB-s a month for hourly NBM, the same for any
         number of points**. Today's bucket path is about 73k a month at 85 points and grows with them, so the
         raw path is already cheaper at today's size; at 350 points it is about a fifth.
-- [ ] Shortwave radiation, the eighth variable (only apparent temperature uses it): port Open-Meteo's
-      instantaneous-to-average solar converter (a clearness index carried from hour to hour, Haurwitz clear
-      sky, 3-point Gauss-Legendre integrals) and its solar gap fill. Specified from Open-Meteo's code; not built.
+- [x] Shortwave radiation, the eighth variable (2026-12-31): Open-Meteo's instantaneous-to-average solar
+      converter and its solar gap fill, ported (ski-atlas-opendata `ingest/nbm_solar.py`, `docs/mathematics.md`
+      10.5). **All 8 variables now match the bucket** on every value at every hour for all 85 points, on the 00Z
+      and 01Z runs (01Z has hourly precipitation to 264 h), locally and on Lambda; about 1 s more per run.
+      Seen on the way: Open-Meteo wrote the 01Z run after the 02Z one, so it processes NBM runs out of order.
 - [ ] Cell elevations of our own: cell choice and the temperature correction still read Open-Meteo's static
       `HSURF.om`. Find the source Open-Meteo builds it from (or an equivalent on AWS Open Data) and make ours.
 - [ ] The past hours: the bucket's series merges older runs (the newest run with a value wins, docs
