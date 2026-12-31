@@ -108,8 +108,18 @@ owners pay for requests and transfer):
       rebuilt. Against the bucket: temperature and gusts identical at all 312 hours. Every other difference
       (16 hour-and-variable pairs) is an hour after a run Open-Meteo wrote only some variables of: the bucket
       keeps the previous run there (checked: equal to it at lead 2), while ours uses the newer one.
-- [ ] Make it the NBM ingest: write Ski Atlas's NBM files from NOAA's runs (elevation correction, apparent
-      temperature, units as `nbm.build`), compare with the bucket path's files, then the owner switches.
+- [x] **NBM is ingested from NOAA's own files** (2026-12-31, ski-atlas-opendata `ingest/nbm_noaa.py`): NOAA's
+      newest complete run, our URMA cell elevations, and the past hours from our own runs. The record's 5-minute
+      schedule builds each run once and writes both Ski Atlas's NBM files and the run's record. Before the
+      switch, compared with the bucket path's files (`tests/compare_nbm_paths.py`): same cells, same 309 hours,
+      temperature and gusts identical; every other difference is an hour after a run Open-Meteo wrote only some
+      variables of. First scheduled build: 16Z, 130 s with a cold run cache; skips cost about 0.45 s.
+      `MALLOC_ARENA_MAX=2` was added after that build peaked at 1,522 of 1,536 MB.
+- [ ] **Release** (the owner's call): the nightly NBM parity check now compares the build of the run Open-Meteo
+      serves (`latest.json` `previous`), instead of skipping when NOAA is ahead (commit ee833a8, not yet
+      live). Until then the nightly NBM parity mostly reports "Open-Meteo is on another run".
+- [ ] Ski Atlas's NBM switch (`forecastSource.nbm`, now "compare") to "open-data": the owner's call, once a
+      few nights of parity look right.
 - [ ] Then the same trial for ECMWF (`ecmwf-forecasts`, approved), GFS (`noaa-gfs-bdp-pds`) and GEM.
 - [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
 - [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
