@@ -99,9 +99,17 @@ owners pay for requests and transfer):
       (13Z run, locally and on Lambda). Built in 2 s, kept in the data bucket, rebuilt when it expires.
 - [ ] Cell elevations for ECMWF, GFS and GEM: each needs its own model's surface height (a GRIB field in its
       files, to find when each model's trial starts).
-- [ ] The past hours: the bucket's series merges older runs (the newest run with a value wins, docs
-      `mathematics.md` 8). Keep each run's stored series at the cells, as the ensembles do (`runs/<run>.npz`),
-      and merge them.
+- [x] The past hours (2026-12-31): the whole window the ingest writes (48 h before now to the newest run's
+      end) merged from our own runs, at each hour the newest run with a value (ski-atlas-opendata
+      `ingest/nbm_runs.py`, `docs/mathematics.md` 7.7). Older runs are built only for the hours they own,
+      usually one (8 messages; equal to a whole build, `tests/check_nbm_partial.py`): the 55 runs of a cold
+      window are about 1,500 messages (124 s on Lambda), and after that only the new run (the merge is 0.9 s).
+      Runs are cached in the data bucket (55 runs: 433 KB). NOAA keeps every run, so the cache can always be
+      rebuilt. Against the bucket: temperature and gusts identical at all 312 hours. Every other difference
+      (16 hour-and-variable pairs) is an hour after a run Open-Meteo wrote only some variables of: the bucket
+      keeps the previous run there (checked: equal to it at lead 2), while ours uses the newer one.
+- [ ] Make it the NBM ingest: write Ski Atlas's NBM files from NOAA's runs (elevation correction, apparent
+      temperature, units as `nbm.build`), compare with the bucket path's files, then the owner switches.
 - [ ] Then the same trial for ECMWF (`ecmwf-forecasts`, approved), GFS (`noaa-gfs-bdp-pds`) and GEM.
 - [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
 - [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
