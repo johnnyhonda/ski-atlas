@@ -1608,13 +1608,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pulumi/aws@npm:7.48.0":
-  version: 7.48.0
-  resolution: "@pulumi/aws@npm:7.48.0"
+"@pulumi/aws@npm:7.58.0":
+  version: 7.58.0
+  resolution: "@pulumi/aws@npm:7.58.0"
   dependencies:
-    "@pulumi/pulumi": "npm:^3.142.0"
+    "@pulumi/pulumi": "npm:^3.269.0"
     mime: "npm:^2.0.0"
-  checksum: 10c0/ecd78f9ab7a4c12a2ab77c6976cdb1cdf99ef207bc555e19549bf218140fa926221a50c37e0af3cdc50196ec8c39d4d3fe11ba06f96a1dafd7ad24e3c0135448
+  checksum: 10c0/b9d30cd6442a9674ccaf3cd3d94a5eaea3cbea850bd401febe4dc6513c229c21d280277cf9b5a1afeb0de812844d0611690dba58bdf72b9bd95b73ec3fabd333
   languageName: node
   linkType: hard
 
@@ -1627,9 +1627,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pulumi/pulumi@npm:3.281.0":
-  version: 3.281.0
-  resolution: "@pulumi/pulumi@npm:3.281.0"
+"@pulumi/pulumi@npm:3.284.0":
+  version: 3.284.0
+  resolution: "@pulumi/pulumi@npm:3.284.0"
   dependencies:
     "@grpc/grpc-js": "npm:^1.10.1"
     "@logdna/tail-file": "npm:^2.0.6"
@@ -1663,7 +1663,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/ff6cb13c4716b2d46fb5b1b36c6751b2288a7efb63f790b1aa0cddfd43513004bf7b90d3a88cc908182630cebe5478b328bf7a120c89aa3e2ed73bc14129668a
+  checksum: 10c0/7a046b822a50b9939b968d8443c00d3ba1d04544bfa6956f0eb415c322de2ee975674b434cde6d80bd0a69f613c3c5aa232bc643b8e0fe49939b274f57ade6c6
   languageName: node
   linkType: hard
 
@@ -5619,9 +5619,9 @@ __metadata:
     "@aws-sdk/client-s3": "npm:3.1144.0"
     "@aws-sdk/client-ssm": "npm:3.1144.0"
     "@aws-sdk/client-sts": "npm:3.1144.0"
-    "@pulumi/aws": "npm:7.48.0"
+    "@pulumi/aws": "npm:7.58.0"
     "@pulumi/github": "npm:6.15.2"
-    "@pulumi/pulumi": "npm:3.281.0"
+    "@pulumi/pulumi": "npm:3.284.0"
     "@pulumi/pulumiservice": "npm:1.12.0"
     "@semantic-release/exec": "npm:7.1.0"
     "@types/mime-types": "npm:3.0.1"
