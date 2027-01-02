@@ -61,9 +61,9 @@ export const INGEST_MODEL: Partial<Record<keyof ForecastSource, string[]>> = {
   // the past forecasts the temperature correction learns from (ski-atlas-opendata ingest/previous.py)
   tempBias: ["previous_temperature"],
 };
-/** Models the ingest builds on its own schedule (ski-atlas-opendata's ensemble job, and its det job for ECMWF and
- *  GFS from the agencies' own files), never started from here */
-export const SELF_SCHEDULED = ["ecmwf_ifs025_ensemble", "ncep_gefs025", "ecmwf_ifs025", "gfs_global"];
+/** Models the ingest builds on its own schedule (ski-atlas-opendata's ensemble job, and its det and gem jobs for
+ *  ECMWF, GFS and GEM from the agencies' own files), never started from here */
+export const SELF_SCHEDULED = ["ecmwf_ifs025_ensemble", "ncep_gefs025", "ecmwf_ifs025", "gfs_global", "gem_seamless"];
 const onParts = (s: ForecastSource) => (Object.keys(s) as (keyof ForecastSource)[]).filter(k => s[k] !== "open-meteo" && INGEST_MODEL[k]);
 export const ingestModels = (s: ForecastSource) => onParts(s).flatMap(k => INGEST_MODEL[k] as string[]);
 /** The models the nightly job starts the ingest for, one at a time, before its parity check */
