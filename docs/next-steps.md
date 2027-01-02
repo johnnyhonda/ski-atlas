@@ -120,9 +120,18 @@ owners pay for requests and transfer):
 - [x] Released (v1.1.9): the nightly NBM parity check compares the build of the run Open-Meteo serves
       (`latest.json` `previous`), instead of skipping when NOAA is ahead.
 - [x] Ski Atlas's NBM switch (`forecastSource.nbm`) to "open-data" (2027-01-02).
-- [ ] Then the same trial for ECMWF (`ecmwf-forecasts`, approved), GFS (`noaa-gfs-bdp-pds`) and GEM.
-- [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
-- [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
+- [x] **ECMWF and GFS from the agencies' own files** (2027-01-02, ski-atlas-opendata `ingest/ecmwf_raw.py`,
+      `gfs_noaa.py`), the real ingest, built by their own Lambda (`skieratlas-ingest-det`, every 15 minutes, each
+      new run once). GFS: identical to Open-Meteo on every value, own elevations identical to its HSURF. ECMWF:
+      identical except 2 m and apparent temperature, up to 0.1–0.3 °F, from ECMWF's own orography (Open-Meteo's
+      HSURF can't be rebuilt from ECMWF's files; owner's sovereignty rule), and 16 apparent-temperature values
+      (0.1 °F) in the 6-hourly part. First cold builds on Lambda: ECMWF 48 s, GFS 200 s. Ski Atlas's parity
+      picks the build whose every domain is on Open-Meteo's run (v1.1.12). Switches stay "compare".
+- [x] **Owner (2027-01-02):** the MSC Datamart approved for GEM.
+- [ ] GEM from ECCC's files: trial matches Open-Meteo on every value (ECCC's current HRDPS terrain differs from
+      Open-Meteo's 2025 copy: 38 points move). To finish: ECCC's AMQPS notices (their terms forbid polling), its
+      own scheduled Lambda, measure the cost (about 105k GB-s a month estimated: JPEG 2000 files decoded whole).
+- [ ] Credits line for ECCC when the credits page is made: "Data Source: Environment and Climate Change Canada".
 - [ ] Our forecast record kept for all four models, from our own ingest, so the temperature correction's past
       forecasts no longer need `openmeteo/data_run`.
 - [ ] Calibration from the agencies' archives (NBM from 2020, GFS from 2021, ECMWF from 2023), then from our own
