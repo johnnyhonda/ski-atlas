@@ -130,14 +130,28 @@ const START_EVERY_S = 600;   // a background start at most this often per model;
 // a run waited for can take minutes: never retried by the SDK, so it can't run twice
 const ingestLambda = new LambdaClient({ maxAttempts: 1 });
 let pointsPublished = false;
+/** Publishes the bundle's points.json if the stored one differs: true when it did (a release with new points) */
 async function publishPoints() {
-  if (pointsPublished) return;
+  if (pointsPublished) return false;
   const body = await readFile(new URL('./points.json', import.meta.url), 'utf8');
   const etag = `"${createHash('md5').update(body).digest('hex')}"`;
   let held = null;
   try { held = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: `${MODELS_PREFIX}points.json` })); } catch (e) { if (e.name !== 'NotFound' && e.$metadata?.httpStatusCode !== 404) throw e; }
-  if (held?.ETag !== etag) await putObject(`${MODELS_PREFIX}points.json`, body);
+  const changed = held?.ETag !== etag;
+  if (changed) await putObject(`${MODELS_PREFIX}points.json`, body);
   pointsPublished = true;
+  return changed;
+}
+// Once per container, on its first region request: a release that changed the points publishes them at once and
+// starts every model the ingest builds on request, so a new point is in each model's files within minutes (the
+// ingest rebuilds when the points' hash changes; NBM and the ensembles follow on their own schedules)
+let pointsChecked = false;
+async function checkPoints() {
+  if (pointsChecked || !INGEST) return;
+  pointsChecked = true;
+  try {
+    if (await publishPoints()) await Promise.all(INGEST_NIGHTLY.map(m => openData.start(m).catch(e => console.log(`open data: start ${m}: ${e.message || e}`))));
+  } catch (e) { console.log(`open data: points: ${e.message || e}`); }
 }
 const openData = INGEST ? {
   async json(key) {
@@ -317,6 +331,7 @@ export const handler = async (event, context) => {
   const region = REGIONS.find(r => raw.startsWith(`${r.path}/`));
   const at = region ? raw.slice(region.path.length) : '';
   if (!region || !/^\/(api|fc|photo)\//.test(at)) return notFound;
+  await checkPoints();
   const url = `https://${HOST}${at}${query ? `?${query}` : ''}`;
   if (new URL(url).pathname !== at) return notFound;
   const { handle } = await serverOf(region);

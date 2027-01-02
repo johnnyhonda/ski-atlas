@@ -207,7 +207,7 @@ export const fileVars = (/** @type {any} */ file) => Object.keys(file.units || {
 
 /**
  * Our reply for a point, or why not (a fallback to Open-Meteo, counted): { reply } or { reason }. A stale or
- * missing run starts the ingest in the background.
+ * missing run, or a point the run doesn't have yet (new at a release), starts the ingest in the background.
  * @param {any} env
  * @param {string} model
  * @param {string} region e.g. "colorado/north"
@@ -225,7 +225,7 @@ export async function openDataReply(env, model, region, pt, vars, window = {}) {
       if (Date.now() / 1000 - (latest.ingested ?? 0) > RECHECK_S) await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
       return { reply: replyFor(file, pt.id, { vars: vars ?? fileVars(file), tz: pt.tz, elevM: pt.elevM, ...window }) };
     }
-    if (reason === 'no run' || reason === 'stale run') await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
+    if (reason === 'no run' || reason === 'stale run' || reason === 'point missing') await env.openData.start(model).catch(e => console.log(`open data: start ${model}: ${e.message || e}`));
   } catch (e) {
     reason = `failed: ${e.message || e}`;
   }

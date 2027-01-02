@@ -34,9 +34,10 @@ forecasts.
         70 s for the ingest. Put the hourly NBM run and the 3-hourly global runs on their own schedule, like the
         ensembles. That costs almost nothing extra: with visitors spread over the day they run nearly every slot
         anyway.
-  - [ ] **New points.** A point added at a release is in no model file until the next ingest run. The release
-        should start every ingest right after it writes `points.json`. The ensembles already rebuild when
-        `pointsHash` changes, within 15 minutes.
+  - [x] **New points** (2027-01-02). The new Lambda's first region request publishes a changed `points.json` and
+        starts every model the ingest builds on request (`lambda-handler.mjs` checkPoints); a point a run doesn't
+        have yet also starts the ingest (`opendata.js`). NBM (every 5 minutes) and the ensembles (every 15)
+        rebuild on their own schedules when `pointsHash` changes.
 - [ ] Shorten `freshness.staleH` for forecast files from 6 h to 1–2 h. Today the first visitor to a quiet point gets
       a file up to 6 hours old at once (the page shows its age) while a fresh one is made. With 1–2 h they get a
       fresh file after a few seconds' wait. Lambda cost is about the same.
