@@ -30,7 +30,7 @@ import { ENSEMBLES, FILE_VERSION, HOURLY_VARS, MODELS, OM_WEIGHT, POINT, PRIMARY
 import { cache } from './cache.js';
 import { freshText, refreshAll, refreshFile, serveFile } from './files.js';
 import { source } from './sources.js';
-import { ENSEMBLE_MODELS, GLOBAL_PARTS, OPEN_DATA_MODELS, PREVIOUS_MODEL, compareReplies, countFallback, fileVars, modelOf, named, openDataReply, overlay, previousReply, regionRun, regionRunOf, replyFor } from './opendata.js';
+import { ENSEMBLE_MODELS, GLOBAL_PARTS, OPEN_DATA_MODELS, PREVIOUS_MODEL, compareReplies, countFallback, fileVars, modelOf, named, openDataReply, overlay, previousReply, domainsOf, regionBuildWhere, regionRun, regionRunOf, replyFor } from './opendata.js';
 import { REPORTS, readReport } from './snow-reports/index.js';
 
 const LEADS = [1, 2, 3, 4, 5, 6, 7];
@@ -354,14 +354,15 @@ async function compareRun(env, kind, models, note) {
     }
     const { latest, file } = await regionRun(env, model, region);
     if (!latest || !file) { out[model] = await note(model, { failed: `no ${model} run yet` }); continue; }
-    runs[model] = { latest, file, domains: latest.domains ?? { [model]: latest.run } };
-    // a single-domain model that lists its older builds (NBM, from NOAA's own files, usually ahead of the API):
-    // the build of the run Open-Meteo serves, as for the ensembles
-    if (!latest.domains && latest.previous) {
-      const want = await runOf(model);
-      if (want !== latest.run) {
-        const older = await regionRunOf(env, model, region, want);
-        if (older.latest && older.file) runs[model] = { latest: older.latest, file: older.file, domains: { [model]: want } };
+    runs[model] = { latest, file, domains: domainsOf(latest, model) };
+    // a model that lists its older builds (built from the agencies' own files, usually ahead of the API): the
+    // build whose every domain is on the run Open-Meteo serves, as for the ensembles
+    if (latest.previous) {
+      const api = Object.fromEntries(await Promise.all(Object.keys(domainsOf(latest, model)).map(async p => [p, await runOf(p)])));
+      const same = (/** @type {any} */ b) => Object.entries(domainsOf(b, model)).every(([p, run]) => api[p] === run);
+      if (!same(latest)) {
+        const older = await regionBuildWhere(env, model, region, same);
+        if (older.latest && older.file) runs[model] = { latest: older.latest, file: older.file, domains: domainsOf(older.latest, model) };
       }
     }
   }

@@ -194,8 +194,18 @@ export async function regionRun(env, model, region) {
  * regionRun gives them ({ latest: that build, file }); latest null when the ingest has none of that run
  */
 export async function regionRunOf(env, model, region, run) {
+  return regionBuildWhere(env, model, region, b => b.run === run);
+}
+
+/**
+ * The newest build (latest.json's own, then those it lists in previous) that `match` accepts, and this region's
+ * file of it, as regionRunOf gives them. A build's domains: { <bucket path>: run } (latest.domains, or the model's
+ * own run for a model read from one domain).
+ */
+export const domainsOf = (/** @type {any} */ build, /** @type {string} */ model) => build.domains ?? { [model]: build.run };
+export async function regionBuildWhere(env, model, region, /** @type {(b: any) => boolean} */ match) {
   const latest = await cached(`${model}/latest`, LATEST_MS, () => env.openData.json(`${model}/latest.json`));
-  const build = latest?.run === run ? latest : (latest?.previous || []).find((/** @type {any} */ b) => b.run === run);
+  const build = latest ? [latest, ...(latest.previous || [])].find(match) : null;
   if (!build) return { latest: null, file: null, newest: latest?.run ?? null };
   const key = build.files?.[region];
   const file = key ? await cached(key, null, () => env.openData.json(key)) : null;
