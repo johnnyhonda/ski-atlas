@@ -128,9 +128,13 @@ owners pay for requests and transfer):
       (0.1 °F) in the 6-hourly part. First cold builds on Lambda: ECMWF 48 s, GFS 200 s. Ski Atlas's parity
       picks the build whose every domain is on Open-Meteo's run (v1.1.12). Switches stay "compare".
 - [x] **Owner (2027-01-02):** the MSC Datamart approved for GEM.
-- [ ] GEM from ECCC's files: trial matches Open-Meteo on every value (ECCC's current HRDPS terrain differs from
-      Open-Meteo's 2025 copy: 38 points move). To finish: ECCC's AMQPS notices (their terms forbid polling), its
-      own scheduled Lambda, measure the cost (about 105k GB-s a month estimated: JPEG 2000 files decoded whole).
+- [x] **GEM from ECCC's own files** (2027-01-02, ski-atlas-opendata `ingest/gem_eccc.py`), the real ingest, on
+      its own Lambda (`skieratlas-ingest-gem`, every 15 minutes), told of complete runs by ECCC's AMQPS notices as
+      its usage policy asks. First file identical to the API on all 11 variables (2,450 values each, 4 regions).
+      HRDPS cells from a kept copy of Open-Meteo's HSURF: ECCC's current terrain would move 7 points to other
+      cells (up to 6.5 °F), undoing their calibration; switch to ECCC's (`gem_raw.FROZEN`) once calibration comes
+      from our own archive. Peak 485 MB. First start after a bootstrap assumed GDPS 00Z (no notice yet): check
+      that notices arrive and keep GDPS current. Measure steady-state GB-s (estimated 105k a month).
 - [ ] Credits line for ECCC when the credits page is made: "Data Source: Environment and Climate Change Canada".
 - [ ] Our forecast record kept for all four models, from our own ingest, so the temperature correction's past
       forecasts no longer need `openmeteo/data_run`.
