@@ -11,16 +11,17 @@ Every part is built from open data and set to `"compare"` in `domain.config.ts`.
 run (2026-12-30) matched Open-Meteo on every value of all six forecast parts and of ECMWF, GFS and GEM's past
 forecasts.
 
-- [ ] **2026-12-31, after the 12:30 UTC nightly run:** read the parity reports
-      (`cache/<state>/<region>/opendata/parity/<model>/<date>` in the data bucket, or the usage page).
-      Check the NBM past forecasts at lead day 1 for 31T01Z and 31T08Z. Our record has no 30T01Z or 30T08Z
-      NBM run, and neither was ever the newest in Open-Meteo's bucket. If our values match the API there,
-      Open-Meteo skipped those runs too, as it did 29T02Z and 29T14Z, and the record needs no change. If they
-      differ, the record is missing runs the API has, and needs fixing before `tempBias` can switch.
+- [x] **The parity reports (read 2027-01-02):** all six forecast parts match Open-Meteo on every value in all 11
+      regions, NBM from NOAA's files included (02T11Z run). ECMWF, GFS and GEM's past forecasts match. NBM's
+      past forecasts differ at 13–17 of 232 values a region: our record lacks 8 runs from before the NOAA switch
+      (28T19Z, 29T02Z, 29T07Z, 29T14Z, 29T19Z, 30T01Z, 30T08Z, 30T19Z), and Open-Meteo wrote only some
+      variables of 30T14Z, 31T02Z and 31T07Z. No gap since the switch (31T16Z). Not rebuilt (owner, 2027-01-02):
+      the gaps leave the 16-day window by about 2027-01-23, before `tempBias` can switch anyway.
 - [ ] Small fix to the past-forecast parity report: its `worst` list fills up with null gaps first, which hides
       the value mismatches. List the mismatches separately.
-- [ ] **Owner:** after a few clean nights, switch NBM to `"open-data"` and release. It saves about 1,780
-      Open-Meteo requests a day (`yarn budget`).
+- [x] NBM switched to `"open-data"` (owner, 2027-01-02, with no visitors yet): ours served, Open-Meteo as the
+      counted fallback. It saves about 1,780 Open-Meteo requests a day (`yarn budget`). The nightly check still
+      compares it.
 - [ ] **Owner:** switch ECMWF, GFS and GEM together (all three, or Open-Meteo is still called), about 590 a day.
 - [ ] **Owner:** switch the ensembles, about 300 a day (each is heavy against Open-Meteo's daily limit).
 - [ ] **Owner, not before about 2027-01-24:** switch `tempBias`, once our NBM record covers its whole window and
@@ -115,11 +116,9 @@ owners pay for requests and transfer):
       temperature and gusts identical; every other difference is an hour after a run Open-Meteo wrote only some
       variables of. First scheduled build: 16Z, 130 s with a cold run cache; skips cost about 0.45 s.
       `MALLOC_ARENA_MAX=2` was added after that build peaked at 1,522 of 1,536 MB.
-- [ ] **Release** (the owner's call): the nightly NBM parity check now compares the build of the run Open-Meteo
-      serves (`latest.json` `previous`), instead of skipping when NOAA is ahead (commit ee833a8, not yet
-      live). Until then the nightly NBM parity mostly reports "Open-Meteo is on another run".
-- [ ] Ski Atlas's NBM switch (`forecastSource.nbm`, now "compare") to "open-data": the owner's call, once a
-      few nights of parity look right.
+- [x] Released (v1.1.9): the nightly NBM parity check compares the build of the run Open-Meteo serves
+      (`latest.json` `previous`), instead of skipping when NOAA is ahead.
+- [x] Ski Atlas's NBM switch (`forecastSource.nbm`) to "open-data" (2027-01-02).
 - [ ] Then the same trial for ECMWF (`ecmwf-forecasts`, approved), GFS (`noaa-gfs-bdp-pds`) and GEM.
 - [ ] **Owner:** ask before using the MSC Datamart for GEM (a new source).
 - [ ] Then the ingest switches to the agencies' files, model by model, the same way (compare, then switch).
