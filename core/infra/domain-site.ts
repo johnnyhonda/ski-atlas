@@ -64,6 +64,10 @@ export function domainProgram(opts: DomainOptions) {
                 { id: "public-old-versions", status: "Enabled", filter: { prefix: "public/" }, noncurrentVersionExpiration: { noncurrentDays: 1 } },
                 // the shared source copies (a past day's avalanche map is kept 30 days) and daily Open-Meteo counts
                 { id: "domain-cache-expiry", status: "Enabled", filter: { prefix: "cache/_domain/" }, expiration: { days: 31 } },
+                // the ingest's gridded archive of past forecasts (ski-atlas-opendata ingest/archive.py): kept for
+                // good (no expiry; written as Intelligent-Tiering, which moves unread files to cheaper tiers by
+                // itself); a file overwritten or deleted by mistake can be restored for a month
+                { id: "archive-old-versions", status: "Enabled", filter: { prefix: "archive/" }, noncurrentVersionExpiration: { noncurrentDays: 30 } },
             ],
         });
         const backup = recordBackup(domain, data);
