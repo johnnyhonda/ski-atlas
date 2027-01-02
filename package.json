@@ -47,9 +47,9 @@
     "@aws-sdk/client-s3": "3.1144.0",
     "@aws-sdk/client-ssm": "3.1144.0",
     "@aws-sdk/client-sts": "3.1144.0",
-    "@pulumi/aws": "7.48.0",
+    "@pulumi/aws": "7.58.0",
     "@pulumi/github": "6.15.2",
-    "@pulumi/pulumi": "3.281.0",
+    "@pulumi/pulumi": "3.284.0",
     "@pulumi/pulumiservice": "1.12.0",
     "esbuild": "0.25.12",
     "mime-types": "3.0.2"
@@ -69,6 +69,6 @@
     "vitest": "^5.1.2"
   },
   "resolutions": {
-    "@pulumi/pulumi": "3.281.0"
+    "@pulumi/pulumi": "3.284.0"
   }
 }
